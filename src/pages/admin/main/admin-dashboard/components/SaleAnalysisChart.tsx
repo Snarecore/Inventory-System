@@ -43,50 +43,54 @@ export const SaleAnalysisChart: React.FC<SaleAnalysisChartProps> = ({ data: prop
   const chartRef = useRef(null);
   const [timeframe, setTimeframe] = useState<SalesTimeframe>('daily');
 
-  const currentData = propData?.[timeframe] ?? {
-    summary: { total: 0, average: 0 },
-    points: [],
-  };
+  const currentData = propData?.[timeframe];
+  const points = currentData?.points;
+  const totalSales = currentData?.summary?.total ?? 0;
 
-  const hasPoints = Array.isArray(currentData.points) && currentData.points.length > 0;
-  const labels = hasPoints ? currentData.points.map((p) => p.label) : ['No Data'];
-  const values = hasPoints ? currentData.points.map((p) => p.sales) : [0];
-  const totalSales = currentData.summary?.total ?? 0;
-  const totalOrders = (currentData.points || []).reduce((acc, p) => acc + (p.orders || 0), 0);
+  const { data, totalOrders, maxVal, hasPoints } = useMemo(() => {
+    const rawPoints = Array.isArray(points) ? points : [];
+    const hasPoints = rawPoints.length > 0;
+    const labels = hasPoints ? rawPoints.map((p) => p.label) : ['No Data'];
+    const values = hasPoints ? rawPoints.map((p) => p.sales) : [0];
+    const computedTotalOrders = rawPoints.reduce((acc, p) => acc + (p.orders || 0), 0);
+    const computedMax = Math.max(100, ...values);
 
-  const data = useMemo(
-    () => ({
-      labels,
-      datasets: [
-        {
-          label: 'Sales',
-          data: values,
-          tension: 0.35,
-          borderColor: '#009fe3',
-          borderWidth: 3.5,
-          pointRadius: 4,
-          pointHoverRadius: 5,
-          pointBorderWidth: 3,
-          pointHoverBorderWidth: 3,
-          pointBackgroundColor: '#ffffff',
-          pointBorderColor: '#009fe3',
-          pointHoverBackgroundColor: '#ffffff',
-          pointHoverBorderColor: '#009fe3',
-          fill: true,
-          backgroundColor: (ctx: any) => {
-            const chart = ctx.chart;
-            const { ctx: c, chartArea } = chart;
-            if (!chartArea) return 'rgba(0,159,227,0.15)';
-            const grad = c.createLinearGradient(0, chartArea.bottom, 0, chartArea.top);
-            grad.addColorStop(0, 'rgba(0,159,227,0.03)');
-            grad.addColorStop(1, 'rgba(0,159,227,0.22)');
-            return grad;
+    return {
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'Sales',
+            data: values,
+            tension: 0.35,
+            borderColor: '#009fe3',
+            borderWidth: 3.5,
+            pointRadius: 4,
+            pointHoverRadius: 5,
+            pointBorderWidth: 3,
+            pointHoverBorderWidth: 3,
+            pointBackgroundColor: '#ffffff',
+            pointBorderColor: '#009fe3',
+            pointHoverBackgroundColor: '#ffffff',
+            pointHoverBorderColor: '#009fe3',
+            fill: true,
+            backgroundColor: (ctx: any) => {
+              const chart = ctx.chart;
+              const { ctx: c, chartArea } = chart;
+              if (!chartArea) return 'rgba(0,159,227,0.15)';
+              const grad = c.createLinearGradient(0, chartArea.bottom, 0, chartArea.top);
+              grad.addColorStop(0, 'rgba(0,159,227,0.03)');
+              grad.addColorStop(1, 'rgba(0,159,227,0.22)');
+              return grad;
+            },
           },
-        },
-      ],
-    }),
-    [labels, values]
-  );
+        ],
+      },
+      totalOrders: computedTotalOrders,
+      maxVal: computedMax,
+      hasPoints,
+    };
+  }, [points]);
 
   const options = useMemo(
     () => ({
@@ -129,11 +133,11 @@ export const SaleAnalysisChart: React.FC<SaleAnalysisChartProps> = ({ data: prop
               return `৳${num}`;
             },
           },
-          suggestedMax: Math.max(100, ...(values.length ? values : [0])) * 1.15,
+          suggestedMax: maxVal * 1.15,
         },
       },
     }),
-    [values]
+    [maxVal]
   );
 
   return (

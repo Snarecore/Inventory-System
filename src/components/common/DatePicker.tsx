@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useMemo } from "react";
+import React, { useState, useRef, useEffect, useMemo, useId } from "react";
 import moment from "moment";
 import { FaCalendarAlt, FaChevronLeft, FaChevronRight, FaTimes } from "react-icons/fa";
 import { FiChevronDown } from "react-icons/fi";
@@ -44,6 +44,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   size = "md",
   align = "left",
 }) => {
+  const controlId = useId();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const effectiveValue = value !== undefined ? value : date;
@@ -60,20 +61,24 @@ export const DatePicker: React.FC<DatePickerProps> = ({
     return m.isValid() ? m : null;
   }, [effectiveValue]);
 
+  // Track previous effectiveValue to adjust viewDate during render without cascading useEffect renders
+  const [prevEffectiveValue, setPrevEffectiveValue] = useState(effectiveValue);
+
   // View state for browsing months/years in calendar
   const [viewDate, setViewDate] = useState<moment.Moment>(() => {
     return selectedMoment ? selectedMoment.clone() : moment();
   });
 
-  // Mode: "days" | "months" | "years"
-  const [viewMode, setViewMode] = useState<"days" | "months" | "years">("days");
-
-  // Sync viewDate when value changes from outside
-  useEffect(() => {
+  // Adjust viewDate during render if external value changes
+  if (effectiveValue !== prevEffectiveValue) {
+    setPrevEffectiveValue(effectiveValue);
     if (selectedMoment) {
       setViewDate(selectedMoment.clone());
     }
-  }, [selectedMoment]);
+  }
+
+  // Mode: "days" | "months" | "years"
+  const [viewMode, setViewMode] = useState<"days" | "months" | "years">("days");
 
   // Close on outside click
   useEffect(() => {
@@ -194,16 +199,18 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   return (
     <div className={`relative w-full ${label ? "ui-field" : ""} ${className}`} ref={containerRef}>
       {label && (
-        <label className={`ui-label ${required ? "ui-label-required" : ""}`}>
+        <label htmlFor={controlId} className={`ui-label ${required ? "ui-label-required" : ""}`}>
           {label}
         </label>
       )}
 
       {/* Input Trigger */}
       <div
+        id={controlId}
         role="combobox"
         aria-expanded={isOpen}
         aria-haspopup="dialog"
+        aria-label={label ? undefined : (placeholder || "Select date")}
         tabIndex={disabled ? -1 : 0}
         data-form-nav="true"
         onClick={() => !disabled && setIsOpen(!isOpen)}
@@ -242,6 +249,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
               onClick={handleClear}
               className="p-0.5 text-[var(--ui-text-subtle)] hover:text-[var(--ui-text-muted)] rounded transition-colors cursor-pointer"
               title="Clear date"
+              aria-label="Clear date"
             >
               <FaTimes size={10} />
             </button>
@@ -271,6 +279,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
               onClick={() =>
                 setViewMode((prev) => (prev === "days" ? "months" : prev === "months" ? "years" : "days"))
               }
+              aria-label={`Switch calendar view mode. Current view: ${viewMode}`}
               className="flex items-center gap-1 px-1.5 py-0.5 text-xs font-bold text-[var(--ui-text)] hover:bg-[var(--ui-surface-sunken)] rounded transition-colors cursor-pointer"
             >
               <span>
@@ -288,6 +297,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                 onClick={handlePrevMonth}
                 className="p-1 text-[var(--ui-text)] hover:bg-[var(--ui-surface-sunken)] rounded transition-colors cursor-pointer"
                 title="Previous"
+                aria-label={viewMode === "years" ? "Previous 12 years" : viewMode === "months" ? "Previous year" : "Previous month"}
               >
                 <FaChevronLeft size={8} />
               </button>
@@ -296,6 +306,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                 onClick={handleNextMonth}
                 className="p-1 text-[var(--ui-text)] hover:bg-[var(--ui-surface-sunken)] rounded transition-colors cursor-pointer"
                 title="Next"
+                aria-label={viewMode === "years" ? "Next 12 years" : viewMode === "months" ? "Next year" : "Next month"}
               >
                 <FaChevronRight size={8} />
               </button>
@@ -377,6 +388,8 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                         type="button"
                         disabled={isDisabled}
                         onClick={() => handleSelectDay(date)}
+                        aria-label={date.format("dddd, MMMM D, YYYY")}
+                        aria-pressed={isSelected}
                         className={`w-6 h-6 flex items-center justify-center rounded-md text-[11px] font-medium transition-all ${
                           isDisabled
                             ? "text-[var(--ui-text-subtle)] cursor-not-allowed"

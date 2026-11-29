@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { FaLandmark, FaCreditCard } from "react-icons/fa";
 import { Button, ConfirmModal, TextInput, SelectInput, DatePicker, FormKeyboardNav } from "@/components/common";
@@ -16,57 +16,69 @@ interface BankFormProps {
   onCancel?: () => void;
 }
 
-const getInitialForm = () => {
+interface BankFormInnerProps extends BankFormProps {
+  initialData?: any;
+  isEdit: boolean;
+  id?: string;
+  bankOptions: Array<{ label: string; value: string }>;
+  existingAccounts: any[];
+  isBankLoading: boolean;
+  hasPermission: boolean;
+}
+
+const getInitialForm = (existing?: any) => {
   const d = new Date(), pad = (n: number) => String(n).padStart(2, "0");
+  const todayStr = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+  if (!existing) {
+    return {
+      bankName: "",
+      bankAccountName: "",
+      accountNo: "",
+      openingBalance: "",
+      balanceDate: todayStr,
+      status: "Active" as "Active" | "Inactive",
+      hasCard: false,
+      cardType: "debit" as "debit" | "credit",
+      cardNumber: "",
+    };
+  }
+
   return {
-    bankName: "", bankAccountName: "", accountNo: "", openingBalance: "",
-    balanceDate: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
-    status: "Active" as "Active" | "Inactive", hasCard: false, cardType: "debit" as "debit" | "credit", cardNumber: "",
+    bankName: existing.bankName || "",
+    bankAccountName: existing.bankAccountName || "",
+    accountNo: existing.accountNo || "",
+    openingBalance:
+      existing.currentBalance !== undefined && existing.currentBalance !== null
+        ? String(existing.currentBalance)
+        : String(existing.openingBalance ?? ""),
+    balanceDate: existing.balanceDate ? existing.balanceDate.substring(0, 10) : todayStr,
+    status: (existing.status as "Active" | "Inactive") || "Active",
+    hasCard: Boolean(existing.hasCard),
+    cardType: (existing.cardType as "debit" | "credit") || "debit",
+    cardNumber: existing.cardNumber ? String(existing.cardNumber).replace(/(.{4})/g, "$1 ").trim() : "",
   };
 };
 
-export const BankForm: React.FC<BankFormProps> = ({ onSuccessNavigate, onCancel }) => {
+const BankFormInner: React.FC<BankFormInnerProps> = ({
+  initialData,
+  isEdit,
+  id,
+  bankOptions,
+  existingAccounts,
+  isBankLoading,
+  hasPermission,
+  onSuccessNavigate,
+  onCancel,
+}) => {
   const navigate = useNavigate();
-  const { id } = useParams<{ id?: string }>();
-  const isEdit = Boolean(id);
-  const { canCreate, canUpdate } = usePermission();
-  const hasPermission = isEdit ? canUpdate("bank") : canCreate("bank");
-
-  const [form, setForm] = useState(getInitialForm());
+  const [form, setForm] = useState(() => getInitialForm(initialData));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
-  const [syncedId, setSyncedId] = useState<string | null>(null);
 
-  const { data: bankNameData, isLoading: isBankLoading } = useBankNameListQuery();
-  const { data: bankInfoData } = useBankInfoListQuery();
-
-  const bankList = bankNameData?.bankNameList || [];
-  const existingAccounts = bankInfoData?.bankAccounts || [];
-  const bankOptions = bankList.map((b) => ({ label: `${b.bankName}${b.bankShortCode ? ` (${b.bankShortCode})` : ""}`, value: b.bankName }));
-  const selectedBankOption = form.bankName ? bankOptions.find((o) => o.value === form.bankName) || { label: form.bankName, value: form.bankName } : null;
-
-  // Sync state during render when edit data is ready
-  const existing = id && existingAccounts.length
-    ? existingAccounts.find((a) => String(a.bankId) === String(id))
+  const selectedBankOption = form.bankName
+    ? bankOptions.find((o) => o.value === form.bankName) || { label: form.bankName, value: form.bankName }
     : null;
-
-  if (id && existing && syncedId !== id) {
-    setSyncedId(id);
-    setForm({
-      bankName: existing.bankName || "",
-      bankAccountName: existing.bankAccountName || "",
-      accountNo: existing.accountNo || "",
-      openingBalance:
-        existing.currentBalance !== undefined && existing.currentBalance !== null
-          ? String(existing.currentBalance)
-          : String(existing.openingBalance ?? ""),
-      balanceDate: existing.balanceDate ? existing.balanceDate.substring(0, 10) : new Date().toISOString().substring(0, 10),
-      status: (existing.status as "Active" | "Inactive") || "Active",
-      hasCard: Boolean(existing.hasCard),
-      cardType: (existing.cardType as "debit" | "credit") || "debit",
-      cardNumber: existing.cardNumber ? String(existing.cardNumber).replace(/(.{4})/g, "$1 ").trim() : "",
-    });
-  }
 
   const insertMutation = useInsertBankAccountMutation({
     onSuccess: () => (onSuccessNavigate ? onSuccessNavigate() : navigate("/admin/banks")),
@@ -328,7 +340,7 @@ export const BankForm: React.FC<BankFormProps> = ({ onSuccessNavigate, onCancel 
         message="Are you sure you want to reset this bank account form? All entered details will be discarded."
         onClose={() => setIsResetModalOpen(false)}
         onConfirm={() => {
-          setForm(getInitialForm());
+          setForm(getInitialForm(initialData));
           setErrors({});
           setIsResetModalOpen(false);
           showSuccessToast("Bank account form reset successfully!");
@@ -338,6 +350,57 @@ export const BankForm: React.FC<BankFormProps> = ({ onSuccessNavigate, onCancel 
         confirmButtonColor="bg-rose-600 hover:bg-rose-700"
       />
     </FormKeyboardNav>
+  );
+};
+
+export const BankForm: React.FC<BankFormProps> = (props) => {
+  const { id } = useParams<{ id?: string }>();
+  const isEdit = Boolean(id);
+  const { canCreate, canUpdate } = usePermission();
+  const hasPermission = isEdit ? canUpdate("bank") : canCreate("bank");
+
+  const { data: bankNameData, isLoading: isBankLoading } = useBankNameListQuery();
+  const { data: bankInfoData, isLoading: isBankInfoLoading } = useBankInfoListQuery();
+
+  const bankList = bankNameData?.bankNameList;
+  const existingAccounts = bankInfoData?.bankAccounts || [];
+  const bankOptions = useMemo(
+    () =>
+      (bankList || []).map((b) => ({
+        label: `${b.bankName}${b.bankShortCode ? ` (${b.bankShortCode})` : ""}`,
+        value: b.bankName,
+      })),
+    [bankList]
+  );
+
+  const existing =
+    id && existingAccounts.length
+      ? existingAccounts.find((a) => String(a.bankId) === String(id))
+      : null;
+
+  if (isEdit && isBankInfoLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[300px] w-full">
+        <div className="flex flex-col items-center gap-2">
+          <div className="w-8 h-8 border-3 border-solid border-[var(--primary-color)] border-t-transparent rounded-full animate-spin" />
+          <p className="text-xs text-gray-500 font-medium">Loading bank account details...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <BankFormInner
+      key={existing?.bankId ? `edit-${existing.bankId}` : "create-new"}
+      initialData={existing}
+      isEdit={isEdit}
+      id={id}
+      bankOptions={bankOptions}
+      existingAccounts={existingAccounts}
+      isBankLoading={isBankLoading}
+      hasPermission={hasPermission}
+      {...props}
+    />
   );
 };
 

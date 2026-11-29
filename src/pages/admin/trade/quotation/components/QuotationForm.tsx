@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import moment from "moment";
 import { FaSave } from "react-icons/fa";
 
 import type { PartyItem, ProductItem } from "@/types";
-import type { QuotationItem, QuotationDetail } from "@/types/quotation.types";
+import type { QuotationItem } from "@/types/quotation.types";
 import { useTradeParties } from "@/hooks/useTradeParties";
 import { useTradeProducts } from "@/hooks/useTradeProducts";
 import { useTradeProductSearch } from "@/hooks/useTradeProductSearch";
@@ -28,6 +28,13 @@ import {
   useUpdateQuotationMutation,
 } from "@/hooks/useQuotationQueries";
 
+const QUOTATION_NOTE_PRESETS = [
+  "• This quotation is valid for 7 days.",
+  "• Delivery upon full payment.",
+  "• Prices include all applicable taxes.",
+  "• Standard delivery within 3-5 business days.",
+];
+
 export interface QuotationFormProps {
   initialData?: QuotationItem | null;
   onSuccess?: () => void;
@@ -47,27 +54,58 @@ export const QuotationForm: React.FC<QuotationFormProps> = ({
   const updateMutation = useUpdateQuotationMutation();
   const { data: quotationList = [] } = useQuotationListQuery();
 
-  const nextLocalId =
-    quotationList.length > 0
+  const nextLocalId = useMemo(() => {
+    return quotationList.length > 0
       ? quotationList.reduce((max, item: any) => {
           const val = Number(item.localId ?? item.local_id) || 0;
           return val > max ? val : max;
         }, 0) + 1
       : 1;
+  }, [quotationList]);
 
-  const [selectedParty, setSelectedParty] = useState<PartyItem | null>(null);
+  const [userSelectedParty, setUserSelectedParty] = useState<PartyItem | null | undefined>(undefined);
+  const selectedParty = useMemo(() => {
+    if (userSelectedParty !== undefined) return userSelectedParty;
+    if (!initialData) return null;
+    if (initialData.customerId) {
+      return (
+        partyList.find((p) => String(p.id || p.partyId) === String(initialData.customerId)) || {
+          id: initialData.customerId,
+          name: initialData.customerName,
+          phone: initialData.customerPhone,
+          address: initialData.customerAddress,
+          type: "CUSTOMER",
+        }
+      );
+    }
+    if (initialData.customerName) {
+      return {
+        id: 0,
+        name: initialData.customerName,
+        phone: initialData.customerPhone || "",
+        address: initialData.customerAddress || "",
+        type: "CUSTOMER",
+      };
+    }
+    return null;
+  }, [userSelectedParty, initialData, partyList]);
+  const setSelectedParty = (party: PartyItem | null) => setUserSelectedParty(party);
+
   const [isPartyModalOpen, setIsPartyModalOpen] = useState(false);
-  const [customerAddress, setCustomerAddress] = useState("");
+  const [customerAddress, setCustomerAddress] = useState(initialData?.customerAddress || "");
 
   const [quotationDate, setQuotationDate] = useState<string>(
     initialData?.quotationDate || moment().format("YYYY-MM-DD")
   );
-  const [isLocalIdTouched, setIsLocalIdTouched] = useState(false);
-  const [localId, setLocalId] = useState<number>(() => {
+  const [userLocalId, setUserLocalId] = useState<number | null>(() => {
     if (initialData?.localId) return Number(initialData.localId);
     if (initialData?.id) return Number(initialData.id);
-    return nextLocalId;
+    return null;
   });
+  const localId = userLocalId !== null ? userLocalId : nextLocalId;
+  const setLocalId = (val: number) => {
+    setUserLocalId(val);
+  };
   const [termsAndConditions, setTermsAndConditions] = useState<string>(
     initialData?.termsAndConditions ||
       "• This quotation is valid for 7 days.\n• Delivery upon full payment."
@@ -94,53 +132,6 @@ export const QuotationForm: React.FC<QuotationFormProps> = ({
   const [discount, setDiscount] = useState<number>(
     Number(initialData?.discount ?? 0)
   );
-
-  useEffect(() => {
-    if (initialData) {
-      setQuotationDate(initialData.quotationDate);
-      setLocalId(initialData.localId ?? (initialData.id ? Number(initialData.id) : 1));
-      setCustomerAddress(initialData.customerAddress || "");
-      setTermsAndConditions(initialData.termsAndConditions);
-      setSignatureName(initialData.signatureName);
-      setSignatureDesignation(initialData.signatureDesignation);
-      setVat(Number(initialData.vat || 0));
-      setDeliveryCharge(Number(initialData.deliveryCharge || 0));
-      setDiscount(Number(initialData.discount || 0));
-      setDetails(
-        (initialData.quotationDetails || []).map((d) => ({
-          ...d,
-          sellPrice: d.unitPrice,
-        }))
-      );
-
-      if (initialData.customerId) {
-        const found = partyList.find(
-          (p) => String(p.id || p.partyId) === String(initialData.customerId)
-        );
-        if (found) {
-          setSelectedParty(found);
-        } else {
-          setSelectedParty({
-            id: initialData.customerId,
-            name: initialData.customerName,
-            phone: initialData.customerPhone,
-            address: initialData.customerAddress,
-            type: "CUSTOMER",
-          });
-        }
-      } else if (initialData.customerName) {
-        setSelectedParty({
-          id: 0,
-          name: initialData.customerName,
-          phone: initialData.customerPhone || "",
-          address: initialData.customerAddress || "",
-          type: "CUSTOMER",
-        });
-      }
-    } else if (!isLocalIdTouched && quotationList.length > 0) {
-      setLocalId(nextLocalId);
-    }
-  }, [initialData, partyList, quotationList, isLocalIdTouched, nextLocalId]);
 
   const handleAddProduct = (product: ProductItem) => {
     const productId = String(product.id || product.pcode || "");
@@ -228,7 +219,6 @@ export const QuotationForm: React.FC<QuotationFormProps> = ({
     setVat(0);
     setDeliveryCharge(0);
     setDiscount(0);
-    setIsLocalIdTouched(false);
     setLocalId(nextLocalId);
     setQuotationDate(moment().format("YYYY-MM-DD"));
   };
@@ -342,10 +332,7 @@ export const QuotationForm: React.FC<QuotationFormProps> = ({
                   type="number"
                   size="sm"
                   value={localId}
-                  onChange={(val) => {
-                    setIsLocalIdTouched(true);
-                    setLocalId(Number(val) || 1);
-                  }}
+                  onChange={(val) => setLocalId(Number(val) || 1)}
                   inputClass="font-bold tabular-nums"
                 />
 
@@ -415,12 +402,7 @@ export const QuotationForm: React.FC<QuotationFormProps> = ({
                 value={termsAndConditions}
                 onChange={setTermsAndConditions}
                 placeholder={t("Enter quotation terms & conditions...")}
-                presets={[
-                  "• This quotation is valid for 7 days.",
-                  "• Delivery upon full payment.",
-                  "• Prices include all applicable taxes.",
-                  "• Standard delivery within 3-5 business days.",
-                ]}
+                presets={QUOTATION_NOTE_PRESETS}
               />
             </div>
           </div>

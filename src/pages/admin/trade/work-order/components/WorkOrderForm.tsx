@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import moment from "moment";
 import { FaSave } from "react-icons/fa";
 
 import type { PartyItem, ProductItem } from "@/types";
-import type { WorkOrderItem, WorkOrderDetail } from "@/types/work-order.types";
+import type { WorkOrderItem } from "@/types/work-order.types";
 import { useTradeParties } from "@/hooks/useTradeParties";
 import { useTradeProducts } from "@/hooks/useTradeProducts";
 import { useTradeProductSearch } from "@/hooks/useTradeProductSearch";
@@ -28,6 +28,13 @@ import {
   useUpdateWorkOrderMutation,
 } from "@/hooks/useWorkOrderQueries";
 
+const WORK_ORDER_NOTE_PRESETS = [
+  "• Supplier must deliver products by delivery date.",
+  "• Packaging and seal must be intact on delivery.",
+  "• Inspection of quality before final acceptance.",
+  "• Payment within agreed credit terms.",
+];
+
 export interface WorkOrderFormProps {
   initialData?: WorkOrderItem | null;
   onSuccess?: () => void;
@@ -47,17 +54,45 @@ export const WorkOrderForm: React.FC<WorkOrderFormProps> = ({
   const updateMutation = useUpdateWorkOrderMutation();
   const { data: workOrderList = [] } = useWorkOrderListQuery();
 
-  const nextLocalId =
-    workOrderList.length > 0
+  const nextLocalId = useMemo(() => {
+    return workOrderList.length > 0
       ? workOrderList.reduce((max, item: any) => {
           const val = Number(item.localId ?? item.local_id) || 0;
           return val > max ? val : max;
         }, 0) + 1
       : 1;
+  }, [workOrderList]);
 
-  const [selectedParty, setSelectedParty] = useState<PartyItem | null>(null);
+  const [userSelectedParty, setUserSelectedParty] = useState<PartyItem | null | undefined>(undefined);
+  const selectedParty = useMemo(() => {
+    if (userSelectedParty !== undefined) return userSelectedParty;
+    if (!initialData) return null;
+    if (initialData.supplierId) {
+      return (
+        partyList.find((p) => String(p.id || p.partyId) === String(initialData.supplierId)) || {
+          id: initialData.supplierId,
+          name: initialData.supplierName,
+          phone: initialData.supplierPhone,
+          address: initialData.supplierAddress,
+          type: "SUPPLIER",
+        }
+      );
+    }
+    if (initialData.supplierName) {
+      return {
+        id: 0,
+        name: initialData.supplierName,
+        phone: initialData.supplierPhone || "",
+        address: initialData.supplierAddress || "",
+        type: "SUPPLIER",
+      };
+    }
+    return null;
+  }, [userSelectedParty, initialData, partyList]);
+  const setSelectedParty = (party: PartyItem | null) => setUserSelectedParty(party);
+
   const [isPartyModalOpen, setIsPartyModalOpen] = useState(false);
-  const [supplierAddress, setSupplierAddress] = useState("");
+  const [supplierAddress, setSupplierAddress] = useState(initialData?.supplierAddress || "");
 
   const [orderDate, setOrderDate] = useState<string>(
     initialData?.orderDate || moment().format("YYYY-MM-DD")
@@ -65,12 +100,15 @@ export const WorkOrderForm: React.FC<WorkOrderFormProps> = ({
   const [deliveryDate, setDeliveryDate] = useState<string>(
     initialData?.deliveryDate || moment().add(7, "days").format("YYYY-MM-DD")
   );
-  const [isLocalIdTouched, setIsLocalIdTouched] = useState(false);
-  const [localId, setLocalId] = useState<number>(() => {
+  const [userLocalId, setUserLocalId] = useState<number | null>(() => {
     if (initialData?.localId) return Number(initialData.localId);
     if (initialData?.id) return Number(initialData.id);
-    return nextLocalId;
+    return null;
   });
+  const localId = userLocalId !== null ? userLocalId : nextLocalId;
+  const setLocalId = (val: number) => {
+    setUserLocalId(val);
+  };
   const [termsAndConditions, setTermsAndConditions] = useState<string>(
     initialData?.termsAndConditions ||
       "• Supplier must deliver products by delivery date."
@@ -97,54 +135,6 @@ export const WorkOrderForm: React.FC<WorkOrderFormProps> = ({
   const [discount, setDiscount] = useState<number>(
     Number(initialData?.discount ?? 0)
   );
-
-  useEffect(() => {
-    if (initialData) {
-      setOrderDate(initialData.orderDate);
-      setDeliveryDate(initialData.deliveryDate);
-      setLocalId(initialData.localId ?? (initialData.id ? Number(initialData.id) : 1));
-      setSupplierAddress(initialData.supplierAddress || "");
-      setTermsAndConditions(initialData.termsAndConditions);
-      setSignatureName(initialData.signatureName);
-      setSignatureDesignation(initialData.signatureDesignation);
-      setVat(Number(initialData.vat || 0));
-      setDeliveryCharge(Number(initialData.deliveryCharge || 0));
-      setDiscount(Number(initialData.discount || 0));
-      setDetails(
-        (initialData.workOrderDetails || []).map((d) => ({
-          ...d,
-          buyPrice: d.unitPrice,
-        }))
-      );
-
-      if (initialData.supplierId) {
-        const found = partyList.find(
-          (p) => String(p.id || p.partyId) === String(initialData.supplierId)
-        );
-        if (found) {
-          setSelectedParty(found);
-        } else {
-          setSelectedParty({
-            id: initialData.supplierId,
-            name: initialData.supplierName,
-            phone: initialData.supplierPhone,
-            address: initialData.supplierAddress,
-            type: "SUPPLIER",
-          });
-        }
-      } else if (initialData.supplierName) {
-        setSelectedParty({
-          id: 0,
-          name: initialData.supplierName,
-          phone: initialData.supplierPhone || "",
-          address: initialData.supplierAddress || "",
-          type: "SUPPLIER",
-        });
-      }
-    } else if (!isLocalIdTouched && workOrderList.length > 0) {
-      setLocalId(nextLocalId);
-    }
-  }, [initialData, partyList, workOrderList, isLocalIdTouched, nextLocalId]);
 
   const handleAddProduct = (product: ProductItem) => {
     const productId = String(product.id || product.pcode || "");
@@ -232,7 +222,6 @@ export const WorkOrderForm: React.FC<WorkOrderFormProps> = ({
     setVat(0);
     setDeliveryCharge(0);
     setDiscount(0);
-    setIsLocalIdTouched(false);
     setLocalId(nextLocalId);
     setOrderDate(moment().format("YYYY-MM-DD"));
     setDeliveryDate(moment().add(7, "days").format("YYYY-MM-DD"));
@@ -348,10 +337,7 @@ export const WorkOrderForm: React.FC<WorkOrderFormProps> = ({
                   type="number"
                   size="sm"
                   value={localId}
-                  onChange={(val) => {
-                    setIsLocalIdTouched(true);
-                    setLocalId(Number(val) || 1);
-                  }}
+                  onChange={(val) => setLocalId(Number(val) || 1)}
                   inputClass="font-bold tabular-nums"
                 />
 
@@ -441,12 +427,7 @@ export const WorkOrderForm: React.FC<WorkOrderFormProps> = ({
                 value={termsAndConditions}
                 onChange={setTermsAndConditions}
                 placeholder={t("Enter supply terms & conditions...")}
-                presets={[
-                  "• Supplier must deliver products by delivery date.",
-                  "• Packaging and seal must be intact on delivery.",
-                  "• Inspection of quality before final acceptance.",
-                  "• Payment within agreed credit terms.",
-                ]}
+                presets={WORK_ORDER_NOTE_PRESETS}
               />
             </div>
           </div>

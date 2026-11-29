@@ -1,10 +1,11 @@
-import React, { useRef, useEffect } from "react";
+import React from "react";
 import { FaPrint } from "react-icons/fa";
 import { useTranslation } from "react-i18next";
 import Modal from "@/components/modal/Modal";
 import Button from "@/components/button/Button";
 import type { QuotationItem } from "@/types/quotation.types";
 import { useBusinessProfileQuery } from "@/hooks/useBusinessProfile";
+import { useTradeInvoicePrint } from "@/hooks/useTradeInvoicePrint";
 import { formatMoney } from "@/utils/formatters";
 import moment from "moment";
 
@@ -22,85 +23,16 @@ export const QuotationInvoiceModal: React.FC<QuotationInvoiceModalProps> = ({
   autoPrint = false,
 }) => {
   const { t } = useTranslation();
-  const printRef = useRef<HTMLDivElement>(null);
   const { data: businessProfile } = useBusinessProfileQuery();
+  const refNo = quotation ? (quotation.localId ?? (quotation as any).local_id ?? quotation.id ?? "1") : "";
 
-  const handlePrint = () => {
-    const invoiceElement = printRef.current;
-    if (!invoiceElement) {
-      window.print();
-      return;
-    }
-
-    const printWindow = window.open("", "_blank", "width=880,height=960");
-    if (!printWindow) {
-      window.print();
-      return;
-    }
-
-    const refNo = quotation ? (quotation.localId ?? (quotation as any).local_id ?? quotation.id ?? "1") : "";
-    const doc = printWindow.document;
-    doc.open();
-    doc.write(`
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <title>Quotation #${refNo}</title>
-          <style>
-            @page {
-              size: A4 portrait;
-              margin: 8mm 10mm;
-            }
-            body {
-              font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-              margin: 0;
-              padding: 12px;
-              color: #000;
-              background: #fff;
-            }
-            * {
-              box-sizing: border-box;
-            }
-            table {
-              width: 100%;
-              border-collapse: collapse;
-            }
-            th, td {
-              border: 1px solid #cbd5e1;
-              padding: 6px 8px;
-              font-size: 11px;
-            }
-            th {
-              background-color: #f1f5f9;
-              color: #000;
-              font-weight: bold;
-            }
-          </style>
-        </head>
-        <body>
-          ${invoiceElement.innerHTML}
-        </body>
-      </html>
-    `);
-    doc.close();
-    setTimeout(() => {
-      printWindow.focus();
-      printWindow.print();
-    }, 250);
-    printWindow.onafterprint = () => {
-      printWindow.close();
-    };
-    if (autoPrint) onClose();
-  };
-
-  useEffect(() => {
-    if (isOpen && autoPrint && quotation) {
-      const timer = setTimeout(() => {
-        handlePrint();
-      }, 350);
-      return () => clearTimeout(timer);
-    }
-  }, [isOpen, autoPrint, quotation]);
+  const { printRef, handlePrint } = useTradeInvoicePrint({
+    title: `Quotation #${refNo}`,
+    isOpen,
+    autoPrint,
+    hasData: Boolean(quotation),
+    onClose,
+  });
 
   if (!isOpen || !quotation) return null;
 

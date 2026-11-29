@@ -23,8 +23,17 @@ interface MfsFormProps {
   onCancel?: () => void;
 }
 
-const getInitialForm = (data?: MfsUserItem | null) => {
+interface MfsFormInnerProps extends MfsFormProps {
+  initialData?: any;
+  isEdit: boolean;
+  id?: string;
+  existingAccounts: any[];
+  hasPermission: boolean;
+}
+
+const getInitialForm = (data?: any) => {
   const d = new Date(), pad = (n: number) => String(n).padStart(2, "0");
+  const todayStr = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const rawMethod = data?.method || "bKash";
   const matched = MFS_PROVIDER_OPTIONS.find((o) => o.value.toLowerCase() === rawMethod.toLowerCase());
   return {
@@ -35,52 +44,26 @@ const getInitialForm = (data?: MfsUserItem | null) => {
     openingBalance: data
       ? String(data.currentBalance ?? data.openingBalance ?? "")
       : "",
-    balanceDate: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+    balanceDate: data?.balanceDate ? data.balanceDate.substring(0, 10) : todayStr,
     status: (data?.status as "Active" | "Inactive") || "Active",
   };
 };
 
 type MfsFormState = ReturnType<typeof getInitialForm>;
 
-export const MfsForm: React.FC<MfsFormProps> = ({
+const MfsFormInner: React.FC<MfsFormInnerProps> = ({
   initialData,
+  isEdit,
+  id,
+  existingAccounts,
+  hasPermission,
   onSuccessNavigate,
   onCancel,
 }) => {
   const navigate = useNavigate();
-  const { id } = useParams<{ id?: string }>();
-  const isEdit = Boolean(id);
-  const { canCreate, canUpdate } = usePermission();
-  const hasPermission = isEdit ? canUpdate("mfs") : canCreate("mfs");
-
   const [form, setForm] = useState(() => getInitialForm(initialData));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
-  const [syncedId, setSyncedId] = useState<string | null>(null);
-
-  const { data: mfsListData } = useMfsUserListQuery();
-  const existingAccounts = mfsListData?.mfsUsers || [];
-  const existing = id && existingAccounts.length
-    ? existingAccounts.find((a) => String(a.id) === String(id))
-    : initialData;
-
-  if (id && existing && syncedId !== id) {
-    setSyncedId(id);
-    const rawMethod = existing.method || "";
-    const matched = MFS_PROVIDER_OPTIONS.find((o) => o.value.toLowerCase() === rawMethod.toLowerCase());
-    setForm({
-      method: matched ? matched.value : (rawMethod ? "Other" : "bKash"),
-      customMethod: matched ? "" : rawMethod,
-      name: existing.name || "",
-      phoneNumber: existing.phoneNumber || "",
-      openingBalance:
-        existing.currentBalance !== undefined && existing.currentBalance !== null
-          ? String(existing.currentBalance)
-          : String(existing.openingBalance ?? ""),
-      balanceDate: new Date().toISOString().substring(0, 10),
-      status: (existing.status as "Active" | "Inactive") || "Active",
-    });
-  }
 
   const insertMutation = useInsertMfsUserMutation({
     onSuccess: () => (onSuccessNavigate ? onSuccessNavigate() : navigate("/admin/mfs")),
@@ -456,7 +439,7 @@ export const MfsForm: React.FC<MfsFormProps> = ({
         message="Are you sure you want to reset this MFS account form? All entered details will be discarded."
         onClose={() => setIsResetModalOpen(false)}
         onConfirm={() => {
-          setForm(getInitialForm());
+          setForm(getInitialForm(initialData));
           setErrors({});
           setIsResetModalOpen(false);
           showSuccessToast("MFS account form reset successfully!");
@@ -466,6 +449,48 @@ export const MfsForm: React.FC<MfsFormProps> = ({
         confirmButtonColor="bg-rose-600 hover:bg-rose-700"
       />
     </FormKeyboardNav>
+  );
+};
+
+export const MfsForm: React.FC<MfsFormProps> = ({
+  initialData: propInitialData,
+  onSuccessNavigate,
+  onCancel,
+}) => {
+  const { id } = useParams<{ id?: string }>();
+  const isEdit = Boolean(id);
+  const { canCreate, canUpdate } = usePermission();
+  const hasPermission = isEdit ? canUpdate("mfs") : canCreate("mfs");
+
+  const { data: mfsListData, isLoading } = useMfsUserListQuery();
+  const existingAccounts = mfsListData?.mfsUsers || [];
+  const existing =
+    id && existingAccounts.length
+      ? existingAccounts.find((a) => String(a.id) === String(id))
+      : propInitialData;
+
+  if (isEdit && isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[300px] w-full">
+        <div className="flex flex-col items-center gap-2">
+          <div className="w-8 h-8 border-3 border-solid border-[var(--primary-color)] border-t-transparent rounded-full animate-spin" />
+          <p className="text-xs text-gray-500 font-medium">Loading MFS account details...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <MfsFormInner
+      key={existing?.id ? `edit-${existing.id}` : "create-new"}
+      initialData={existing}
+      isEdit={isEdit}
+      id={id}
+      existingAccounts={existingAccounts}
+      hasPermission={hasPermission}
+      onSuccessNavigate={onSuccessNavigate}
+      onCancel={onCancel}
+    />
   );
 };
 

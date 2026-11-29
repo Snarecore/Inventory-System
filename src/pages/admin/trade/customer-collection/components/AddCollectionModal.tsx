@@ -1,5 +1,4 @@
-import React, { useState, useEffect } from "react";
-import moment from "moment";
+import React, { useEffect } from "react";
 import Modal from "@/components/modal/Modal";
 import Button from "@/components/button/Button";
 import DatePicker from "@/components/common/DatePicker";
@@ -13,10 +12,10 @@ import { formatMoney } from "@/utils/formatters";
 import { showErrorToast } from "@/utils/toast-utils";
 import type { CustomerDueItem } from "@/types/collection.types";
 import { usePermission } from "@/hooks/usePermission";
-import { computeFIFOAllocations } from "@/components/settlement/settlement-utils";
 import TradePartyInfoStrip from "@/components/settlement/TradePartyInfoStrip";
 import TradeQuickAmountSection from "@/components/settlement/TradeQuickAmountSection";
 import TradePaymentTenderSection from "@/components/settlement/TradePaymentTenderSection";
+import { useSingleTenderSettlement } from "@/hooks/useSingleTenderSettlement";
 
 export interface AddCollectionModalProps {
   isOpen: boolean;
@@ -35,10 +34,14 @@ export const AddCollectionModal: React.FC<AddCollectionModalProps> = ({
   const customerId = customer?.customerId ? String(customer.customerId) : "";
 
   // 1. Fetch Invoices Due for Customer
-  const { data: rawInvoices = [], isLoading: isInvoicesLoading } =
-    useCustomerInvoicesDueQuery(customerId, {
-      enabled: Boolean(isOpen && customerId),
-    });
+  const {
+    data: rawInvoices = [],
+    isLoading: isInvoicesLoading,
+    isError: isInvoicesError,
+    refetch: refetchInvoices,
+  } = useCustomerInvoicesDueQuery(customerId, {
+    enabled: Boolean(isOpen && customerId),
+  });
 
   const invoices = sortInvoicesFIFO(rawInvoices);
 
@@ -52,110 +55,49 @@ export const AddCollectionModal: React.FC<AddCollectionModalProps> = ({
   // 3. Collection Mutation
   const collectionMutation = useCollectionMutation();
 
-  // 4. Form States
-  const [amountInput, setAmountInput] = useState<string>("");
-  const [paymentMode, setPaymentMode] = useState<"Cash" | "Bank" | "MFS">("Cash");
-  const [selectedBankId, setSelectedBankId] = useState<string>("");
-  const [selectedMfsId, setSelectedMfsId] = useState<string>("");
-  const [collectionDate, setCollectionDate] = useState<string>(
-    moment().format("YYYY-MM-DD")
-  );
-  const [remark, setRemark] = useState<string>("");
-  const [selectedInvoiceNos, setSelectedInvoiceNos] = useState<Set<string>>(() => new Set());
+  // 4. Shared Settlement State & Pure Calculations
+  const {
+    amountInput,
+    setAmountInput,
+    paymentMode,
+    setPaymentMode,
+    selectedBankId,
+    setSelectedBankId,
+    selectedBankObj,
+    selectedMfsId,
+    setSelectedMfsId,
+    selectedMfsObj,
+    date: collectionDate,
+    setDate: setCollectionDate,
+    remark,
+    setRemark,
+    selectedInvoiceNos,
+    handleToggleInvoice,
+    handleToggleSelectAll,
+    isAllSelected,
+    hasManualSelection,
+    effectiveTotalDue,
+    allocations,
+    allocatedAmount,
+    remainingDue,
+    allocatedPct,
+    numCash,
+    numBank,
+    numMfs,
+    reset,
+  } = useSingleTenderSettlement({
+    invoices,
+    totalDue: Number(customer?.totalDue || 0),
+    bankAccounts: registeredBankAccounts,
+    mfsAccounts: registeredMfsAccounts,
+  });
 
-  // Reset state on modal open
+  // Reset form when modal opens or customer changes
   useEffect(() => {
-    if (isOpen && customer) {
-      setAmountInput("");
-      setPaymentMode("Cash");
-      setCollectionDate(moment().format("YYYY-MM-DD"));
-      setRemark("");
-      setSelectedInvoiceNos(new Set());
+    if (isOpen) {
+      reset();
     }
-  }, [isOpen, customer?.customerId]);
-
-  // Set default bank if not selected
-  useEffect(() => {
-    if (!selectedBankId && registeredBankAccounts.length > 0) {
-      setSelectedBankId(
-        String(registeredBankAccounts[0].id || registeredBankAccounts[0].bankId || "")
-      );
-    }
-  }, [registeredBankAccounts, selectedBankId]);
-
-  // Set default MFS if not selected
-  useEffect(() => {
-    if (!selectedMfsId && registeredMfsAccounts.length > 0) {
-      setSelectedMfsId(
-        String(registeredMfsAccounts[0].id || "")
-      );
-    }
-  }, [registeredMfsAccounts, selectedMfsId]);
-
-  // Derived Account Objects
-  const selectedBankObj =
-    registeredBankAccounts.find(
-      (b) => String(b.id || b.bankId) === String(selectedBankId)
-    ) || null;
-
-  const selectedMfsObj =
-    registeredMfsAccounts.find(
-      (m) => String(m.id) === String(selectedMfsId)
-    ) || null;
-
-  // Derived Dues & Selection Calculations (Pure, no useMemo overhead)
-  const totalDueFromInvoices =
-    invoices.length > 0
-      ? invoices.reduce((sum, inv) => sum + Number(inv.dueAmount || 0), 0)
-      : Number(customer?.totalDue || 0);
-
-  const hasManualSelection = selectedInvoiceNos.size > 0;
-  const selectedInvoicesDue = hasManualSelection
-    ? invoices
-        .filter((inv) => selectedInvoiceNos.has(inv.invoiceNo))
-        .reduce((sum, inv) => sum + Number(inv.dueAmount || 0), 0)
-    : 0;
-
-  const effectiveTotalDue = hasManualSelection ? selectedInvoicesDue : totalDueFromInvoices;
-  const effectiveInvoices = hasManualSelection
-    ? invoices.filter((inv) => selectedInvoiceNos.has(inv.invoiceNo))
-    : invoices;
-
-  const enteredAmount = Math.max(0, parseFloat(amountInput) || 0);
-
-  // FIFO Allocation Engine
-  const allocations = computeFIFOAllocations(effectiveInvoices, enteredAmount);
-
-  const allocatedAmount = Number(
-    allocations.reduce((sum, a) => sum + (a.allocatedAmount || 0), 0).toFixed(2)
-  );
-
-  const remainingDue = Math.max(0, Number((effectiveTotalDue - allocatedAmount).toFixed(2)));
-
-  const allocatedPct =
-    effectiveTotalDue > 0
-      ? Math.min(100, Math.round((allocatedAmount / effectiveTotalDue) * 100))
-      : 0;
-
-  const isAllSelected = invoices.length > 0 && selectedInvoiceNos.size === invoices.length;
-
-  // Toggle invoice checkbox selection
-  const handleToggleInvoice = (invoiceNo: string) => {
-    setSelectedInvoiceNos((prev) => {
-      const next = new Set(prev);
-      if (next.has(invoiceNo)) next.delete(invoiceNo);
-      else next.add(invoiceNo);
-      return next;
-    });
-  };
-
-  const handleToggleSelectAll = () => {
-    if (isAllSelected) {
-      setSelectedInvoiceNos(new Set());
-    } else {
-      setSelectedInvoiceNos(new Set(invoices.map((inv) => inv.invoiceNo)));
-    }
-  };
+  }, [isOpen, customerId, reset]);
 
   // Form Submission Handler
   const handleSubmit = async (e: React.FormEvent) => {
@@ -201,10 +143,6 @@ export const AddCollectionModal: React.FC<AddCollectionModalProps> = ({
       showErrorToast("No due invoices were allocated with this amount");
       return;
     }
-
-    const numCash = paymentMode === "Cash" ? allocatedAmount : 0;
-    const numBank = paymentMode === "Bank" ? allocatedAmount : 0;
-    const numMfs = paymentMode === "MFS" ? allocatedAmount : 0;
 
     try {
       const result = await collectionMutation.mutateAsync({
@@ -303,6 +241,20 @@ export const AddCollectionModal: React.FC<AddCollectionModalProps> = ({
             allocatedPct={allocatedPct}
           />
         </div>
+
+        {/* Due Invoices Error Banner */}
+        {isInvoicesError && (
+          <div className="p-2 text-xs text-red-600 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 rounded-md flex items-center justify-between">
+            <span>Failed to load due invoices.</span>
+            <button
+              type="button"
+              onClick={() => refetchInvoices()}
+              className="text-xs font-semibold underline hover:opacity-80 cursor-pointer"
+            >
+              Retry
+            </button>
+          </div>
+        )}
 
         {/* Due Invoices Allocation Table */}
         <DueInvoiceAllocationTable
