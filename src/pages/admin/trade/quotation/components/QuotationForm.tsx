@@ -300,7 +300,7 @@ export const QuotationForm: React.FC<QuotationFormProps> = ({
           <Button
             type="button"
             onClick={() => handleSubmit()}
-            label={isEdit ? "Update Quotation" : "Save Quotation"}
+            label={isEdit ? t("Update Quotation") : t("Save Quotation")}
             color="var(--primary-color)"
             hoverColor="var(--primary-color-hover)"
             icon={<FaSave className="text-white text-xs" />}

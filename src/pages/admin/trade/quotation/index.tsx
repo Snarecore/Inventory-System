@@ -120,13 +120,13 @@ export const QuotationList: React.FC = () => {
       {/* Top Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <PageHeader
-          headerTitle="Quotations (কোটেশন)"
+          headerTitle="Quotations"
           headerDescription="Manage pricing quotations, client estimates and terms of sale"
         />
         <div className="flex items-center gap-2 self-end sm:self-auto">
           <RefreshButton onClick={() => refetch()} isLoading={isLoading || isRefetching} />
           <Button
-            label="New Quotation"
+            label={t("New Quotation")}
             onClick={() => navigate("/admin/create-quotation")}
             color="var(--primary-color)"
             hoverColor="var(--primary-color-hover)"
@@ -159,11 +159,11 @@ export const QuotationList: React.FC = () => {
               }}
               className="w-[calc(50%-4px)] sm:w-36 shrink-0"
               options={[
-                { value: "all", label: "All Dates" },
-                { value: "today", label: "Today" },
-                { value: "7days", label: "Last 7 Days" },
-                { value: "30days", label: "Last 30 Days" },
-                { value: "thisMonth", label: "This Month" },
+                { value: "all", label: t("All Dates") },
+                { value: "today", label: t("Today") },
+                { value: "7days", label: t("Last 7 Days") },
+                { value: "30days", label: t("Last 30 Days") },
+                { value: "thisMonth", label: t("This Month") },
               ]}
             />
 
@@ -175,10 +175,10 @@ export const QuotationList: React.FC = () => {
               }}
               className="w-[calc(50%-4px)] sm:w-36 shrink-0"
               options={[
-                { value: "latest", label: "Latest First" },
-                { value: "oldest", label: "Oldest First" },
-                { value: "amountDesc", label: "Highest Value" },
-                { value: "amountAsc", label: "Lowest Value" },
+                { value: "latest", label: t("Latest First") },
+                { value: "oldest", label: t("Oldest First") },
+                { value: "amountDesc", label: t("Highest Value") },
+                { value: "amountAsc", label: t("Lowest Value") },
               ]}
             />
           </div>
@@ -189,22 +189,22 @@ export const QuotationList: React.FC = () => {
             <TableSkeleton columnCount={7} rowCount={8} />
           ) : paginatedList.length === 0 ? (
             <EmptyState
-              title="No Quotations Found"
-              description="There are no quotation records matching your search or filters."
+              title={t("No Quotations Found")}
+              description={t("There are no quotation records matching your search or filters.")}
             />
           ) : (
             <Table minWidth={720}>
               <TableHead rowClassName="!bg-[var(--primary-color-dark)] [&>th]:!text-[var(--ui-surface)] [&>th]:!text-[11px] [&>th]:!py-2 [&>th]:!px-2.5">
                 <TableTh align="center" width={40}>
-                  SL
+                  {t("SL")}
                 </TableTh>
-                <TableTh align="left">Customer</TableTh>
-                <TableTh align="left">Phone</TableTh>
-                <TableTh align="left">Date</TableTh>
-                <TableTh align="center">Items</TableTh>
-                <TableTh align="right">Total (৳)</TableTh>
+                <TableTh align="left">{t("Customer")}</TableTh>
+                <TableTh align="left">{t("Phone")}</TableTh>
+                <TableTh align="left">{t("Date")}</TableTh>
+                <TableTh align="center">{t("Items")}</TableTh>
+                <TableTh align="right">{t("Total (৳)")}</TableTh>
                 <TableTh align="center" width={100}>
-                  Actions
+                  {t("Actions")}
                 </TableTh>
               </TableHead>
               <TableBody>
@@ -220,7 +220,7 @@ export const QuotationList: React.FC = () => {
                         {sl}
                       </td>
                       <td className="py-2 px-2.5 text-xs font-normal text-[var(--ui-text)] whitespace-nowrap">
-                        {item.customerName || "Walk-in Customer"}
+                        {item.customerName || t("Walk-in Customer")}
                       </td>
                       <td className="py-2 px-2.5 text-[11px] font-normal text-[var(--ui-text-muted)] whitespace-nowrap">
                         {item.customerPhone || "—"}
@@ -253,8 +253,8 @@ export const QuotationList: React.FC = () => {
                             setQuotationToDelete(item);
                             setIsDeleteModalOpen(true);
                           }}
-                          viewTitle="View Quotation"
-                          printTitle="Print Quotation"
+                          viewTitle={t("View Quotation")}
+                          printTitle={t("Print Quotation")}
                         />
                       </td>
                     </tr>
@@ -274,7 +274,7 @@ export const QuotationList: React.FC = () => {
             setDataLimit={setItemsPerPage}
             setCurrentPageNumber={setCurrentPage}
             handlePagination={({ selected }) => setCurrentPage(selected + 1)}
-            entityLabel="quotations"
+            entityLabel={t("quotations")}
           />
         )}
       </TableContainer>

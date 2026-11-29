@@ -126,13 +126,13 @@ export const WorkOrderList: React.FC = () => {
       {/* Top Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <PageHeader
-          headerTitle="Work Orders (ওয়ার্ক অর্ডার)"
+          headerTitle="Work Orders"
           headerDescription="Manage supplier purchase work orders, procurement schedules and supply terms"
         />
         <div className="flex items-center gap-2 self-end sm:self-auto">
           <RefreshButton onClick={() => refetch()} isLoading={isLoading || isRefetching} />
           <Button
-            label="New Work Order"
+            label={t("New Work Order")}
             onClick={() => navigate("/admin/create-work-order")}
             color="var(--primary-color)"
             hoverColor="var(--primary-color-hover)"
@@ -165,11 +165,11 @@ export const WorkOrderList: React.FC = () => {
               }}
               className="w-[calc(50%-4px)] sm:w-36 shrink-0"
               options={[
-                { value: "all", label: "All Dates" },
-                { value: "today", label: "Today" },
-                { value: "7days", label: "Last 7 Days" },
-                { value: "30days", label: "Last 30 Days" },
-                { value: "thisMonth", label: "This Month" },
+                { value: "all", label: t("All Dates") },
+                { value: "today", label: t("Today") },
+                { value: "7days", label: t("Last 7 Days") },
+                { value: "30days", label: t("Last 30 Days") },
+                { value: "thisMonth", label: t("This Month") },
               ]}
             />
 
@@ -181,11 +181,11 @@ export const WorkOrderList: React.FC = () => {
               }}
               className="w-[calc(50%-4px)] sm:w-36 shrink-0"
               options={[
-                { value: "latest", label: "Latest First" },
-                { value: "oldest", label: "Oldest First" },
-                { value: "deliveryAsc", label: "Delivery Date" },
-                { value: "amountDesc", label: "Highest Value" },
-                { value: "amountAsc", label: "Lowest Value" },
+                { value: "latest", label: t("Latest First") },
+                { value: "oldest", label: t("Oldest First") },
+                { value: "deliveryAsc", label: t("Delivery Date") },
+                { value: "amountDesc", label: t("Highest Value") },
+                { value: "amountAsc", label: t("Lowest Value") },
               ]}
             />
           </div>
@@ -196,23 +196,23 @@ export const WorkOrderList: React.FC = () => {
             <TableSkeleton columnCount={8} rowCount={8} />
           ) : paginatedList.length === 0 ? (
             <EmptyState
-              title="No Work Orders Found"
-              description="There are no work order records matching your search or filters."
+              title={t("No Work Orders Found")}
+              description={t("There are no work order records matching your search or filters.")}
             />
           ) : (
             <Table minWidth={760}>
               <TableHead rowClassName="!bg-[var(--primary-color-dark)] [&>th]:!text-[var(--ui-surface)] [&>th]:!text-[11px] [&>th]:!py-2 [&>th]:!px-2.5">
                 <TableTh align="center" width={40}>
-                  SL
+                  {t("SL")}
                 </TableTh>
-                <TableTh align="left">Supplier</TableTh>
-                <TableTh align="left">Phone</TableTh>
-                <TableTh align="left">Order Date</TableTh>
-                <TableTh align="left">Delivery Date</TableTh>
-                <TableTh align="center">Items</TableTh>
-                <TableTh align="right">Total (৳)</TableTh>
+                <TableTh align="left">{t("Supplier")}</TableTh>
+                <TableTh align="left">{t("Phone")}</TableTh>
+                <TableTh align="left">{t("Order Date")}</TableTh>
+                <TableTh align="left">{t("Delivery Date")}</TableTh>
+                <TableTh align="center">{t("Items")}</TableTh>
+                <TableTh align="right">{t("Total (৳)")}</TableTh>
                 <TableTh align="center" width={100}>
-                  Actions
+                  {t("Actions")}
                 </TableTh>
               </TableHead>
               <TableBody>
@@ -270,8 +270,8 @@ export const WorkOrderList: React.FC = () => {
                             setOrderToDelete(item);
                             setIsDeleteModalOpen(true);
                           }}
-                          viewTitle="View Work Order"
-                          printTitle="Print Work Order"
+                          viewTitle={t("View Work Order")}
+                          printTitle={t("Print Work Order")}
                         />
                       </td>
                     </tr>
@@ -291,7 +291,7 @@ export const WorkOrderList: React.FC = () => {
             setDataLimit={setItemsPerPage}
             setCurrentPageNumber={setCurrentPage}
             handlePagination={({ selected }) => setCurrentPage(selected + 1)}
-            entityLabel="work orders"
+            entityLabel={t("work orders")}
           />
         )}
       </TableContainer>

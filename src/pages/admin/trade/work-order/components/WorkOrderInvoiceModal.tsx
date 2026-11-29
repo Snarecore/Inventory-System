@@ -55,12 +55,12 @@ export const WorkOrderInvoiceModal: React.FC<WorkOrderInvoiceModalProps> = ({
           <Button
             type="button"
             variant="outline"
-            label="Close"
+            label={t("Close")}
             onClick={onClose}
           />
           <Button
             type="button"
-            label="Print / PDF"
+            label={t("Print / PDF")}
             color="var(--primary-color)"
             hoverColor="var(--primary-color-hover)"
             icon={<FaPrint className="text-white text-xs" />}

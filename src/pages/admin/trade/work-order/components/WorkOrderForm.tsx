@@ -307,7 +307,7 @@ export const WorkOrderForm: React.FC<WorkOrderFormProps> = ({
           <Button
             type="button"
             onClick={() => handleSubmit()}
-            label={isEdit ? "Update Work Order" : "Save Work Order"}
+            label={isEdit ? t("Update Work Order") : t("Save Work Order")}
             color="var(--primary-color)"
             hoverColor="var(--primary-color-hover)"
             icon={<FaSave className="text-white text-xs" />}

@@ -55,12 +55,12 @@ export const QuotationInvoiceModal: React.FC<QuotationInvoiceModalProps> = ({
           <Button
             type="button"
             variant="outline"
-            label="Close"
+            label={t("Close")}
             onClick={onClose}
           />
           <Button
             type="button"
-            label="Print / PDF"
+            label={t("Print / PDF")}
             color="var(--primary-color)"
             hoverColor="var(--primary-color-hover)"
             icon={<FaPrint className="text-white text-xs" />}
@@ -110,7 +110,7 @@ export const QuotationInvoiceModal: React.FC<QuotationInvoiceModalProps> = ({
             {t("Quotation Prepared For")}
           </h3>
           <p className="font-semibold text-xs text-[var(--ui-text)]">
-            {quotation.customerName || "Walk-in Customer"}
+            {quotation.customerName || t("Walk-in Customer")}
           </p>
           {quotation.customerPhone && (
             <p className="text-[11px] text-[var(--ui-text-muted)] mt-0.5">
