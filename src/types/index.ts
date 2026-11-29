@@ -500,4 +500,6 @@ export * from './invoice-profile.types';
 export * from './order-serial.types';
 export * from './referral.types';
 export * from './notice.types';
+export * from './quotation.types';
+export * from './work-order.types';
 export * from '@/pages/admin/main/admin-dashboard/types/dashboard.types';

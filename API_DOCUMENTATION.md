@@ -809,29 +809,98 @@ branch-permission আর cms-এর endpoint:
 
 ### 7.B কোটেশন (Quotation)
 
-| Endpoint | M | কাজ |
-|---|---|---|
-| `/save-quotation` | POST | নতুন কোটেশন |
-| `/update-quotation` | POST | এডিট (`id` লাগে) |
-| `/view-quotation` | POST | তালিকা |
-| `/delete-quotation` | POST | মুছে ফেলা (`id`) |
+| Endpoint | M | কাজ | কোড সার্ভিস |
+|---|---|---|---|
+| `/save-quotation` | POST | নতুন কোটেশন সংরক্ষণ | `saveQuotation()` |
+| `/update-quotation` | POST | বিদ্যমান কোটেশন আপডেট (`id` লাগে) | `updateQuotation()` |
+| `/view-quotation` | POST | কোটেশন তালিকা | `fetchQuotationList()` |
+| `/delete-quotation` | POST | কোটেশন মুছে ফেলা (`id`) | `deleteQuotation()` |
 
-গঠন `insert-sales`-এর মতো, তবে লাইন array-র নাম **`quotationDetails`**,
-আর দাম **`unitPrice`**। বাড়তি: `termsAndConditions`, `signatureName`,
-`signatureDesignation`, `localId` (মোবাইলের offline id)।
+#### `/save-quotation` Payload:
+```json
+{
+  "accessUser": {
+    "phone": "017XXXXXXXX",
+    "token": "YOUR_BEARER_TOKEN",
+    "businessCode": "YOUR_BUSINESS_CODE",
+    "orgId": "1",
+    "branchId": "1"
+  },
+  "localId": 1,
+  "customerId": 10,
+  "customerName": "John Doe",
+  "customerPhone": "018XXXXXXXX",
+  "customerAddress": "Dhaka, Bangladesh",
+  "quotationDate": "2026-11-29",
+  "subtotal": 1000.0,
+  "vat": 50.0,
+  "deliveryCharge": 60.0,
+  "discount": 10.0,
+  "totalAmount": 1100.0,
+  "termsAndConditions": "• This quotation is valid for 7 days.\n• Delivery upon full payment.",
+  "signatureName": "Authorized Person",
+  "signatureDesignation": "Manager",
+  "quotationDetails": [
+    {
+      "productId": "P101",
+      "productCode": "P101",
+      "productName": "Product Name",
+      "unit": "Pcs",
+      "quantity": 2.0,
+      "unitPrice": 500.0,
+      "total": 1000.0
+    }
+  ]
+}
+```
 
 ### 7.C ওয়ার্ক অর্ডার (Work Order)
 
-| Endpoint | M |
-|---|---|
-| `/save-work-order` | POST |
-| `/update-work-order` | POST |
-| `/view-work-order` | POST |
-| `/delete-work-order` | POST |
+| Endpoint | M | কাজ | কোড সার্ভিস |
+|---|---|---|---|
+| `/save-work-order` | POST | নতুন ওয়ার্ক অর্ডার সংরক্ষণ | `saveWorkOrder()` |
+| `/update-work-order` | POST | বিদ্যমান ওয়ার্ক অর্ডার আপডেট (`id` লাগে) | `updateWorkOrder()` |
+| `/view-work-order` | POST | ওয়ার্ক অর্ডার তালিকা | `fetchWorkOrderList()` |
+| `/delete-work-order` | POST | ওয়ার্ক অর্ডার মুছে ফেলা (`id`) | `deleteWorkOrder()` |
 
-কোটেশনের সাপ্লায়ার-সংস্করণ। লাইন array **`workOrderDetails`**,
-কাস্টমারের বদলে `supplierId`/`supplierName`/`supplierPhone`,
-বাড়তি `orderDate` + `deliveryDate`।
+#### `/save-work-order` Payload:
+```json
+{
+  "accessUser": {
+    "phone": "017XXXXXXXX",
+    "token": "YOUR_BEARER_TOKEN",
+    "businessCode": "YOUR_BUSINESS_CODE",
+    "orgId": "1",
+    "branchId": "1"
+  },
+  "localId": 1,
+  "supplierId": 5,
+  "supplierName": "Supplier Enterprise",
+  "supplierPhone": "019XXXXXXXX",
+  "supplierAddress": "Chittagong, Bangladesh",
+  "orderDate": "2026-11-29",
+  "deliveryDate": "2026-12-05",
+  "subtotal": 2000.0,
+  "vat": 100.0,
+  "deliveryCharge": 100.0,
+  "discount": 50.0,
+  "totalAmount": 2150.0,
+  "termsAndConditions": "• Supplier must deliver products by delivery date.",
+  "signatureName": "Procurement Manager",
+  "signatureDesignation": "Head of Purchase",
+  "workOrderDetails": [
+    {
+      "productId": "P202",
+      "productCode": "P202",
+      "productName": "Raw Material A",
+      "unit": "Kg",
+      "quantity": 10.0,
+      "unitPrice": 200.0,
+      "total": 2000.0
+    }
+  ]
+}
+```
 
 ### 7.D বাজারের লিস্ট (Bazar)
 

@@ -68,6 +68,7 @@ export const menu = [
 				subItems: [
 					{ id: 22, name: "Sales List", path: "/admin/sales", permissionKey: "sales.list.view" },
 					{ id: 28, name: "Create Sale", path: "/admin/create-sale", permissionKey: "sales.create.view" },
+					{ id: 290, name: "Quotations", path: "/admin/quotations", permissionKey: "sales.list.view" },
 					{ id: 29, name: "Sales Returns", path: "/admin/sales-return", permissionKey: "sales.return.view" },
 					{ id: 30, name: "Create Return", path: "/admin/create-sales-return", permissionKey: "sales.create_return.view" },
 					{ id: 295, name: "Customer Collection", path: "/admin/customer-collection", permissionKey: "sales.collection.view" },
@@ -85,6 +86,7 @@ export const menu = [
 				subItems: [
 					{ id: 26, name: "Purchase List", path: "/admin/purchases", permissionKey: "purchase.list.view" },
 					{ id: 27, name: "Create Purchase", path: "/admin/create-purchase", permissionKey: "purchase.create.view" },
+					{ id: 291, name: "Work Orders", path: "/admin/work-orders", permissionKey: "purchase.list.view" },
 					{ id: 31, name: "Purchase Returns", path: "/admin/purchase-return", permissionKey: "purchase.return.view" },
 					{ id: 32, name: "Create Return", path: "/admin/create-purchase-return", permissionKey: "purchase.create_return.view" },
 					{ id: 395, name: "Supplier Payment", path: "/admin/supplier-payment", permissionKey: "purchase.payment.view" },

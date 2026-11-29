@@ -83,3 +83,13 @@ export const referralWithdrawalsQueryKey = "referral-withdrawals";
 export const referralEarningsQueryKey = "referral-earnings";
 export const referralTransactionsQueryKey = "referral-transactions";
 export const noticesQueryKey = "notices";
+
+export const quotationListQueryKey = "view-quotation";
+export const saveQuotationQueryKey = "save-quotation";
+export const updateQuotationQueryKey = "update-quotation";
+export const deleteQuotationQueryKey = "delete-quotation";
+
+export const workOrderListQueryKey = "view-work-order";
+export const saveWorkOrderQueryKey = "save-work-order";
+export const updateWorkOrderQueryKey = "update-work-order";
+export const deleteWorkOrderQueryKey = "delete-work-order";

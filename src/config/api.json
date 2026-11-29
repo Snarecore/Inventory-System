@@ -208,5 +208,17 @@
     "notices": {
         "listUrl": "notices",
         "markReadUrl": "notices"
+    },
+    "quotation": {
+        "saveQuotationUrl": "save-quotation",
+        "updateQuotationUrl": "update-quotation",
+        "viewQuotationUrl": "view-quotation",
+        "deleteQuotationUrl": "delete-quotation"
+    },
+    "workOrder": {
+        "saveWorkOrderUrl": "save-work-order",
+        "updateWorkOrderUrl": "update-work-order",
+        "viewWorkOrderUrl": "view-work-order",
+        "deleteWorkOrderUrl": "delete-work-order"
     }
 }

@@ -52,6 +52,10 @@ const CreateSalesReturn = lazyWithRetry(() => import('@/pages/admin/trade/create
 const CreatePurchaseReturn = lazyWithRetry(() => import('@/pages/admin/trade/purchase-return/CreatePurchaseReturnPage'))
 const CustomerCollection = lazyWithRetry(() => import('@/pages/admin/trade/customer-collection'))
 const SupplierPayment = lazyWithRetry(() => import('@/pages/admin/trade/supplier-payment'))
+const QuotationList = lazyWithRetry(() => import('@/pages/admin/trade/quotation'))
+const CreateQuotation = lazyWithRetry(() => import('@/pages/admin/trade/quotation/CreateQuotation'))
+const WorkOrderList = lazyWithRetry(() => import('@/pages/admin/trade/work-order'))
+const CreateWorkOrder = lazyWithRetry(() => import('@/pages/admin/trade/work-order/CreateWorkOrder'))
 const Company = lazyWithRetry(() => import('@/pages/admin/company'))
 const Profile = lazyWithRetry(() => import('@/pages/admin/profile'))
 const FinancialCategory = lazyWithRetry(() => import('@/pages/admin/finance/category'))
@@ -363,7 +367,11 @@ export const router = createBrowserRouter([
   },
   {
     path: '/sales/quotations',
-    element: <Navigate to="/admin/sales" replace />,
+    element: <Navigate to="/admin/quotations" replace />,
+  },
+  {
+    path: '/quotations',
+    element: <Navigate to="/admin/quotations" replace />,
   },
   {
     path: '/sales/orders',
@@ -383,7 +391,11 @@ export const router = createBrowserRouter([
   },
   {
     path: '/purchase/orders',
-    element: <Navigate to="/admin/purchases" replace />,
+    element: <Navigate to="/admin/work-orders" replace />,
+  },
+  {
+    path: '/work-orders',
+    element: <Navigate to="/admin/work-orders" replace />,
   },
   {
     path: '/purchase/invoices',
@@ -653,6 +665,18 @@ export const router = createBrowserRouter([
         element: withPermission(CreatePurchase, 'purchase', 'update'),
       },
       {
+        path: 'work-orders',
+        element: withPermission(WorkOrderList, 'purchase'),
+      },
+      {
+        path: 'create-work-order',
+        element: withPermission(CreateWorkOrder, 'purchase', 'create'),
+      },
+      {
+        path: 'edit-work-order/:id',
+        element: withPermission(CreateWorkOrder, 'purchase', 'update'),
+      },
+      {
         path: 'sales',
         element: withPermission(Sales, 'sales'),
       },
@@ -663,6 +687,18 @@ export const router = createBrowserRouter([
       {
         path: 'edit-sale/:id',
         element: withPermission(CreateSale, 'sales', 'update'),
+      },
+      {
+        path: 'quotations',
+        element: withPermission(QuotationList, 'sales'),
+      },
+      {
+        path: 'create-quotation',
+        element: withPermission(CreateQuotation, 'sales', 'create'),
+      },
+      {
+        path: 'edit-quotation/:id',
+        element: withPermission(CreateQuotation, 'sales', 'update'),
       },
       {
         path: 'sales-report',
