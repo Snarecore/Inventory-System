@@ -30,6 +30,7 @@ import {
   useDeleteQuotationMutation,
 } from "@/hooks/useQuotationQueries";
 import type { QuotationItem } from "@/types/quotation.types";
+import { formatMoney } from "@/utils/formatters";
 import { useDebounce } from "@/hooks/useDebounce";
 
 export const QuotationList: React.FC = () => {

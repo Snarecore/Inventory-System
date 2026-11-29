@@ -30,6 +30,7 @@ import {
   useDeleteWorkOrderMutation,
 } from "@/hooks/useWorkOrderQueries";
 import type { WorkOrderItem } from "@/types/work-order.types";
+import { formatMoney } from "@/utils/formatters";
 import { useDebounce } from "@/hooks/useDebounce";
 
 export const WorkOrderList: React.FC = () => {
