@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { CategoryDrawerModal, type CategoryDrawerStatus } from "@/components/common";
 import {
   useInsertProductCategoryMutation,
@@ -25,6 +26,7 @@ export const ProductCategoryFormModal: React.FC<ProductCategoryFormModalProps> =
   categoryToEdit,
   existingCategories = [],
 }) => {
+  const { t } = useTranslation();
   const [prevCategoryToEdit, setPrevCategoryToEdit] = useState(categoryToEdit);
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
   const [description, setDescription] = useState(categoryToEdit?.description || "");
@@ -56,7 +58,7 @@ export const ProductCategoryFormModal: React.FC<ProductCategoryFormModalProps> =
         (item.name || "").trim().toLowerCase() === trimmedName.toLowerCase() &&
         item.id !== categoryToEdit?.id
     );
-    return isDuplicate ? `Category "${trimmedName}" already exists` : null;
+    return isDuplicate ? t('Category "{{name}}" already exists', { name: trimmedName }) : null;
   };
 
   const handleSubmitCategory = ({
@@ -90,30 +92,30 @@ export const ProductCategoryFormModal: React.FC<ProductCategoryFormModalProps> =
       onClose={onClose}
       isEditing={isEditing}
       contentKey={categoryToEdit ? `edit-${categoryToEdit.id}` : "create"}
-      title={isEditing ? "Edit Product Category" : "Add Product Category"}
+      title={isEditing ? t("Edit Product Category") : t("Add Product Category")}
       icon={<FaBoxes size={15} />}
       permissionModule="category_product"
       initialName={categoryToEdit?.name || ""}
       initialStatus={getInitialStatus(categoryToEdit)}
-      namePlaceholder="e.g. Beverages, Electronics, Bakery"
+      namePlaceholder={t("e.g. Beverages, Electronics, Bakery")}
       isSaving={isSaving}
-      submitLabel={isEditing ? "Update Category" : "Save Category"}
+      submitLabel={isEditing ? t("Update Category") : t("Save Category")}
       onSubmitCategory={handleSubmitCategory}
       validateName={validateName}
-      createPermissionMessage="You do not have permission to create product categories."
-      updatePermissionMessage="You do not have permission to update product categories."
+      createPermissionMessage={t("You do not have permission to create product categories.")}
+      updatePermissionMessage={t("You do not have permission to update product categories.")}
       maxWidth="max-w-[340px]"
     >
       {/* Description */}
       <div>
         <label className="block text-xs font-semibold text-gray-800 mb-1.5">
-          Description
+          {t("Description")}
         </label>
         <textarea
           rows={3}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="Optional brief description of this product category..."
+          placeholder={t("Optional brief description of this product category...")}
           className="w-full text-xs p-2.5 rounded-lg border border-gray-300 focus:outline-none focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)] transition-all resize-none text-black"
         />
       </div>

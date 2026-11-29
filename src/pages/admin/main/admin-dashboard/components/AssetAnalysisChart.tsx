@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Doughnut } from 'react-chartjs-2';
 import {
   Chart as ChartJS,
@@ -16,6 +17,7 @@ interface AssetAnalysisChartProps {
 }
 
 export const AssetAnalysisChart: React.FC<AssetAnalysisChartProps> = ({ data: propData }) => {
+  const { t } = useTranslation();
   const defaultColors = ['#28c76f', '#009fe3', '#1b2850', '#ff9f43', '#7367f0'];
 
   const emptyAnalysis: AssetAnalysisData = {
@@ -45,7 +47,7 @@ export const AssetAnalysisChart: React.FC<AssetAnalysisChartProps> = ({ data: pr
   );
 
   const chartData = currentAnalysis.breakdown.map((item) => item.amount);
-  const chartLabels = currentAnalysis.breakdown.map((item) => item.category);
+  const chartLabels = currentAnalysis.breakdown.map((item) => t(item.category, item.category));
 
   const data = {
     labels: chartLabels,
@@ -94,7 +96,7 @@ export const AssetAnalysisChart: React.FC<AssetAnalysisChartProps> = ({ data: pr
   };
 
   const legendItems = currentAnalysis.breakdown.map((item, idx) => ({
-    label: item.category,
+    label: t(item.category, item.category),
     value: Math.round(Number(item.amount) || 0),
     color: chartColors[idx % chartColors.length],
   }));
@@ -113,7 +115,7 @@ export const AssetAnalysisChart: React.FC<AssetAnalysisChartProps> = ({ data: pr
           <span className="bg-[#e6f4fe] text-[#009fe3] p-1.5 rounded-full">
             <FiGrid size={18} />
           </span>
-          <p className="text-xl font-bold">Asset Analysis</p>
+          <p className="text-xl font-bold">{t('Asset Analysis', 'Asset Analysis')}</p>
         </div>
 
         <div className="border-b border-gray-200 mb-3"></div>
@@ -143,12 +145,12 @@ export const AssetAnalysisChart: React.FC<AssetAnalysisChartProps> = ({ data: pr
       </div>
 
       <div className="mt-3">
-        <p className="text-xs font-semibold text-gray-700">Asset Summary</p>
+        <p className="text-xs font-semibold text-gray-700">{t('Asset Summary', 'Asset Summary')}</p>
         <div className="border border-gray-200 mt-1.5 rounded-lg text-xs overflow-hidden">
           <div className="flex items-center justify-between border-b border-gray-200 px-3 py-1.5">
             <p className="flex items-center gap-2 text-gray-600">
               <span className="w-2 h-2 rounded-full inline-block bg-black"></span>
-              Total Assets
+              {t('Total Assets', 'Total Assets')}
             </p>
             <p className="font-semibold text-black">৳{Math.round(Number(currentAnalysis.totalAsset) || 0).toLocaleString('en-IN')}</p>
           </div>
@@ -156,7 +158,7 @@ export const AssetAnalysisChart: React.FC<AssetAnalysisChartProps> = ({ data: pr
           <div className="flex items-center justify-between px-3 py-1.5">
             <p className="flex items-center gap-2 text-gray-600">
               <span className="w-2 h-2 rounded-full inline-block bg-[#28c76f]"></span>
-              Liquid Assets (Cash + Bank + MFS)
+              {t('Liquid Assets (Cash + Bank + MFS)', 'Liquid Assets (Cash + Bank + MFS)')}
             </p>
             <p className="font-semibold text-black">
               ৳{Math.round(liquidAssets).toLocaleString('en-IN')}

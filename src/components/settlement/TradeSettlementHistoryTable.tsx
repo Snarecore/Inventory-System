@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from "react";
-import { FiChevronDown, FiPrinter, FiChevronRight, FiEye } from "react-icons/fi";
+import { useTranslation } from "react-i18next";
+import { FiPrinter, FiChevronRight, FiEye } from "react-icons/fi";
 import { FaFileExcel } from "react-icons/fa";
 import moment from "moment";
 import { buildAndDownloadExcel } from "@/utils/excel-export";
@@ -13,8 +14,6 @@ import {
   TableHead,
   TableTh,
   TableBody,
-  TableRow,
-  TableCell,
   TablePaginationFooter,
   TableSkeleton,
   EmptyState,
@@ -82,6 +81,7 @@ export const TradeSettlementHistoryTable = <T extends GenericSettlementHistoryIt
   storageKey,
   excelFileName,
 }: TradeSettlementHistoryTableProps<T>) => {
+  const { t } = useTranslation();
   const isCustomer = partyType === "customer";
   const partyTitle = isCustomer ? "Customer" : "Supplier";
   const actionTitle = isCustomer ? "Collection" : "Payment";
@@ -108,19 +108,19 @@ export const TradeSettlementHistoryTable = <T extends GenericSettlementHistoryIt
   // Column Visibility Configuration
   const availableColumns: ColumnItem[] = useMemo(
     () => [
-      { key: "expand", label: "Expand" },
-      { key: "sl", label: "SL" },
-      { key: "date", label: "Date" },
-      { key: "voucherNo", label: "Voucher No" },
-      { key: "party", label: partyTitle },
-      { key: "phone", label: "Phone" },
-      { key: "method", label: "Method" },
-      { key: "amount", label: isCustomer ? "Collected (৳)" : "Paid (৳)" },
-      { key: "bills", label: "Bills" },
-      { key: "remark", label: "Remark" },
-      { key: "receipt", label: "Receipt" },
+      { key: "expand", label: t("Expand") },
+      { key: "sl", label: t("SL") },
+      { key: "date", label: t("Date") },
+      { key: "voucherNo", label: t("Voucher No") },
+      { key: "party", label: isCustomer ? t("Customer") : t("Supplier") },
+      { key: "phone", label: t("Phone") },
+      { key: "method", label: t("Method") },
+      { key: "amount", label: isCustomer ? t("Collected (৳)") : t("Paid (৳)") },
+      { key: "bills", label: t("Bills") },
+      { key: "remark", label: t("Remark") },
+      { key: "receipt", label: t("Receipt") },
     ],
-    [partyTitle, isCustomer]
+    [isCustomer, t]
   );
 
   const [visibleColumns, setVisibleColumns] = useState<Record<string, boolean>>(() => {
@@ -240,7 +240,7 @@ export const TradeSettlementHistoryTable = <T extends GenericSettlementHistoryIt
   // Export to Excel
   const handleExport = async () => {
     if (processedList.length === 0) {
-      showErrorToast(`No ${actionTitle.toLowerCase()} history to export`);
+      showErrorToast(t("No records available to export"));
       return;
     }
 
@@ -278,9 +278,9 @@ export const TradeSettlementHistoryTable = <T extends GenericSettlementHistoryIt
       };
 
       await buildAndDownloadExcel(rows, totalRow, { fileName: fname, sheetName: `${actionTitle} History` });
-      showSuccessToast(`Successfully exported ${rows.length} records to Excel!`);
+      showSuccessToast(t("Successfully exported records to Excel!"));
     } catch (err: any) {
-      showErrorToast(err?.message || "Failed to export Excel file");
+      showErrorToast(err?.message || t("Failed to export Excel file"));
     }
   };
 
@@ -351,7 +351,11 @@ export const TradeSettlementHistoryTable = <T extends GenericSettlementHistoryIt
                 setSearchQuery(val);
                 setCurrentPageNumber(1);
               }}
-              placeholder={`Search voucher, ${partyTitle.toLowerCase()}...`}
+              placeholder={
+                isCustomer
+                  ? t("Search voucher, customer...")
+                  : t("Search voucher, supplier...")
+              }
             />
           </div>
 
@@ -363,10 +367,10 @@ export const TradeSettlementHistoryTable = <T extends GenericSettlementHistoryIt
             }}
             className="shrink-0"
             options={[
-              { value: "all", label: "All Methods" },
-              { value: "cash", label: "Cash" },
-              { value: "bank", label: "Bank / Card" },
-              { value: "mfs", label: "MFS" },
+              { value: "all", label: t("All Methods") },
+              { value: "cash", label: t("Cash") },
+              { value: "bank", label: t("Bank / Card") },
+              { value: "mfs", label: t("MFS") },
             ]}
           />
         </div>
@@ -382,11 +386,11 @@ export const TradeSettlementHistoryTable = <T extends GenericSettlementHistoryIt
           <button
             type="button"
             onClick={handleExport}
-            title="Download Excel Report"
+            title={t("Download Excel Report")}
             className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 h-8 text-[11px] sm:text-xs font-semibold text-[var(--ui-success-dark)] bg-[var(--ui-success-light)] hover:bg-[var(--ui-success-border)] border border-[var(--ui-success-border)] rounded-lg transition-all shadow-xs cursor-pointer active:scale-95"
           >
             <FaFileExcel className="text-[var(--ui-success)] shrink-0" size={12} />
-            <span>Export</span>
+            <span>{t("Export")}</span>
           </button>
         </div>
       </TableToolbar>
@@ -397,27 +401,31 @@ export const TradeSettlementHistoryTable = <T extends GenericSettlementHistoryIt
           <TableSkeleton columnCount={activeVisibleColumnCount} rowCount={8} />
         ) : processedList.length === 0 ? (
           <EmptyState
-            title={`No ${actionTitle} History Found`}
-            description={`There are no ${actionTitle.toLowerCase()} vouchers matching your selected search or date range.`}
+            title={isCustomer ? t("No Collection History Found") : t("No Payment History Found")}
+            description={
+              isCustomer
+                ? t("There are no collection vouchers matching your selected search or date range.")
+                : t("There are no payment vouchers matching your selected search or date range.")
+            }
           />
         ) : (
           <Table>
             <TableHead>
               {isColVisible("expand") && <TableTh align="center" className="w-8" />}
-              {isColVisible("sl") && <TableTh align="center" width={40}>SL</TableTh>}
-              {isColVisible("date") && <TableTh>Date</TableTh>}
-              {isColVisible("voucherNo") && <TableTh>Voucher No</TableTh>}
-              {isColVisible("party") && <TableTh>{partyTitle}</TableTh>}
-              {isColVisible("phone") && <TableTh>Phone</TableTh>}
-              {isColVisible("method") && <TableTh align="center">Method</TableTh>}
+              {isColVisible("sl") && <TableTh align="center" width={40}>{t("SL")}</TableTh>}
+              {isColVisible("date") && <TableTh>{t("Date")}</TableTh>}
+              {isColVisible("voucherNo") && <TableTh>{t("Voucher No")}</TableTh>}
+              {isColVisible("party") && <TableTh>{isCustomer ? t("Customer") : t("Supplier")}</TableTh>}
+              {isColVisible("phone") && <TableTh>{t("Phone")}</TableTh>}
+              {isColVisible("method") && <TableTh align="center">{t("Method")}</TableTh>}
               {isColVisible("amount") && (
                 <TableTh align="right">
-                  {isCustomer ? "Collected (৳)" : "Paid (৳)"}
+                  {isCustomer ? t("Collected (৳)") : t("Paid (৳)")}
                 </TableTh>
               )}
-              {isColVisible("bills") && <TableTh align="center">Bills</TableTh>}
-              {isColVisible("remark") && <TableTh>Remark</TableTh>}
-              {isColVisible("receipt") && <TableTh align="center" className="w-16">Receipt</TableTh>}
+              {isColVisible("bills") && <TableTh align="center">{t("Bills")}</TableTh>}
+              {isColVisible("remark") && <TableTh>{t("Remark")}</TableTh>}
+              {isColVisible("receipt") && <TableTh align="center" className="w-16">{t("Receipt")}</TableTh>}
             </TableHead>
             <TableBody>
               {paginatedList.map((row, index) => {
@@ -438,7 +446,7 @@ export const TradeSettlementHistoryTable = <T extends GenericSettlementHistoryIt
                               type="button"
                               onClick={() => toggleRow(rowKey)}
                               className="p-1 rounded hover:bg-[var(--ui-border)] text-[var(--ui-text-muted)] hover:text-[var(--ui-text)] transition-colors cursor-pointer"
-                              title={isExpanded ? "Collapse bills" : "Expand settled bills"}
+                              title={isExpanded ? t("Collapse bills") : t("Expand settled bills")}
                             >
                               <FiChevronRight
                                 size={13}
@@ -500,7 +508,7 @@ export const TradeSettlementHistoryTable = <T extends GenericSettlementHistoryIt
                                 : "bg-[var(--ui-info-light)] text-[var(--ui-info-dark)] border border-[var(--ui-info-border)]"
                             }`}
                           >
-                            {row.paymentMode || "Cash"}
+                            {t(row.paymentMode || "Cash")}
                           </span>
                         </td>
                       )}
@@ -516,7 +524,7 @@ export const TradeSettlementHistoryTable = <T extends GenericSettlementHistoryIt
                       {isColVisible("bills") && (
                         <td className="py-2.5 px-3 text-center">
                           <span className="inline-block px-1.5 py-0.5 bg-[var(--ui-surface-sunken)] text-[var(--ui-text)] rounded text-[11px] font-normal">
-                            {details.length} bill{details.length !== 1 ? "s" : ""}
+                            {details.length} {details.length === 1 ? t("bill") : t("bills")}
                           </span>
                         </td>
                       )}
@@ -537,7 +545,7 @@ export const TradeSettlementHistoryTable = <T extends GenericSettlementHistoryIt
                                 type="button"
                                 onClick={() => handleViewHistoricalReceipt(row, index)}
                                 className="inline-flex items-center justify-center p-1.5 text-[var(--primary-color)] hover:bg-[var(--primary-color-muted)] rounded-md transition-colors cursor-pointer"
-                                title="View Receipt PDF"
+                                title={t("View Receipt PDF")}
                               >
                                 <FiEye size={13.5} />
                               </button>
@@ -546,7 +554,7 @@ export const TradeSettlementHistoryTable = <T extends GenericSettlementHistoryIt
                               type="button"
                               onClick={() => handlePrintHistoricalReceipt(row, index)}
                               className="inline-flex items-center justify-center p-1.5 text-[var(--ui-text)] hover:text-[var(--ui-text)] bg-[var(--ui-surface-sunken)] hover:bg-[var(--ui-border)] rounded-md transition-colors cursor-pointer"
-                              title="Print Money Receipt"
+                              title={t("Print Money Receipt")}
                             >
                               <FiPrinter size={13} />
                             </button>
@@ -564,7 +572,7 @@ export const TradeSettlementHistoryTable = <T extends GenericSettlementHistoryIt
                         >
                           <div className="bg-[var(--ui-surface)] rounded-lg border border-[var(--ui-border)] p-2.5 space-y-1.5">
                             <span className="text-[11px] font-semibold text-[var(--ui-text)]">
-                              Settled Bills Breakdown:
+                              {t("Settled Bills Breakdown")}:
                             </span>
                             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
                               {details.map((detail: any, di: number) => (
@@ -577,10 +585,10 @@ export const TradeSettlementHistoryTable = <T extends GenericSettlementHistoryIt
                                   </span>
                                   <div className="text-right">
                                     <span className="text-[var(--ui-success-dark)] font-bold block">
-                                      Paid: ৳ {formatMoney(detail.paidAmount)}
+                                      {t("Paid")}: ৳ {formatMoney(detail.paidAmount)}
                                     </span>
                                     <span className="text-[var(--ui-text-muted)] text-[10px]">
-                                      Due Left: ৳ {formatMoney(detail.dueAmount)}
+                                      {t("Due Left")}: ৳ {formatMoney(detail.dueAmount)}
                                     </span>
                                   </div>
                                 </div>
@@ -608,7 +616,7 @@ export const TradeSettlementHistoryTable = <T extends GenericSettlementHistoryIt
           setDataLimit={setDataLimit}
           setCurrentPageNumber={setCurrentPageNumber}
           handlePagination={handlePagination}
-          entityLabel={`${actionTitle.toLowerCase()}s`}
+          entityLabel={isCustomer ? t("collections") : t("payments")}
         />
       )}
     </TableContainer>

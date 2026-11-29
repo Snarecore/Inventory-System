@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   FaFileInvoiceDollar,
   FaSearch,
@@ -59,15 +60,14 @@ export const TradeDueInvoiceAllocationTable: React.FC<TradeDueInvoiceAllocationT
   allocations,
   partyType = "customer",
 }) => {
+  const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [dateFilter, setDateFilter] = useState<string>("");
 
   const isCustomer = partyType === "customer";
-  const partyTerm = isCustomer ? "Customer" : "Supplier";
-  const actionTerm = isCustomer ? "Collection" : "Payment";
-  const dateColHeader = isCustomer ? "Sale Date" : "Purchase Date";
-  const billColHeader = isCustomer ? "Invoice No" : "Bill No";
-  const allocColHeader = isCustomer ? "Collected" : "Current Pay";
+  const dateColHeader = isCustomer ? t("Sale Date") : t("Purchase Date");
+  const billColHeader = isCustomer ? t("Invoice No") : t("Bill No");
+  const allocColHeader = isCustomer ? t("Collected") : t("Current Pay");
 
   // Quick lookup map for allocations
   const allocationMap = new Map<string, TradeAllocationItem>();
@@ -98,7 +98,7 @@ export const TradeDueInvoiceAllocationTable: React.FC<TradeDueInvoiceAllocationT
     return (
       <div className="p-5 text-center text-xs text-[var(--ui-text-muted)] border border-[var(--ui-border)] rounded-lg bg-[var(--ui-surface-muted)] flex items-center justify-center gap-2">
         <FaSpinner className="animate-spin text-[var(--primary-color)]" size={14} />
-        <span>Loading pending {isCustomer ? "invoices" : "purchase bills"}...</span>
+        <span>{isCustomer ? t("Loading pending invoices...") : t("Loading pending purchase bills...")}</span>
       </div>
     );
   }
@@ -108,10 +108,7 @@ export const TradeDueInvoiceAllocationTable: React.FC<TradeDueInvoiceAllocationT
       <div className="p-4 text-center text-xs text-[var(--ui-text-muted)] border border-[var(--ui-border)] rounded-lg bg-[var(--ui-surface-muted)]">
         <FaFileInvoiceDollar size={22} className="mx-auto text-[var(--ui-text-muted)] mb-1" />
         <p className="font-semibold text-[var(--ui-text)]">
-          No individual {isCustomer ? "invoices" : "purchase bills"} due
-        </p>
-        <p className="text-[11px] text-[var(--ui-text-muted)] mt-0.5">
-          {actionTerm} will be {isCustomer ? "credited" : "debited"} directly against the {partyTerm.toLowerCase()} ledger balance.
+          {isCustomer ? t("No individual invoices due") : t("No individual purchase bills due")}
         </p>
       </div>
     );
@@ -124,11 +121,11 @@ export const TradeDueInvoiceAllocationTable: React.FC<TradeDueInvoiceAllocationT
         <div className="flex items-center gap-2">
           <span className="text-xs font-bold text-[var(--ui-text)] flex items-center gap-1.5">
             <FaFileInvoiceDollar className="text-[var(--primary-color)]" />
-            Due {isCustomer ? "Bills" : "Purchase Bills"} ({invoices.length} {invoices.length === 1 ? "Bill" : "Bills"})
+            {isCustomer ? t("Due Bills") : t("Due Purchase Bills")} ({invoices.length} {invoices.length === 1 ? t("Bill") : t("Bills")})
           </span>
           {selectedInvoiceNos.size > 0 && (
             <span className="text-[10px] bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 px-2 py-0.5 rounded-full font-bold border border-emerald-200 dark:border-emerald-800">
-              {selectedInvoiceNos.size} selected
+              {selectedInvoiceNos.size} {t("selected")}
             </span>
           )}
         </div>
@@ -171,7 +168,7 @@ export const TradeDueInvoiceAllocationTable: React.FC<TradeDueInvoiceAllocationT
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search bill no..."
+              placeholder={t("Search bill no...")}
               className="w-full pl-7 pr-6 py-1 text-[11px] bg-[var(--ui-surface)] border border-[var(--ui-border)] rounded-md focus:border-[var(--primary-color)] focus:ring-1 focus:ring-[var(--primary-color)] outline-none text-[var(--ui-text)]"
             />
             {searchQuery && (
@@ -179,7 +176,7 @@ export const TradeDueInvoiceAllocationTable: React.FC<TradeDueInvoiceAllocationT
                 type="button"
                 onClick={() => setSearchQuery("")}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--ui-text-muted)] hover:text-red-500 transition-colors cursor-pointer"
-                title="Clear search"
+                title={t("Clear")}
               >
                 <FaTimes size={10} />
               </button>
@@ -200,26 +197,26 @@ export const TradeDueInvoiceAllocationTable: React.FC<TradeDueInvoiceAllocationT
                     checked={isAllSelected}
                     onChange={onToggleSelectAll}
                     className="rounded border-[var(--ui-border-strong)] text-[var(--primary-color)] focus:ring-0 cursor-pointer"
-                    title="Select / Unselect All Bills"
+                    title={t("Select / Unselect All Bills")}
                   />
                 </th>
                 <th className="py-2 px-2.5 whitespace-nowrap">{dateColHeader}</th>
                 <th className="py-2 px-2.5 whitespace-nowrap">{billColHeader}</th>
-                <th className="py-2 px-2.5 text-right whitespace-nowrap">Total Bill</th>
-                <th className="py-2 px-2.5 text-right whitespace-nowrap">Paid</th>
-                <th className="py-2 px-2.5 text-right whitespace-nowrap">Due</th>
+                <th className="py-2 px-2.5 text-right whitespace-nowrap">{t("Total Bill")}</th>
+                <th className="py-2 px-2.5 text-right whitespace-nowrap">{t("Paid")}</th>
+                <th className="py-2 px-2.5 text-right whitespace-nowrap">{t("Due")}</th>
                 <th className="py-2 px-2.5 text-right whitespace-nowrap text-[var(--primary-color)] font-bold">
                   {allocColHeader}
                 </th>
-                <th className="py-2 px-2.5 text-right whitespace-nowrap">New Due</th>
-                <th className="py-2 px-2.5 text-center whitespace-nowrap">Status</th>
+                <th className="py-2 px-2.5 text-right whitespace-nowrap">{t("New Due")}</th>
+                <th className="py-2 px-2.5 text-center whitespace-nowrap">{t("Status")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--ui-border)] text-[11px]">
               {filteredInvoices.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="py-6 text-center text-[var(--ui-text-muted)] italic">
-                    No bills match the search/date criteria
+                    {t("No bills match the search/date criteria")}
                   </td>
                 </tr>
               ) : (
@@ -321,15 +318,15 @@ export const TradeDueInvoiceAllocationTable: React.FC<TradeDueInvoiceAllocationT
                         {isFullyPaid ? (
                           <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-800">
                             <FaCheck size={7} />
-                            Paid
+                            {t("Paid")}
                           </span>
                         ) : isPartiallyPaid ? (
                           <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 border border-blue-300 dark:border-blue-800">
-                            Partial
+                            {t("Partial")}
                           </span>
                         ) : (
                           <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-medium bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700">
-                            Unpaid
+                            {t("Unpaid")}
                           </span>
                         )}
                       </td>
@@ -344,19 +341,19 @@ export const TradeDueInvoiceAllocationTable: React.FC<TradeDueInvoiceAllocationT
         {/* Table Summary Footer */}
         <div className="bg-[var(--ui-surface-muted)] px-3 py-1.5 border-t border-[var(--ui-border)] flex flex-wrap items-center justify-between text-[11px] gap-2">
           <div className="text-[var(--ui-text-muted)]">
-            Showing <strong className="text-[var(--ui-text)]">{filteredInvoices.length}</strong> of{" "}
-            {invoices.length} due bills
+            {t("Showing")} <strong className="text-[var(--ui-text)]">{filteredInvoices.length}</strong> {t("of")}{" "}
+            {invoices.length} {t("due bills")}
           </div>
           <div className="flex items-center gap-3">
             <span>
-              Total Due:{" "}
+              {t("Total Due")}:{" "}
               <strong className="text-[var(--ui-text)]">
                 ৳{formatMoney(invoices.reduce((sum, inv) => sum + Number(inv.dueAmount || 0), 0))}
               </strong>
             </span>
             {selectedInvoiceNos.size > 0 && (
               <span>
-                Selected:{" "}
+                {t("Selected")}:{" "}
                 <strong className="text-emerald-600 dark:text-emerald-400">
                   ৳{formatMoney(
                     invoices
@@ -367,7 +364,7 @@ export const TradeDueInvoiceAllocationTable: React.FC<TradeDueInvoiceAllocationT
               </span>
             )}
             <span>
-              Allocated:{" "}
+              {t("Allocated")}:{" "}
               <strong className="text-[var(--primary-color)]">
                 ৳{formatMoney(allocations.reduce((sum, a) => sum + Number(a.allocatedAmount || 0), 0))}
               </strong>

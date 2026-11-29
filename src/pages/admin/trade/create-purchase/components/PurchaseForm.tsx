@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { FaSlidersH } from "react-icons/fa";
@@ -84,6 +85,7 @@ const defaultChallanSettings: PurchaseChallanSettings = {
 };
 
 const CreatePurchaseForm: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const { id: routeId } = useParams();
@@ -887,7 +889,7 @@ const CreatePurchaseForm: React.FC = () => {
     <FormKeyboardNav className="flex flex-col gap-2 px-2 py-1.5 sm:px-3 sm:py-2 max-w-[1600px] mx-auto w-full">
       {/* Top Header Bar */}
       <TradeFormHeader
-        title={isEditMode ? "Edit Purchase Invoice" : "Create New Purchase"}
+        title={isEditMode ? t("Edit Purchase Invoice") : t("Create New Purchase")}
         invoiceNo={invoiceNo}
         invoiceBadgeFallback="Draft"
         onReset={handleReset}
@@ -897,10 +899,10 @@ const CreatePurchaseForm: React.FC = () => {
             type="button"
             onClick={() => setIsChallanSettingsOpen(true)}
             className="ui-btn ui-btn-secondary h-[var(--ui-control-h-xs)] px-2.5 text-[length:var(--ui-font-size-xs)] font-normal flex items-center gap-1.5 cursor-pointer"
-            title="Challan Settings"
+            title={t("Challan Settings")}
           >
             <FaSlidersH size={12} />
-            <span className="hidden sm:inline">Challan Settings</span>
+            <span className="hidden sm:inline">{t("Challan Settings")}</span>
           </button>
         }
       />
@@ -915,7 +917,7 @@ const CreatePurchaseForm: React.FC = () => {
               {/* Supplier Selector */}
               <TradePartySelector
                 partyType="supplier"
-                label="Supplier"
+                label={t("Supplier")}
                 required
                 selectedParty={selectedSupplier}
                 partyList={suppliersList}
@@ -927,7 +929,7 @@ const CreatePurchaseForm: React.FC = () => {
               {/* Invoice No */}
               <div>
                 <label className="ui-label block mb-1">
-                  Invoice No <span className="text-[var(--ui-danger)]">*</span>
+                  {t("Invoice No")} <span className="text-[var(--ui-danger)]">*</span>
                 </label>
                 <div
                   className="w-full h-[var(--ui-control-h-sm)] px-2.5 py-1.5 text-[length:var(--ui-font-size-sm)] border border-[var(--ui-border-strong)] rounded-[var(--ui-radius)] bg-[var(--ui-border)] font-bold text-[var(--ui-text)] flex items-center select-text cursor-default"
@@ -940,7 +942,7 @@ const CreatePurchaseForm: React.FC = () => {
               {/* Purchase Date */}
               <div>
                 <label className="ui-label block mb-1">
-                  Purchase Date <span className="text-[var(--ui-danger)]">*</span>
+                  {t("Purchase Date")} <span className="text-[var(--ui-danger)]">*</span>
                 </label>
                 <DatePicker
                   value={purchaseDate}
@@ -959,7 +961,7 @@ const CreatePurchaseForm: React.FC = () => {
                 {/* Optional Challan Ref No */}
                 {challanSettings.showChallanRefNo && (
                   <TextInput
-                    label="Challan Ref No"
+                    label={t("Challan Ref No")}
                     value={challanNo}
                     onChange={(val: any) => setChallanNo(typeof val === "string" ? val : val?.target?.value ?? "")}
                     placeholder="e.g. CH-98234"
@@ -969,7 +971,7 @@ const CreatePurchaseForm: React.FC = () => {
                 {/* Optional VAT Challan No */}
                 {challanSettings.showVatChallan && (
                   <TextInput
-                    label="VAT Challan No"
+                    label={t("VAT Challan No")}
                     value={vatChallan}
                     onChange={(val: any) => setVatChallan(typeof val === "string" ? val : val?.target?.value ?? "")}
                     placeholder="e.g. VAT-98234"
@@ -980,7 +982,7 @@ const CreatePurchaseForm: React.FC = () => {
                 {challanSettings.showVatChallanDate && (
                   <div>
                     <label className="ui-label block mb-1">
-                      VAT Challan Date
+                      {t("VAT Challan Date")}
                     </label>
                     <DatePicker
                       value={vatChallanDate}
@@ -996,7 +998,7 @@ const CreatePurchaseForm: React.FC = () => {
                 {/* Optional Vehicle No */}
                 {challanSettings.vehicleNumber && (
                   <TextInput
-                    label="Vehicle / Truck No"
+                    label={t("Vehicle / Truck No")}
                     value={vehicleNo}
                     onChange={(val: any) => setVehicleNo(typeof val === "string" ? val : val?.target?.value ?? "")}
                     placeholder="e.g. DHAKA-METRO-11-2233"
@@ -1006,7 +1008,7 @@ const CreatePurchaseForm: React.FC = () => {
                 {/* Optional Capacity (CFT) */}
                 {challanSettings.capacityCft && (
                   <TextInput
-                    label="Capacity (CFT)"
+                    label={t("Capacity (CFT)")}
                     value={capacityCft}
                     onChange={(val: any) => setCapacityCft(typeof val === "string" ? val : val?.target?.value ?? "")}
                     placeholder="e.g. 500 CFT"
@@ -1016,7 +1018,7 @@ const CreatePurchaseForm: React.FC = () => {
                 {/* Optional Driver Name */}
                 {challanSettings.driverName && (
                   <TextInput
-                    label="Driver Name"
+                    label={t("Driver Name")}
                     value={driverName}
                     onChange={(val: any) => setDriverName(typeof val === "string" ? val : val?.target?.value ?? "")}
                     placeholder="e.g. Rafiq Hossain"
@@ -1026,7 +1028,7 @@ const CreatePurchaseForm: React.FC = () => {
                 {/* Optional Driver Phone */}
                 {challanSettings.driverPhone && (
                   <TextInput
-                    label="Driver Phone"
+                    label={t("Driver Phone")}
                     value={driverPhone}
                     onChange={(val: any) => setDriverPhone(typeof val === "string" ? val : val?.target?.value ?? "")}
                     placeholder="017xxxxxxxx"
@@ -1048,34 +1050,34 @@ const CreatePurchaseForm: React.FC = () => {
 
           {/* Dynamic Line Items Table */}
           <TradeLineItemsTable
-            title="Purchase Items List"
+            title={t("Purchase Items List")}
             subtotal={rawSubtotal}
             lineItems={lineItems}
-            priceHeader="Buy Price (৳)"
+            priceHeader={t("Buy Price (৳)")}
             priceField="buyPrice"
             onUpdatePrice={handleUpdatePrice}
             onUpdateQuantity={handleUpdateQuantity}
             onRequestDelete={handleRequestDelete}
-            emptyMessage="No items in purchase. Search and add products above."
+            emptyMessage={t("No items in purchase. Search and add products above.")}
           />
 
           {/* Discounts, Extra Charges, Attachment & Remarks */}
           <div className="ui-card flex flex-col gap-2 p-2 sm:p-2.5">
             <div className="flex flex-col gap-2">
               <h3 className="text-[13px] font-semibold text-[var(--ui-text)]">
-                Discounts &amp; Extra Charges
+                {t("Discounts & Extra Charges")}
               </h3>
 
               {/* Overall Invoice Discount (Fixed Amount) */}
               <CurrencyInput
-                label="Overall Discount (৳):"
+                label={t("Overall Discount (৳):")}
                 value={invoiceDiscount}
                 onChange={setInvoiceDiscount}
               />
 
               {/* Invoice VAT (Fixed Amount) */}
               <CurrencyInput
-                label="Invoice VAT (৳):"
+                label={t("Invoice VAT (৳):")}
                 value={invoiceVat}
                 onChange={setInvoiceVat}
               />
@@ -1083,7 +1085,7 @@ const CreatePurchaseForm: React.FC = () => {
               {/* Transport / Freight Charge */}
               {challanSettings.showTransportCost && (
                 <CurrencyInput
-                  label="Transport Cost (৳):"
+                  label={t("Transport Cost (৳):")}
                   value={transportCost}
                   onChange={setTransportCost}
                 />
@@ -1096,7 +1098,7 @@ const CreatePurchaseForm: React.FC = () => {
                 <div className="shrink-0 flex flex-col">
                   <div className="h-5 flex items-center mb-1">
                     <span className="text-[11px] font-semibold text-[var(--ui-text)]">
-                      Attachment
+                      {t("Attachment")}
                     </span>
                   </div>
                   <div className="h-[84px] flex items-center">

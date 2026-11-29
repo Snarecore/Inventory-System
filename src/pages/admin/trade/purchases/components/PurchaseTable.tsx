@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { FiChevronDown, FiCopy, FiCheck } from "react-icons/fi";
 import Search from "@/components/table-components/Search";
@@ -67,21 +68,6 @@ interface PurchaseTableProps {
   onExport?: () => void;
 }
 
-const AVAILABLE_COLUMNS: ColumnItem[] = [
-  { key: "sl", label: "SL" },
-  { key: "orderId", label: "Order ID" },
-  { key: "supplier", label: "Supplier" },
-  { key: "phone", label: "Phone" },
-  { key: "date", label: "Date" },
-  { key: "items", label: "Items" },
-  { key: "total", label: "Total (৳)" },
-  { key: "paid", label: "Paid (৳)" },
-  { key: "due", label: "Due (৳)" },
-  { key: "method", label: "Method" },
-  { key: "status", label: "Payment Status" },
-  { key: "actions", label: "Actions" },
-];
-
 export const PurchaseTable: React.FC<PurchaseTableProps> = ({
   purchases,
   exportablePurchases,
@@ -118,6 +104,7 @@ export const PurchaseTable: React.FC<PurchaseTableProps> = ({
   onDelete,
   onExport,
 }) => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { canUpdate, canCreate, canDelete } = usePermission();
   const [isSupplierDropdownOpen, setIsSupplierDropdownOpen] = useState<boolean>(false);
@@ -180,8 +167,8 @@ export const PurchaseTable: React.FC<PurchaseTableProps> = ({
     : null;
 
   const currentSupplierLabel = selectedSupplierObj
-    ? (selectedSupplierObj.name || "Supplier")
-    : "All Suppliers";
+    ? (selectedSupplierObj.name || t("Supplier"))
+    : t("All Suppliers");
 
   // Lightweight sort header render helper with small black chevron
   const renderSortHeader = (label: string, activeKey: "supplier" | "amount") => {
@@ -221,7 +208,23 @@ export const PurchaseTable: React.FC<PurchaseTableProps> = ({
   };
 
   // Column Visibility Configuration
-  const availableColumns = AVAILABLE_COLUMNS;
+  const availableColumns: ColumnItem[] = useMemo(
+    () => [
+      { key: "sl", label: t("SL") },
+      { key: "orderId", label: t("Order ID") },
+      { key: "supplier", label: t("Supplier") },
+      { key: "phone", label: t("Phone") },
+      { key: "date", label: t("Date") },
+      { key: "items", label: t("Items") },
+      { key: "total", label: t("Total (৳)") },
+      { key: "paid", label: t("Paid (৳)") },
+      { key: "due", label: t("Due (৳)") },
+      { key: "method", label: t("Method") },
+      { key: "status", label: t("Payment Status") },
+      { key: "actions", label: t("Actions") },
+    ],
+    [t]
+  );
 
   const [visibleColumns, setVisibleColumns] = useState<Record<string, boolean>>(() => {
     try {
@@ -280,7 +283,7 @@ export const PurchaseTable: React.FC<PurchaseTableProps> = ({
                 setCurrentPageNumber(1);
               }}
               setSearchQuery={setSearchQuery}
-              placeholder="Search purchases..."
+              placeholder={t("Search purchases...")}
             />
           </div>
 
@@ -323,7 +326,7 @@ export const PurchaseTable: React.FC<PurchaseTableProps> = ({
                     <FaSearch className="absolute left-2.5 top-2.5 text-[var(--ui-text-subtle)] text-xs" />
                     <input
                       type="text"
-                      placeholder="Search supplier name, phone..."
+                      placeholder={t("Search supplier name, phone...")}
                       value={supplierSearchQuery}
                       onChange={(e) => setSupplierSearchQuery(e.target.value)}
                       className="w-full pl-7 pr-2 py-1.5 text-xs border border-[var(--color-primary)] rounded-md focus:outline-none focus:border-[var(--color-primary)] text-[var(--ui-text)]"
@@ -343,7 +346,7 @@ export const PurchaseTable: React.FC<PurchaseTableProps> = ({
                         !supplierFilter ? "bg-[var(--primary-color-light)] text-[var(--color-primary)] font-semibold" : "text-[var(--ui-text)]"
                       }`}
                     >
-                      All Suppliers
+                      {t("All Suppliers")}
                     </div>
 
                     {filteredSupplierOptions.length > 0 ? (
@@ -376,7 +379,7 @@ export const PurchaseTable: React.FC<PurchaseTableProps> = ({
                         );
                       })
                     ) : (
-                      <div className="p-3 text-center text-[var(--ui-text-subtle)] text-xs">No supplier found</div>
+                      <div className="p-3 text-center text-[var(--ui-text-subtle)] text-xs">{t("No supplier found")}</div>
                     )}
                   </div>
                 </div>
@@ -393,10 +396,10 @@ export const PurchaseTable: React.FC<PurchaseTableProps> = ({
             }}
             className="w-[calc(50%-4px)] sm:w-28 shrink-0"
             options={[
-              { value: "", label: "All Status" },
-              { value: "COMPLETED", label: "Completed" },
-              { value: "PARTIAL", label: "Partial" },
-              { value: "PENDING", label: "Pending" },
+              { value: "", label: t("All Status") },
+              { value: "COMPLETED", label: t("Completed") },
+              { value: "PARTIAL", label: t("Partial") },
+              { value: "PENDING", label: t("Pending") },
             ]}
           />
 
@@ -409,9 +412,9 @@ export const PurchaseTable: React.FC<PurchaseTableProps> = ({
             }}
             className="w-[calc(50%-4px)] sm:w-28 shrink-0"
             options={[
-              { value: "all", label: "All Methods" },
-              { value: "CASH", label: "Cash" },
-              { value: "CREDIT", label: "Credit" },
+              { value: "all", label: t("All Methods") },
+              { value: "CASH", label: t("Cash") },
+              { value: "CREDIT", label: t("Due / Credit") },
             ]}
           />
         </div>
@@ -430,11 +433,11 @@ export const PurchaseTable: React.FC<PurchaseTableProps> = ({
             <button
               type="button"
               onClick={handleExport}
-              title="Download Excel Report"
+              title={t("Download Excel Report")}
               className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 h-8 text-[11px] sm:text-xs font-semibold text-[var(--ui-success-dark)] bg-[var(--ui-success-light)] hover:bg-[var(--ui-success-border)] border border-[var(--ui-success-border)] rounded-lg transition-all shadow-xs cursor-pointer active:scale-95"
             >
               <FaFileExcel className="text-[var(--ui-success)] shrink-0" size={12} />
-              <span>Export</span>
+              <span>{t("Export")}</span>
             </button>
           </div>
         </TableToolbar>
@@ -445,34 +448,34 @@ export const PurchaseTable: React.FC<PurchaseTableProps> = ({
             <TableSkeleton columnCount={activeVisibleColumnCount} rowCount={8} />
           ) : purchases.length === 0 ? (
             <EmptyState
-              title="No Purchases Found"
-              description="There are no purchase records matching your selected search or filters."
+              title={t("No Purchases Found")}
+              description={t("There are no purchase records matching your selected search or filters.")}
             />
           ) : (
             <Table>
               <TableHead>
-                {isColVisible("sl") && <TableTh align="center" width={40}>SL</TableTh>}
-                {isColVisible("orderId") && <TableTh className="whitespace-nowrap">Order ID</TableTh>}
+                {isColVisible("sl") && <TableTh align="center" width={40}>{t("SL")}</TableTh>}
+                {isColVisible("orderId") && <TableTh className="whitespace-nowrap">{t("Order ID")}</TableTh>}
                 {isColVisible("supplier") && (
                   <TableTh>
-                    {renderSortHeader("Supplier", "supplier")}
+                    {renderSortHeader(t("Supplier"), "supplier")}
                   </TableTh>
                 )}
-                {isColVisible("phone") && <TableTh>Phone</TableTh>}
-                {isColVisible("date") && <TableTh>Date</TableTh>}
-                {isColVisible("items") && <TableTh align="center">Items</TableTh>}
+                {isColVisible("phone") && <TableTh>{t("Phone")}</TableTh>}
+                {isColVisible("date") && <TableTh>{t("Date")}</TableTh>}
+                {isColVisible("items") && <TableTh align="center">{t("Items")}</TableTh>}
                 {isColVisible("total") && (
                   <TableTh align="right">
                     <div className="flex justify-end">
-                      {renderSortHeader("Total (৳)", "amount")}
+                      {renderSortHeader(t("Total (৳)"), "amount")}
                     </div>
                   </TableTh>
                 )}
-                {isColVisible("paid") && <TableTh align="right">Paid (৳)</TableTh>}
-                {isColVisible("due") && <TableTh align="right">Due (৳)</TableTh>}
-                {isColVisible("method") && <TableTh align="center">Method</TableTh>}
-                {isColVisible("status") && <TableTh align="center">Payment Status</TableTh>}
-                {isColVisible("actions") && <TableTh align="center" className="w-28">Actions</TableTh>}
+                {isColVisible("paid") && <TableTh align="right">{t("Paid (৳)")}</TableTh>}
+                {isColVisible("due") && <TableTh align="right">{t("Due (৳)")}</TableTh>}
+                {isColVisible("method") && <TableTh align="center">{t("Method")}</TableTh>}
+                {isColVisible("status") && <TableTh align="center">{t("Payment Status")}</TableTh>}
+                {isColVisible("actions") && <TableTh align="center" className="w-28">{t("Actions")}</TableTh>}
               </TableHead>
               <TableBody>
                 {purchases.map((purchase, index) => {
@@ -623,7 +626,7 @@ export const PurchaseTable: React.FC<PurchaseTableProps> = ({
                       {isColVisible("method") && (
                         <td className="py-2.5 px-3 text-center">
                           <span className="inline-block px-1.5 py-0.5 text-[10px] font-semibold bg-[var(--primary-color-muted)] text-[var(--primary-color-dark)] border border-[var(--primary-color-muted)] rounded-md">
-                            {paymentType}
+                            {t(paymentType)}
                           </span>
                         </td>
                       )}
@@ -634,7 +637,7 @@ export const PurchaseTable: React.FC<PurchaseTableProps> = ({
                           <span
                             className={`inline-block px-1.5 py-0.5 text-[10px] border rounded-md ${statusBg}`}
                           >
-                            {statusBadge}
+                            {t(statusBadge)}
                           </span>
                         </td>
                       )}
@@ -647,6 +650,10 @@ export const PurchaseTable: React.FC<PurchaseTableProps> = ({
                             onPrint={() => onPrint(purchase)}
                             onEdit={canUpdate("purchase") ? () => onEdit(purchase) : undefined}
                             onDelete={canDelete("purchase") && onDelete ? () => onDelete(purchase) : undefined}
+                            viewTitle={t("View Purchase Details")}
+                            printTitle={t("Print Invoice")}
+                            editTitle={t("Edit Purchase")}
+                            deleteTitle={t("Delete Purchase")}
                             onReturn={
                               (canCreate("purchase_return") || canCreate("purchase"))
                                 ? () => {
@@ -685,7 +692,7 @@ export const PurchaseTable: React.FC<PurchaseTableProps> = ({
           setDataLimit={setDataLimit}
           setCurrentPageNumber={setCurrentPageNumber}
           handlePagination={handlePagination}
-          entityLabel="purchases"
+          entityLabel={t("purchases")}
         />
       )}
     </TableContainer>

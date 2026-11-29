@@ -1,7 +1,6 @@
 // Shape: <businessCode>-<YYYY><MM><DD><HH><mm><ss><ms>
 // e.g. 28488-20261007090736718
 
-
 const pad = (value: number | string, length = 2): string => String(value).padStart(length, "0");
 
 export const makeInvoiceNo = (businessCode?: string | number): string => {

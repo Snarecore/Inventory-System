@@ -26,6 +26,9 @@ import type {
 
 import { getCleanOrderNo } from "@/pages/admin/trade/sales/hooks/useSalesQueries";
 
+const cleanKey = (val: unknown): string =>
+  String(val || "").replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+
 /**
  * Unified Purchase Record interface representing both Purchases and Returns
  * in the Trade domain with strict typing.

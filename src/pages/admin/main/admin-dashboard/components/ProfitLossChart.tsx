@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -17,19 +18,98 @@ interface ProfitLossChartProps {
   data?: MonthlyProfitLoss[];
 }
 
+const EMPTY_LIST: MonthlyProfitLoss[] = [];
+
+const CHART_OPTIONS = {
+  responsive: true,
+  maintainAspectRatio: false,
+  layout: {
+    padding: {
+      top: 6,
+      bottom: 6,
+      left: 0,
+      right: 0,
+    },
+  },
+  plugins: {
+    legend: {
+      display: false,
+    },
+    tooltip: {
+      enabled: true,
+      backgroundColor: '#111827',
+      padding: 12,
+      cornerRadius: 8,
+      callbacks: {
+        label: (context: any) => {
+          const label = context.dataset.label || '';
+          const value = context.parsed.y || 0;
+          return ` ${label}: ৳${Number(value).toLocaleString('en-IN')}`;
+        },
+        afterBody: (items: any[]) => {
+          if (items.length >= 2) {
+            const inc = items[0]?.parsed?.y || 0;
+            const exp = items[1]?.parsed?.y || 0;
+            const diff = inc - exp;
+            if (diff >= 0) {
+              return ` Net Profit: +৳${diff.toLocaleString('en-IN')}`;
+            } else {
+              return ` Net Loss: -৳${Math.abs(diff).toLocaleString('en-IN')}`;
+            }
+          }
+          return '';
+        },
+      },
+    },
+  },
+  interaction: {
+    mode: 'index' as const,
+    intersect: false,
+  },
+  scales: {
+    x: {
+      grid: {
+        display: false,
+      },
+      ticks: {
+        color: '#6B7280',
+        font: {
+          size: 11,
+        },
+      },
+    },
+    y: {
+      beginAtZero: true,
+      ticks: {
+        callback: (value: any) => {
+          const num = Number(value);
+          if (num >= 100000) return `৳${(num / 100000).toFixed(1)}L`;
+          if (num >= 1000) return `৳${(num / 1000).toFixed(0)}k`;
+          return `৳${num}`;
+        },
+        color: '#6B7280',
+        font: {
+          size: 11,
+        },
+      },
+      grid: {
+        color: '#F3F4F6',
+      },
+    },
+  },
+};
+
 export const ProfitLossChart: React.FC<ProfitLossChartProps> = ({ data: propData }) => {
+  const { t } = useTranslation();
   // 'all' or specific month name like 'Mar 2026'
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
 
   const currentList =
-    propData && Array.isArray(propData) && propData.length > 0
+    Array.isArray(propData) && propData.length > 0
       ? propData
-      : [];
+      : EMPTY_LIST;
 
   const isAllMonths = selectedMonth === 'all';
-  const currentMonthData = useMemo(() => {
-    return currentList.find((d) => d.month === selectedMonth);
-  }, [selectedMonth, currentList]);
 
   // Labels & datasets based on selection
   const { labels, incomeData, expenseData, totalIncome, totalExpense, totalNetProfit } = useMemo(() => {
@@ -47,7 +127,10 @@ export const ProfitLossChart: React.FC<ProfitLossChartProps> = ({ data: propData
         totalExpense: tExp,
         totalNetProfit: tInc - tExp,
       };
-    } else if (currentMonthData) {
+    }
+
+    const currentMonthData = currentList.find((d) => d.month === selectedMonth);
+    if (currentMonthData) {
       const lbls = (currentMonthData.weeks || []).map((w) => w.week);
       const inc = (currentMonthData.weeks || []).map((w) => w.income);
       const exp = (currentMonthData.weeks || []).map((w) => w.expense);
@@ -60,6 +143,7 @@ export const ProfitLossChart: React.FC<ProfitLossChartProps> = ({ data: propData
         totalNetProfit: currentMonthData.netProfit,
       };
     }
+
     return {
       labels: [],
       incomeData: [],
@@ -68,15 +152,15 @@ export const ProfitLossChart: React.FC<ProfitLossChartProps> = ({ data: propData
       totalExpense: 0,
       totalNetProfit: 0,
     };
-  }, [isAllMonths, currentMonthData, currentList]);
+  }, [isAllMonths, currentList, selectedMonth]);
 
   const profitMargin = totalIncome > 0 ? ((totalNetProfit / totalIncome) * 100).toFixed(1) : '0';
 
-  const data = {
+  const chartData = useMemo(() => ({
     labels,
     datasets: [
       {
-        label: 'Income / Sales',
+        label: t('Income / Sales', 'Income / Sales'),
         data: incomeData,
         backgroundColor: '#009fe3',
         borderRadius: 6,
@@ -84,7 +168,7 @@ export const ProfitLossChart: React.FC<ProfitLossChartProps> = ({ data: propData
         categoryPercentage: 0.7,
       },
       {
-        label: 'Total Expenses',
+        label: t('Expense / Purchase', 'Expense / Purchase'),
         data: expenseData,
         backgroundColor: '#bfe7f7',
         borderRadius: 6,
@@ -92,86 +176,7 @@ export const ProfitLossChart: React.FC<ProfitLossChartProps> = ({ data: propData
         categoryPercentage: 0.7,
       },
     ],
-  };
-
-  const options = {
-    responsive: true,
-    maintainAspectRatio: false,
-    layout: {
-      padding: {
-        top: 6,
-        bottom: 6,
-        left: 0,
-        right: 0,
-      },
-    },
-    plugins: {
-      legend: {
-        display: false,
-      },
-      tooltip: {
-        enabled: true,
-        backgroundColor: '#111827',
-        padding: 12,
-        cornerRadius: 8,
-        callbacks: {
-          label: (context: any) => {
-            const label = context.dataset.label || '';
-            const value = context.parsed.y || 0;
-            return ` ${label}: ৳${Number(value).toLocaleString('en-IN')}`;
-          },
-          afterBody: (items: any[]) => {
-            if (items.length >= 2) {
-              const inc = items[0]?.parsed?.y || 0;
-              const exp = items[1]?.parsed?.y || 0;
-              const diff = inc - exp;
-              if (diff >= 0) {
-                return ` Net Profit: +৳${diff.toLocaleString('en-IN')}`;
-              } else {
-                return ` Net Loss: -৳${Math.abs(diff).toLocaleString('en-IN')}`;
-              }
-            }
-            return '';
-          },
-        },
-      },
-    },
-    interaction: {
-      mode: 'index' as const,
-      intersect: false,
-    },
-    scales: {
-      x: {
-        grid: {
-          display: false,
-        },
-        ticks: {
-          color: '#6B7280',
-          font: {
-            size: 11,
-          },
-        },
-      },
-      y: {
-        beginAtZero: true,
-        ticks: {
-          callback: (value: any) => {
-            const num = Number(value);
-            if (num >= 100000) return `৳${(num / 100000).toFixed(1)}L`;
-            if (num >= 1000) return `৳${(num / 1000).toFixed(0)}k`;
-            return `৳${num}`;
-          },
-          color: '#6B7280',
-          font: {
-            size: 11,
-          },
-        },
-        grid: {
-          color: '#F3F4F6',
-        },
-      },
-    },
-  };
+  }), [labels, incomeData, expenseData, t]);
 
   return (
     <div className="w-full h-full bg-white p-4 rounded-2xl shadow-sm flex flex-col justify-between">
@@ -182,7 +187,8 @@ export const ProfitLossChart: React.FC<ProfitLossChartProps> = ({ data: propData
             <span className="bg-[#e6f4fe] text-[#009fe3] p-1.5 rounded-full">
               <FiGrid size={18} />
             </span>
-            Profit &amp; Loss {isAllMonths ? '(Last 6 Months)' : `- ${selectedMonth}`}
+            {t('Profit & Loss', 'Profit & Loss')}{' '}
+            {isAllMonths ? t('(Last 6 Months)', '(Last 6 Months)') : `- ${selectedMonth}`}
           </p>
 
           {/* Month Filter Dropdown */}
@@ -194,10 +200,12 @@ export const ProfitLossChart: React.FC<ProfitLossChartProps> = ({ data: propData
               <select
                 value={selectedMonth}
                 onChange={(e) => setSelectedMonth(e.target.value)}
-                aria-label="Filter profit & loss by month"
+                aria-label={t('Filter profit & loss by month', 'Filter profit & loss by month')}
                 className="pl-7 pr-8 py-1.5 bg-[#f0f4f8] text-gray-700 font-semibold text-xs rounded-lg border border-transparent hover:border-gray-300 focus:outline-none focus:border-[#009fe3] cursor-pointer transition-all appearance-none"
               >
-                <option value="all">All ({currentList.length} Months)</option>
+                <option value="all">
+                  {t('All ({{count}} Months)', { count: currentList.length, defaultValue: `All (${currentList.length} Months)` })}
+                </option>
                 {currentList.map((d) => (
                   <option key={d.month} value={d.month}>
                     {d.month}
@@ -215,7 +223,7 @@ export const ProfitLossChart: React.FC<ProfitLossChartProps> = ({ data: propData
                 onClick={() => setSelectedMonth('all')}
                 className="text-xs text-[#009fe3] cursor-pointer font-medium"
               >
-                Reset
+                {t('Reset', 'Reset')}
               </button>
             )}
           </div>
@@ -229,7 +237,7 @@ export const ProfitLossChart: React.FC<ProfitLossChartProps> = ({ data: propData
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-[#009fe3]"></span>
               <span className="text-xs text-gray-600">
-                {isAllMonths ? '6M Total Income' : 'Monthly Income'}
+                {isAllMonths ? t('6M Total Income', '6M Total Income') : t('Monthly Income', 'Monthly Income')}
               </span>
             </div>
             <p className="font-bold text-lg text-black mt-0.5 leading-tight">
@@ -241,7 +249,7 @@ export const ProfitLossChart: React.FC<ProfitLossChartProps> = ({ data: propData
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-[#bfe7f7]"></span>
               <span className="text-xs text-gray-600">
-                {isAllMonths ? '6M Total Expense' : 'Monthly Expense'}
+                {isAllMonths ? t('6M Total Expense', '6M Total Expense') : t('Monthly Expense', 'Monthly Expense')}
               </span>
             </div>
             <p className="font-bold text-lg text-black mt-0.5 leading-tight">
@@ -258,7 +266,7 @@ export const ProfitLossChart: React.FC<ProfitLossChartProps> = ({ data: propData
                   }`}
                 ></span>
                 <span className="text-xs text-gray-600">
-                  {totalNetProfit >= 0 ? 'Net Profit' : 'Net Loss'}
+                  {totalNetProfit >= 0 ? t('Net Profit', 'Net Profit') : t('Net Loss', 'Net Loss')}
                 </span>
               </div>
               <span
@@ -286,7 +294,7 @@ export const ProfitLossChart: React.FC<ProfitLossChartProps> = ({ data: propData
 
       {/* Chart Canvas */}
       <div className="relative w-full h-[230px]">
-        <Bar data={data} options={options} />
+        <Bar data={chartData} options={CHART_OPTIONS} />
       </div>
     </div>
   );

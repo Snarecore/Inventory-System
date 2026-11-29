@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate, useLocation } from "react-router-dom";
 import moment from "moment";
 import { FaPlus, FaShoppingBag, FaUndoAlt, FaSlidersH } from "react-icons/fa";
@@ -40,6 +41,7 @@ import { openTradeInvoicePdfPreview } from "@/utils/trade-invoice-pdf";
 import { showErrorToast } from "@/utils/toast-utils";
 
 const Purchases: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const { canCreate } = usePermission();
@@ -784,8 +786,8 @@ const Purchases: React.FC = () => {
     return [...filteredReturns].sort((a, b) => {
       const timeA = getReturnSortTimestamp(a);
       const timeB = getReturnSortTimestamp(b);
-      const numA = Number(String(a.returnNo || a.purchaseReturnNo || a.id || "").replace(/\D/g, "")) || 0;
-      const numB = Number(String(b.returnNo || b.purchaseReturnNo || b.id || "").replace(/\D/g, "")) || 0;
+      const numA = Number(String(a.returnNo || (a as any).purchaseReturnNo || a.id || "").replace(/\D/g, "")) || 0;
+      const numB = Number(String(b.returnNo || (b as any).purchaseReturnNo || b.id || "").replace(/\D/g, "")) || 0;
       const amountA = Number(a.refundAmount || a.grandTotal || 0);
       const amountB = Number(b.refundAmount || b.grandTotal || 0);
 
@@ -954,11 +956,11 @@ const Purchases: React.FC = () => {
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <PageHeader
-          headerTitle={activeTab === "purchases" ? "Purchases" : "Purchase Return"}
+          headerTitle={activeTab === "purchases" ? t("Purchases") : t("Purchase Return")}
           headerDescription={
             activeTab === "purchases"
-              ? "Manage supplier purchases, invoices, stock receive, and trade accounts"
-              : "Manage supplier purchase returns, item quantities, and refund settlements"
+              ? t("Manage supplier purchases, invoices, stock receive, and trade accounts")
+              : t("Manage supplier purchase returns, item quantities, and refund settlements")
           }
         />
 
@@ -972,11 +974,11 @@ const Purchases: React.FC = () => {
                 className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[var(--ui-text)] bg-[var(--ui-surface)] hover:bg-[var(--ui-surface-muted)] border border-[var(--ui-border)] rounded-lg shadow-xs transition-colors cursor-pointer"
               >
                 <FaSlidersH className="text-[var(--ui-text-muted)]" size={13} />
-                <span className="hidden sm:inline">Challan Settings</span>
+                <span className="hidden sm:inline">{t("Challan Settings")}</span>
               </button>
               {canCreate("purchase") && (
                 <Button
-                  label="New Purchase"
+                  label={t("New Purchase")}
                   onClick={() => navigate("/admin/create-purchase")}
                   color="var(--primary-color)"
                   hoverColor="var(--primary-color-hover)"
@@ -987,7 +989,7 @@ const Purchases: React.FC = () => {
           ) : (
             (canCreate("purchase_return") || canCreate("purchase")) && (
               <Button
-                label="Create Return"
+                label={t("Create Return")}
                 onClick={() => navigate("/admin/create-purchase-return")}
                 color="var(--primary-color)"
                 hoverColor="var(--primary-color-hover)"
@@ -1031,7 +1033,7 @@ const Purchases: React.FC = () => {
           }`}
         >
           <FaShoppingBag size={11} />
-          <span>Purchases List ({rawPurchases.length})</span>
+          <span>{t("Purchases List")} ({rawPurchases.length})</span>
         </button>
 
         <button
@@ -1048,7 +1050,7 @@ const Purchases: React.FC = () => {
           }`}
         >
           <FaUndoAlt size={11} />
-          <span>Purchase Returns List ({enrichedReturns.length})</span>
+          <span>{t("Purchase Returns List")} ({enrichedReturns.length})</span>
         </button>
       </div>
 

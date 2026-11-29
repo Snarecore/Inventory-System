@@ -269,7 +269,7 @@ export const TradePaymentSection: React.FC<TradePaymentSectionProps> = ({
             <div className="w-6 h-6 rounded-[var(--ui-radius-sm)] bg-[var(--ui-info-border)] text-[var(--ui-info-dark)] flex items-center justify-center shrink-0">
               <FaMobileAlt size={11} />
             </div>
-            <span className="font-bold text-[11px] text-[var(--ui-text)] tracking-wider shrink-0">MFS</span>
+            <span className="font-bold text-[11px] text-[var(--ui-text)] tracking-wider shrink-0">{t("MFS")}</span>
             <select
               disabled={disabled}
               value={selectedMfsId}

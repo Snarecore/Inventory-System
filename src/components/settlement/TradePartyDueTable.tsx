@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { FiChevronDown } from "react-icons/fi";
 import { FaFileExcel } from "react-icons/fa";
 import { buildAndDownloadExcel } from "@/utils/excel-export";
@@ -11,8 +12,6 @@ import {
   TableHead,
   TableTh,
   TableBody,
-  TableRow,
-  TableCell,
   TablePaginationFooter,
   TableSkeleton,
   EmptyState,
@@ -66,6 +65,7 @@ export const TradePartyDueTable = <T extends GenericTradePartyDue>({
   showIdColumn = false,
   excelFileName,
 }: TradePartyDueTableProps<T>) => {
+  const { t } = useTranslation();
   const { canCreate } = usePermission();
   const isCustomer = partyType === "customer";
   const canPerformAction = canCreate(isCustomer ? "customer_collection" : "supplier_payment");
@@ -82,20 +82,20 @@ export const TradePartyDueTable = <T extends GenericTradePartyDue>({
 
   // Column Visibility Configuration
   const availableColumns: ColumnItem[] = useMemo(() => {
-    const cols: ColumnItem[] = [{ key: "sl", label: "SL" }];
+    const cols: ColumnItem[] = [{ key: "sl", label: t("SL") }];
     if (showIdColumn) {
-      cols.push({ key: "partyId", label: `${partyTitle} ID` });
+      cols.push({ key: "partyId", label: isCustomer ? t("Customer ID") : t("Supplier ID") });
     }
     cols.push(
-      { key: "name", label: `${partyTitle} Name` },
-      { key: "phone", label: "Phone" },
-      { key: "address", label: "Address" },
-      { key: "invoices", label: "Invoices" },
-      { key: "due", label: "Total Due (৳)" },
-      { key: "action", label: "Action" }
+      { key: "name", label: isCustomer ? t("Customer Name") : t("Supplier Name") },
+      { key: "phone", label: t("Phone") },
+      { key: "address", label: t("Address") },
+      { key: "invoices", label: t("Invoices") },
+      { key: "due", label: t("Total Due (৳)") },
+      { key: "action", label: t("Action") }
     );
     return cols;
-  }, [showIdColumn, partyTitle]);
+  }, [showIdColumn, isCustomer, t]);
 
   const [visibleColumns, setVisibleColumns] = useState<Record<string, boolean>>(() => {
     try {
@@ -227,7 +227,7 @@ export const TradePartyDueTable = <T extends GenericTradePartyDue>({
   // Excel Export
   const handleExport = async () => {
     if (processedParties.length === 0) {
-      showErrorToast(`No ${partyTitle.toLowerCase()} records available to export`);
+      showErrorToast(t("No records available to export"));
       return;
     }
     try {
@@ -256,9 +256,9 @@ export const TradePartyDueTable = <T extends GenericTradePartyDue>({
       };
 
       await buildAndDownloadExcel(rows, totalRow, { fileName: fname, sheetName: `${partyTitle} Dues` });
-      showSuccessToast(`Successfully exported ${rows.length} records to Excel!`);
+      showSuccessToast(t("Successfully exported records to Excel!"));
     } catch (err: any) {
-      showErrorToast(err?.message || "Failed to export Excel file");
+      showErrorToast(err?.message || t("Failed to export Excel file"));
     }
   };
 
@@ -278,7 +278,11 @@ export const TradePartyDueTable = <T extends GenericTradePartyDue>({
                 setSearchInput(val);
                 setCurrentPageNumber(1);
               }}
-              placeholder={`Search ${partyTitle.toLowerCase()}, phone...`}
+              placeholder={
+                isCustomer
+                  ? t("Search customer, phone...")
+                  : t("Search supplier, phone...")
+              }
             />
           </div>
         </div>
@@ -294,11 +298,11 @@ export const TradePartyDueTable = <T extends GenericTradePartyDue>({
           <button
             type="button"
             onClick={handleExport}
-            title="Download Excel Report"
+            title={t("Download Excel Report")}
             className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 h-8 text-[11px] sm:text-xs font-semibold text-[var(--ui-success-dark)] bg-[var(--ui-success-light)] hover:bg-[var(--ui-success-border)] border border-[var(--ui-success-border)] rounded-lg transition-all shadow-xs cursor-pointer active:scale-95"
           >
             <FaFileExcel className="text-[var(--ui-success)] shrink-0" size={12} />
-            <span>Export</span>
+            <span>{t("Export")}</span>
           </button>
         </div>
       </TableToolbar>
@@ -309,33 +313,37 @@ export const TradePartyDueTable = <T extends GenericTradePartyDue>({
           <TableSkeleton columnCount={activeVisibleColumnCount} rowCount={8} />
         ) : processedParties.length === 0 ? (
           <EmptyState
-            title={`No Due ${partyTitle}s Found`}
-            description={`There are no ${partyTitle.toLowerCase()} receivables matching your selected search or filters.`}
+            title={isCustomer ? t("No Due Customers Found") : t("No Due Suppliers Found")}
+            description={
+              isCustomer
+                ? t("There are no customer receivables matching your selected search or filters.")
+                : t("There are no supplier payables matching your selected search or filters.")
+            }
           />
         ) : (
           <Table>
             <TableHead>
-              {isColVisible("sl") && <TableTh align="center" width={40} className="whitespace-nowrap">SL</TableTh>}
+              {isColVisible("sl") && <TableTh align="center" width={40} className="whitespace-nowrap">{t("SL")}</TableTh>}
               {showIdColumn && isColVisible("partyId") && (
-                <TableTh className="whitespace-nowrap">{partyTitle} ID</TableTh>
+                <TableTh className="whitespace-nowrap">{isCustomer ? t("Customer ID") : t("Supplier ID")}</TableTh>
               )}
               {isColVisible("name") && (
                 <TableTh className="whitespace-nowrap">
-                  {renderSortHeader(`${partyTitle} Name`, "name")}
+                  {renderSortHeader(isCustomer ? t("Customer Name") : t("Supplier Name"), "name")}
                 </TableTh>
               )}
-              {isColVisible("phone") && <TableTh className="whitespace-nowrap">Phone</TableTh>}
-              {isColVisible("address") && <TableTh className="whitespace-nowrap">Address</TableTh>}
-              {isColVisible("invoices") && <TableTh align="center" className="whitespace-nowrap">Invoices</TableTh>}
+              {isColVisible("phone") && <TableTh className="whitespace-nowrap">{t("Phone")}</TableTh>}
+              {isColVisible("address") && <TableTh className="whitespace-nowrap">{t("Address")}</TableTh>}
+              {isColVisible("invoices") && <TableTh align="center" className="whitespace-nowrap">{t("Invoices")}</TableTh>}
               {isColVisible("due") && (
                 <TableTh align="right" className="whitespace-nowrap">
                   <div className="flex justify-end">
-                    {renderSortHeader("Total Due (৳)", "due")}
+                    {renderSortHeader(t("Total Due (৳)"), "due")}
                   </div>
                 </TableTh>
               )}
               {isColVisible("action") && (
-                <TableTh align="center" className="whitespace-nowrap min-w-[100px] w-28">Action</TableTh>
+                <TableTh align="center" className="whitespace-nowrap min-w-[100px] w-28">{t("Action")}</TableTh>
               )}
             </TableHead>
             <TableBody>
@@ -419,13 +427,13 @@ export const TradePartyDueTable = <T extends GenericTradePartyDue>({
                             type="button"
                             onClick={() => onAction(party)}
                             className="inline-flex items-center justify-center gap-1.5 px-3 py-1 text-xs font-semibold text-white bg-[var(--primary-color)] hover:bg-[var(--primary-color-hover)] rounded-md shadow-xs transition-all cursor-pointer active:scale-95 whitespace-nowrap shrink-0"
-                            title={`${actionLabel} ${getPartyName(party)}`}
+                            title={`${t(actionLabel)} ${getPartyName(party)}`}
                           >
                             {actionIcon}
-                            <span className="whitespace-nowrap">{actionLabel}</span>
+                            <span className="whitespace-nowrap">{t(actionLabel)}</span>
                           </button>
                         ) : (
-                          <span className="text-gray-400 text-xs italic">View Only</span>
+                          <span className="text-gray-400 text-xs italic">{t("View Only")}</span>
                         )}
                       </td>
                     )}
@@ -447,7 +455,7 @@ export const TradePartyDueTable = <T extends GenericTradePartyDue>({
           setDataLimit={setDataLimit}
           setCurrentPageNumber={setCurrentPageNumber}
           handlePagination={handlePagination}
-          entityLabel={`${partyTitle.toLowerCase()}s`}
+          entityLabel={isCustomer ? t("customers") : t("suppliers")}
         />
       )}
     </TableContainer>

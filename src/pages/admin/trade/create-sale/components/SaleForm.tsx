@@ -820,7 +820,7 @@ export const CreateSaleForm: React.FC = () => {
     <FormKeyboardNav className="flex w-full flex-col gap-2 px-2 py-1.5 sm:px-3 sm:py-2">
       {/* Top Header Bar */}
       <TradeFormHeader
-        title={isEditMode ? "Edit Sales Invoice" : "Create New Sale"}
+        title={isEditMode ? t("Edit Sales Invoice") : t("Create New Sale")}
         invoiceNo={invoiceNo}
         onReset={handleReset}
         onCancel={() => navigate("/admin/sales")}
@@ -896,14 +896,14 @@ export const CreateSaleForm: React.FC = () => {
 
       {/* Dynamic Line Items Table */}
       <TradeLineItemsTable
-        title="Sales Items List"
+        title={t("Sales Items List")}
         subtotal={rawSubtotal}
         lineItems={lineItems}
-        priceHeader="Sell Price (৳)"
+        priceHeader={t("Sell Price (৳)")}
         onUpdatePrice={handleUpdatePrice}
         onUpdateQuantity={handleUpdateQuantity}
         onRequestDelete={handleRequestDeleteLineItem}
-        emptyMessage="No items in sales cart. Search and add products above or scan barcodes."
+        emptyMessage={t("No items in sales cart. Search and add products above or scan barcodes.")}
       />
 
         <div className="ui-card flex flex-col gap-2 p-2 sm:p-2.5">

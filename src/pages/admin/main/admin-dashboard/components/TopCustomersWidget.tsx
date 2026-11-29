@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { FiGrid } from 'react-icons/fi';
 import { TopCustomer } from '../types/dashboard.types';
 
@@ -7,6 +8,7 @@ interface TopCustomersWidgetProps {
 }
 
 export const TopCustomersWidget: React.FC<TopCustomersWidgetProps> = ({ data: propData }) => {
+  const { t } = useTranslation();
   const customers =
     propData && Array.isArray(propData) && propData.length > 0
       ? propData
@@ -20,7 +22,9 @@ export const TopCustomersWidget: React.FC<TopCustomersWidgetProps> = ({ data: pr
             <FiGrid size={18} />
           </span>
           <p className="text-xl font-bold">
-            {customers.length > 0 ? `Top ${customers.length} Customers` : 'Top Customers'}
+            {customers.length > 0
+              ? t('Top {{count}} Customers', { count: customers.length, defaultValue: `Top ${customers.length} Customers` })
+              : t('Top Customers', 'Top Customers')}
           </p>
         </div>
 
@@ -31,18 +35,18 @@ export const TopCustomersWidget: React.FC<TopCustomersWidgetProps> = ({ data: pr
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-gray-100 text-xs text-black font-semibold">
-                <th className="pb-1.5">SL</th>
-                <th className="pb-1.5">Customer</th>
-                <th className="pb-1.5">Phone</th>
-                <th className="pb-1.5 text-center">Orders</th>
-                <th className="pb-1.5 text-right">Total Spent</th>
+                <th className="pb-1.5">{t('SL', 'SL')}</th>
+                <th className="pb-1.5">{t('Customer', 'Customer')}</th>
+                <th className="pb-1.5">{t('Phone', 'Phone')}</th>
+                <th className="pb-1.5 text-center">{t('Orders', 'Orders')}</th>
+                <th className="pb-1.5 text-right">{t('Total Spent', 'Total Spent')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
               {customers.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="py-6 text-center text-xs text-gray-400">
-                    No customer transactions recorded yet.
+                    {t('No customer transactions recorded yet.', 'No customer transactions recorded yet.')}
                   </td>
                 </tr>
               ) : (

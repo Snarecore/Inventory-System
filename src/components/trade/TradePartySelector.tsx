@@ -5,9 +5,8 @@ import { useTranslation } from "react-i18next";
 import TextInput from "@/components/form/TextInput";
 import type { PartyItem } from "@/types";
 import { formatMoney } from "@/utils/formatters";
-import { useDebounce } from "@/hooks/useDebounce";
 
-export const WALK_IN_CUSTOMER: PartyItem = {
+const WALK_IN_CUSTOMER: PartyItem = {
   id: 0,
   name: "Walk-in Customer",
   phone: "",
@@ -50,7 +49,6 @@ export const TradePartySelector: React.FC<TradePartySelectorProps> = ({
 }) => {
   const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState("");
-  const debouncedSearch = useDebounce(searchQuery, 200);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -97,15 +95,13 @@ export const TradePartySelector: React.FC<TradePartySelectorProps> = ({
   }, [partyList, searchQuery]);
 
   const [highlightedIndex, setHighlightedIndex] = useState(0);
-
-  useEffect(() => {
-    setHighlightedIndex(0);
-  }, [filteredParties, isDropdownOpen]);
+  const safeHighlightedIndex = Math.min(highlightedIndex, Math.max(0, filteredParties.length - 1));
 
   const handleClear = (e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     onSelectParty(null);
     setSearchQuery("");
+    setHighlightedIndex(0);
     setIsDropdownOpen(true);
     setTimeout(() => {
       inputRef.current?.focus();
@@ -116,6 +112,7 @@ export const TradePartySelector: React.FC<TradePartySelectorProps> = ({
     onSelectParty(party);
     setIsDropdownOpen(false);
     setSearchQuery("");
+    setHighlightedIndex(0);
   };
 
   return (
@@ -177,24 +174,29 @@ export const TradePartySelector: React.FC<TradePartySelectorProps> = ({
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
+                setHighlightedIndex(0);
                 if (!isDropdownOpen) setIsDropdownOpen(true);
               }}
-              onFocus={() => setIsDropdownOpen(true)}
+              onFocus={() => {
+                setIsDropdownOpen(true);
+                setHighlightedIndex(0);
+              }}
               onKeyDown={(e) => {
                 if (e.key === "ArrowDown") {
                   e.preventDefault();
                   if (!isDropdownOpen) {
                     setIsDropdownOpen(true);
+                    setHighlightedIndex(0);
                   } else {
-                    setHighlightedIndex((prev) => Math.min(prev + 1, filteredParties.length - 1));
+                    setHighlightedIndex((prev) => Math.min(prev + 1, Math.max(0, filteredParties.length - 1)));
                   }
                 } else if (e.key === "ArrowUp") {
                   e.preventDefault();
                   setHighlightedIndex((prev) => Math.max(prev - 1, 0));
                 } else if (e.key === "Enter") {
-                  if (isDropdownOpen && filteredParties.length > 0 && filteredParties[highlightedIndex]) {
+                  if (isDropdownOpen && filteredParties.length > 0 && filteredParties[safeHighlightedIndex]) {
                     e.preventDefault();
-                    handleSelect(filteredParties[highlightedIndex]);
+                    handleSelect(filteredParties[safeHighlightedIndex]);
                   }
                 } else if (e.key === "Escape") {
                   e.preventDefault();
@@ -356,7 +358,7 @@ export const TradePartySelector: React.FC<TradePartySelectorProps> = ({
                       handleSelect(p);
                     }}
                     className={`p-2 cursor-pointer rounded-[var(--ui-radius-sm)] transition-colors text-xs flex justify-between items-center ${
-                      idx === highlightedIndex
+                      idx === safeHighlightedIndex
                         ? "bg-[var(--primary-color-light)] ring-1 ring-[var(--primary-color)] font-medium"
                         : "hover:bg-[var(--primary-color-light)]"
                     }`}

@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import moment from "moment";
-import { FaCalendarAlt, FaChevronLeft, FaChevronRight, FaTimes } from "react-icons/fa";
+import { useTranslation } from "react-i18next";
+import { FaCalendarAlt, FaChevronLeft, FaChevronRight } from "react-icons/fa";
 import { FiChevronDown } from "react-icons/fi";
 
 export interface DateRange {
@@ -48,6 +49,7 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
   required = false,
   error,
 }) => {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [autoAlign, setAutoAlign] = useState<"left" | "right">(align);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -137,15 +139,15 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
 
   // Presets definition
   const presets = [
-    { value: "all", label: "All Dates" },
-    { value: "today", label: "Today" },
-    { value: "tomorrow", label: "Tomorrow" },
-    { value: "yesterday", label: "Yesterday" },
-    { value: "this_week", label: "This Week" },
-    { value: "this_month", label: "This Month" },
-    { value: "last_month", label: "Last Month" },
-    { value: "30_days", label: "30 Days" },
-    { value: "this_year", label: "This Year" },
+    { value: "all", label: t("All Dates", "All Dates") },
+    { value: "today", label: t("Today", "Today") },
+    { value: "tomorrow", label: t("Tomorrow", "Tomorrow") },
+    { value: "yesterday", label: t("Yesterday", "Yesterday") },
+    { value: "this_week", label: t("This Week", "This Week") },
+    { value: "this_month", label: t("This Month", "This Month") },
+    { value: "last_month", label: t("Last Month", "Last Month") },
+    { value: "30_days", label: t("30 Days", "30 Days") },
+    { value: "this_year", label: t("This Year", "This Year") },
   ];
 
   const emitChange = (start: string, end: string, label: string) => {
@@ -300,7 +302,7 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
   }, [viewDate, rangeStart, rangeEnd, hoverDate]);
 
   // Display label on trigger
-  let displayLabel = "All Dates";
+  let displayLabel = t("All Dates", "All Dates");
   if (activePreset && activePreset !== "all" && activePreset !== "custom") {
     const found = presets.find((p) => p.value === activePreset);
     if (found) displayLabel = found.label;
@@ -309,9 +311,9 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
       ? moment(rangeStart).format("D MMM YYYY")
       : `${moment(rangeStart).format("D MMM")} - ${moment(rangeEnd).format("D MMM")}`;
   } else if (rangeStart) {
-    displayLabel = `From ${moment(rangeStart).format("D MMM")}`;
+    displayLabel = t("From {{date}}", { date: moment(rangeStart).format("D MMM") });
   } else if (rangeEnd) {
-    displayLabel = `Until ${moment(rangeEnd).format("D MMM")}`;
+    displayLabel = t("Until {{date}}", { date: moment(rangeEnd).format("D MMM") });
   }
 
   // Size styling
@@ -347,7 +349,7 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
       >
         <div className="flex items-center gap-1.5 truncate mr-1">
           <FaCalendarAlt className="text-[var(--ui-text-subtle)] shrink-0 text-xs" />
-          <span className="truncate text-xs text-[var(--ui-text)] font-medium">{displayLabel || placeholder}</span>
+          <span className="truncate text-xs text-[var(--ui-text)] font-medium">{displayLabel || t(placeholder, placeholder)}</span>
         </div>
         <FiChevronDown
           size={12}
@@ -369,7 +371,7 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
           {/* Quick Filters Header */}
           <div className="flex items-center justify-between mb-1.5 px-0.5">
             <span className="text-[10px] font-bold text-[var(--ui-text)] uppercase tracking-wider">
-              Quick Filters
+              {t("Quick Filters", "Quick Filters")}
             </span>
             {isFiltered && (
               <button
@@ -377,7 +379,7 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
                 onClick={handleClear}
                 className="text-[10px] font-semibold text-[var(--ui-danger)] hover:text-[var(--ui-danger-dark)] cursor-pointer"
               >
-                Reset
+                {t("Reset", "Reset")}
               </button>
             )}
           </div>
@@ -406,12 +408,12 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
           {/* Dedicated Start Date & End Date Inputs Section */}
           <div className="pt-2 border-t border-[var(--ui-border)] mb-2.5">
             <div className="text-[10px] font-bold text-[var(--ui-text)] uppercase tracking-wider mb-1.5 px-0.5">
-              Custom Date Range
+              {t("Custom Date Range", "Custom Date Range")}
             </div>
             <div className="grid grid-cols-2 gap-1.5">
               <div>
                 <label className="text-[10px] font-medium text-[var(--ui-text)] block mb-0.5">
-                  Start Date
+                  {t("Start Date", "Start Date")}
                 </label>
                 <input
                   type="date"
@@ -430,7 +432,7 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
               </div>
               <div>
                 <label className="text-[10px] font-medium text-[var(--ui-text)] block mb-0.5">
-                  End Date
+                  {t("End Date", "End Date")}
                 </label>
                 <input
                   type="date"

@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import PageHeader from "@/components/page-header/PageHeader";
 import RefreshButton from "@/components/table-components/RefreshButton";
@@ -18,6 +19,7 @@ import { openPaymentReceiptPdfPreview } from "@/utils/trade-invoice-pdf";
 import { showErrorToast } from "@/utils/toast-utils";
 
 export const SupplierPayment: React.FC = () => {
+  const { t } = useTranslation();
   // Navigation Tabs: "dues" | "history"
   const [activeTab, setActiveTab] = useState<"dues" | "history">("dues");
 
@@ -214,8 +216,8 @@ export const SupplierPayment: React.FC = () => {
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <PageHeader
-          headerTitle="Supplier Payment"
-          headerDescription="Manage supplier dues, purchase bill payments, and disbursement vouchers"
+          headerTitle={t("Supplier Payment")}
+          headerDescription={t("Manage supplier dues, purchase bill payments, and disbursement vouchers")}
         />
 
         <div className="flex items-center gap-2 self-end sm:self-auto">
@@ -230,7 +232,7 @@ export const SupplierPayment: React.FC = () => {
                   : "text-[var(--ui-text-muted)] hover:text-[var(--ui-text)]"
               }`}
             >
-              Supplier Dues ({suppliers.length})
+              {t("Supplier Dues")} ({suppliers.length})
             </button>
             <button
               type="button"
@@ -241,7 +243,7 @@ export const SupplierPayment: React.FC = () => {
                   : "text-[var(--ui-text-muted)] hover:text-[var(--ui-text)]"
               }`}
             >
-              Payment History
+              {t("Payment History")}
             </button>
           </div>
 

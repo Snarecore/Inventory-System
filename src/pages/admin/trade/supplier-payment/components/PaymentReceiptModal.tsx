@@ -1,4 +1,5 @@
 import React, { useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { FiPrinter } from "react-icons/fi";
 import Modal from "@/components/modal/Modal";
 import Button from "@/components/button/Button";
@@ -16,6 +17,7 @@ export const PaymentReceiptModal: React.FC<PaymentReceiptModalProps> = ({
   onClose,
   receiptData,
 }) => {
+  const { t } = useTranslation();
   const printAreaRef = useRef<HTMLDivElement>(null);
 
   if (!isOpen || !receiptData) return null;
@@ -323,7 +325,7 @@ export const PaymentReceiptModal: React.FC<PaymentReceiptModalProps> = ({
   return (
     <Modal
       isOpen={isOpen}
-      title="Payment Voucher"
+      title={t("Payment Voucher")}
       onClose={onClose}
       width="w-full max-w-[620px]"
       className="!pt-2.5 !pb-3"
@@ -339,10 +341,10 @@ export const PaymentReceiptModal: React.FC<PaymentReceiptModalProps> = ({
           {/* Header Banner */}
           <div className="text-center pb-2 border-b border-gray-200">
             <h3 className="text-sm font-extrabold uppercase tracking-wide text-gray-900">
-              Supplier Payment Voucher
+              {t("Supplier Payment Voucher")}
             </h3>
             <p className="text-[11px] text-gray-500 font-medium">
-              Official Trade Disbursement Voucher
+              {t("Official Trade Disbursement Voucher")}
             </p>
           </div>
 
@@ -350,47 +352,47 @@ export const PaymentReceiptModal: React.FC<PaymentReceiptModalProps> = ({
           <div className="grid grid-cols-2 gap-2 p-2 bg-gray-50 rounded-md border border-gray-100 text-[11px]">
             <div className="space-y-0.5">
               <div className="flex items-center gap-1">
-                <span className="text-gray-500 font-medium">Voucher No:</span>
+                <span className="text-gray-500 font-medium">{t("Voucher No:")}</span>
                 <span className="font-bold text-gray-900">
                   {receiptData.receiptNo}
                 </span>
               </div>
               <div className="flex items-center gap-1">
-                <span className="text-gray-500 font-medium">Payment Date:</span>
+                <span className="text-gray-500 font-medium">{t("Payment Date:")}</span>
                 <span className="font-medium text-gray-800">
                   {receiptData.paymentDate}
                 </span>
               </div>
               <div className="flex items-center gap-1">
-                <span className="text-gray-500 font-medium">Payment Mode:</span>
+                <span className="text-gray-500 font-medium">{t("Payment Mode:")}</span>
                 <span className="font-bold text-emerald-800">
-                  {receiptData.paymentMode}
+                  {t(receiptData.paymentMode)}
                 </span>
               </div>
             </div>
 
             <div className="space-y-0.5">
               <div className="flex items-center gap-1 truncate">
-                <span className="text-gray-500 font-medium">Supplier:</span>
+                <span className="text-gray-500 font-medium">{t("Supplier:")}</span>
                 <span className="font-bold text-gray-900 truncate">
                   {receiptData.supplierName}
                 </span>
               </div>
               <div className="flex items-center gap-1">
-                <span className="text-gray-500 font-medium">Phone:</span>
+                <span className="text-gray-500 font-medium">{t("Phone:")}</span>
                 <span className="font-medium text-gray-800">
                   {receiptData.supplierPhone || "-"}
                 </span>
               </div>
               {receiptData.bankDetails && (
                 <div className="flex items-center gap-1 truncate text-sky-900 font-medium text-[10px]">
-                  <span>Bank: {receiptData.bankDetails.bankName}</span>
+                  <span>{t("Bank")}: {receiptData.bankDetails.bankName}</span>
                   <span>({receiptData.bankDetails.accountNumber})</span>
                 </div>
               )}
               {receiptData.mfsDetails && (
                 <div className="flex items-center gap-1 truncate text-purple-900 font-medium text-[10px]">
-                  <span>MFS: {receiptData.mfsDetails.mfsName}</span>
+                  <span>{t("MFS")}: {receiptData.mfsDetails.mfsName}</span>
                   <span>({receiptData.mfsDetails.mfsPhone})</span>
                 </div>
               )}
@@ -404,10 +406,10 @@ export const PaymentReceiptModal: React.FC<PaymentReceiptModalProps> = ({
                 <thead className="bg-[var(--table-header-bg,var(--primary-color))] text-[var(--table-header-text,var(--ui-on-accent,#ffffff))] font-semibold border-b border-gray-200">
                   <tr>
                     <th className="py-1 px-2 w-7">#</th>
-                    <th className="py-1 px-2">Invoice No</th>
-                    <th className="py-1 px-2 text-right">Paid (৳)</th>
-                    <th className="py-1 px-2 text-right">Discount (৳)</th>
-                    <th className="py-1 px-2 text-right">Remaining (৳)</th>
+                    <th className="py-1 px-2">{t("Invoice No")}</th>
+                    <th className="py-1 px-2 text-right">{t("Paid (৳)")}</th>
+                    <th className="py-1 px-2 text-right">{t("Discount (৳)")}</th>
+                    <th className="py-1 px-2 text-right">{t("Remaining (৳)")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -439,21 +441,21 @@ export const PaymentReceiptModal: React.FC<PaymentReceiptModalProps> = ({
           <div className="flex justify-end pt-1">
             <div className="w-56 space-y-1 text-xs">
               <div className="flex justify-between py-0.5 text-gray-600">
-                <span>Paid Amount:</span>
+                <span>{t("Paid Amount:")}</span>
                 <span className="font-bold text-gray-900">
                   ৳ {formatMoney(receiptData.totalAmount)}
                 </span>
               </div>
               {(receiptData.totalDiscount || 0) > 0 && (
                 <div className="flex justify-between py-0.5 text-amber-800">
-                  <span>Discount Availed:</span>
+                  <span>{t("Discount Availed:")}</span>
                   <span className="font-bold">
                     ৳ {formatMoney(receiptData.totalDiscount || 0)}
                   </span>
                 </div>
               )}
               <div className="flex justify-between py-1 border-t border-gray-300 font-bold text-gray-900 text-sm">
-                <span>Total Settled:</span>
+                <span>{t("Total Settled:")}</span>
                 <span className="text-emerald-800 font-bold">
                   ৳ {formatMoney((receiptData.totalAmount || 0) + (receiptData.totalDiscount || 0))}
                 </span>
@@ -463,7 +465,7 @@ export const PaymentReceiptModal: React.FC<PaymentReceiptModalProps> = ({
 
           {receiptData.remark && (
             <div className="p-1.5 bg-gray-50 rounded border border-gray-200 text-[11px] text-gray-600">
-              <span className="font-bold text-gray-700">Note: </span>
+              <span className="font-bold text-gray-700">{t("Note:")} </span>
               {receiptData.remark}
             </div>
           )}
@@ -478,7 +480,7 @@ export const PaymentReceiptModal: React.FC<PaymentReceiptModalProps> = ({
             onClick={onClose}
             className="cursor-pointer"
           >
-            Close
+            {t("Close")}
           </Button>
           <Button
             type="button"
@@ -488,7 +490,7 @@ export const PaymentReceiptModal: React.FC<PaymentReceiptModalProps> = ({
             className="flex items-center gap-1.5 cursor-pointer bg-[var(--primary-color)]"
           >
             <FiPrinter size={13} />
-            <span>Print Voucher</span>
+            <span>{t("Print Voucher")}</span>
           </Button>
         </div>
       </div>

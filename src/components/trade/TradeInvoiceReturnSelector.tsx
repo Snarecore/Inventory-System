@@ -219,7 +219,7 @@ export const TradeInvoiceReturnSelector: React.FC<TradeInvoiceReturnSelectorProp
 
                     <span className="font-semibold text-xs text-[var(--ui-text)] flex items-center gap-1 shrink-0">
                       <FaUser size={10} className="text-[var(--ui-text-muted)]" />
-                      {partyName}
+                      {t(partyName)}
                     </span>
 
                     {partyPhone && (

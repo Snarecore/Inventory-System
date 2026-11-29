@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { FaPhoneAlt } from "react-icons/fa";
 import { formatMoney } from "@/utils/formatters";
 
@@ -14,6 +15,7 @@ export const TradePartyInfoStrip: React.FC<TradePartyInfoStripProps> = ({
   phone,
   totalDue = 0,
 }) => {
+  const { t } = useTranslation();
   const initial = (name || "P").charAt(0).toUpperCase();
 
   return (
@@ -42,7 +44,7 @@ export const TradePartyInfoStrip: React.FC<TradePartyInfoStripProps> = ({
       {/* Total Due badge in single line */}
       <div className="flex items-center gap-1.5 shrink-0">
         <span className="text-[10px] text-[var(--ui-text-muted)] uppercase tracking-wider font-semibold">
-          Total Due:
+          {t("Total Due:")}
         </span>
         <span className="font-bold text-sm text-[var(--primary-color)]">
           ৳{formatMoney(totalDue)}

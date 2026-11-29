@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { FiGrid } from 'react-icons/fi';
 import { TopSaleItem } from '../types/dashboard.types';
 
@@ -7,6 +8,7 @@ interface TopSaleItemsWidgetProps {
 }
 
 export const TopSaleItemsWidget: React.FC<TopSaleItemsWidgetProps> = ({ data: propData }) => {
+  const { t } = useTranslation();
   const items =
     propData && Array.isArray(propData) && propData.length > 0
       ? propData
@@ -20,7 +22,9 @@ export const TopSaleItemsWidget: React.FC<TopSaleItemsWidgetProps> = ({ data: pr
             <FiGrid size={18} />
           </span>
           <p className="text-xl font-bold">
-            {items.length > 0 ? `Top ${items.length} Sale Items` : 'Top Sale Items'}
+            {items.length > 0
+              ? t('Top {{count}} Sale Items', { count: items.length, defaultValue: `Top ${items.length} Sale Items` })
+              : t('Top Sale Items', 'Top Sale Items')}
           </p>
         </div>
 
@@ -31,7 +35,7 @@ export const TopSaleItemsWidget: React.FC<TopSaleItemsWidgetProps> = ({ data: pr
       <div className="flex flex-col flex-1 gap-2">
         {items.length === 0 ? (
           <div className="flex-1 flex items-center justify-center text-xs text-gray-400 py-6">
-            No sale items recorded yet.
+            {t('No sale items recorded yet.', 'No sale items recorded yet.')}
           </div>
         ) : (
           items.map((item, index) => (
@@ -48,7 +52,9 @@ export const TopSaleItemsWidget: React.FC<TopSaleItemsWidgetProps> = ({ data: pr
                 <span className="font-bold text-black">
                   ৳{item.totalRevenue.toLocaleString('en-IN')}
                 </span>
-                <p className="text-[10px] text-gray-500">{item.soldQuantity} Sold</p>
+                <p className="text-[10px] text-gray-500">
+                  {t('{{count}} Sold', { count: item.soldQuantity, defaultValue: `${item.soldQuantity} Sold` })}
+                </p>
               </div>
             </div>
 

@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { FaUndoAlt, FaMoneyBillWave, FaExclamationCircle, FaReceipt } from "react-icons/fa";
 import { formatMoney } from "@/utils/formatters";
 import TradeStatsCards from "@/components/trade/TradeStatsCards";
@@ -16,9 +17,11 @@ export const TradeReturnStats: React.FC<TradeReturnStatsProps> = ({
   totalCashRefund,
   totalCreditAdjust,
 }) => {
+  const { t } = useTranslation();
+
   const cards = [
     {
-      title: "Total Returns",
+      title: t("Total Returns"),
       value: `৳ ${formatMoney(totalRefundAmount)}`,
       icon: FaUndoAlt,
       color: "text-[var(--primary-color)]",
@@ -26,7 +29,7 @@ export const TradeReturnStats: React.FC<TradeReturnStatsProps> = ({
       iconBg: "bg-[var(--primary-color-muted)] text-[var(--primary-color)]",
     },
     {
-      title: "Cash Refunded",
+      title: t("Cash Refunded"),
       value: `৳ ${formatMoney(totalCashRefund)}`,
       icon: FaMoneyBillWave,
       color: "text-[var(--ui-success)]",
@@ -34,7 +37,7 @@ export const TradeReturnStats: React.FC<TradeReturnStatsProps> = ({
       iconBg: "bg-[var(--ui-success-border)] text-[var(--ui-success)]",
     },
     {
-      title: "Credit / Due Adjusted",
+      title: t("Credit / Due Adjusted"),
       value: `৳ ${formatMoney(totalCreditAdjust)}`,
       icon: FaExclamationCircle,
       color: "text-[var(--ui-danger)]",
@@ -42,7 +45,7 @@ export const TradeReturnStats: React.FC<TradeReturnStatsProps> = ({
       iconBg: "bg-[var(--ui-danger-border)] text-[var(--ui-danger)]",
     },
     {
-      title: "Avg. Return Value",
+      title: t("Avg. Return Value"),
       value: `৳ ${formatMoney(totalCount > 0 ? totalRefundAmount / totalCount : 0)}`,
       icon: FaReceipt,
       color: "text-[var(--ui-info)]",

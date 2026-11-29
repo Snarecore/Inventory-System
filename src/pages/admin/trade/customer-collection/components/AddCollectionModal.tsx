@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import Modal from "@/components/modal/Modal";
 import Button from "@/components/button/Button";
 import DatePicker from "@/components/common/DatePicker";
@@ -30,6 +31,7 @@ export const AddCollectionModal: React.FC<AddCollectionModalProps> = ({
   onClose,
   onSuccess,
 }) => {
+  const { t } = useTranslation();
   const { canCreate } = usePermission();
   const customerId = customer?.customerId ? String(customer.customerId) : "";
 
@@ -214,7 +216,7 @@ export const AddCollectionModal: React.FC<AddCollectionModalProps> = ({
   return (
     <Modal
       isOpen={isOpen}
-      title="Customer Collection"
+      title={t("Customer Collection")}
       onClose={onClose}
       width="w-full max-w-[740px]"
       className="!pt-2 !pb-2.5 sm:!pt-2.5 sm:!pb-3.5"
@@ -232,8 +234,8 @@ export const AddCollectionModal: React.FC<AddCollectionModalProps> = ({
           />
 
           <TradeQuickAmountSection
-            label="Collection Amount"
-            placeholder="Enter collection amount (e.g. 500)"
+            label={t("Collection Amount")}
+            placeholder={t("Enter collection amount (e.g. 500)")}
             amountInput={amountInput}
             onAmountChange={setAmountInput}
             effectiveTotalDue={effectiveTotalDue}
@@ -245,13 +247,13 @@ export const AddCollectionModal: React.FC<AddCollectionModalProps> = ({
         {/* Due Invoices Error Banner */}
         {isInvoicesError && (
           <div className="p-2 text-xs text-red-600 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 rounded-md flex items-center justify-between">
-            <span>Failed to load due invoices.</span>
+            <span>{t("Failed to load due invoices.")}</span>
             <button
               type="button"
               onClick={() => refetchInvoices()}
               className="text-xs font-semibold underline hover:opacity-80 cursor-pointer"
             >
-              Retry
+              {t("Retry")}
             </button>
           </div>
         )}
@@ -284,7 +286,7 @@ export const AddCollectionModal: React.FC<AddCollectionModalProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
           <div>
             <label className="text-[11px] font-semibold text-[var(--ui-text)] mb-0.5 block">
-              Collection Date <span className="text-red-500">*</span>
+              {t("Collection Date")} <span className="text-red-500">*</span>
             </label>
             <DatePicker
               value={collectionDate}
@@ -295,13 +297,13 @@ export const AddCollectionModal: React.FC<AddCollectionModalProps> = ({
 
           <div>
             <label className="text-[11px] font-semibold text-[var(--ui-text)] mb-0.5 block">
-              Remark / Note (Optional)
+              {t("Remark / Note (Optional)")}
             </label>
             <input
               type="text"
               value={remark}
               onChange={(e) => setRemark(e.target.value)}
-              placeholder="e.g. Received via bKash personal"
+              placeholder={t("e.g. Received via bKash personal")}
               className="w-full px-2.5 py-1.5 text-xs bg-[var(--ui-surface)] border border-[var(--ui-border)] rounded-md focus:border-[var(--primary-color)] focus:ring-1 focus:ring-[var(--primary-color)] outline-none text-[var(--ui-text)]"
             />
           </div>
@@ -311,12 +313,12 @@ export const AddCollectionModal: React.FC<AddCollectionModalProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--ui-border)] mt-2">
           <div className="flex items-center gap-3 text-xs">
             <div>
-              <span className="text-[10px] text-[var(--ui-text-muted)] block">Remaining Due</span>
+              <span className="text-[10px] text-[var(--ui-text-muted)] block">{t("Remaining Due")}</span>
               <span className="font-bold text-[var(--ui-text)]">৳{formatMoney(remainingDue)}</span>
             </div>
             <div className="h-6 w-px bg-[var(--ui-border)]" />
             <div>
-              <span className="text-[10px] text-[var(--ui-text-muted)] block">Paying Now</span>
+              <span className="text-[10px] text-[var(--ui-text-muted)] block">{t("Collecting Now")}</span>
               <span className="font-bold text-emerald-600 dark:text-emerald-400">
                 ৳{formatMoney(allocatedAmount)}
               </span>
@@ -331,7 +333,7 @@ export const AddCollectionModal: React.FC<AddCollectionModalProps> = ({
               onClick={onClose}
               disabled={collectionMutation.isPending}
             >
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button
               type="submit"
@@ -340,8 +342,8 @@ export const AddCollectionModal: React.FC<AddCollectionModalProps> = ({
               className="bg-[var(--primary-color)] text-white hover:opacity-90"
             >
               {collectionMutation.isPending
-                ? "Recording..."
-                : `Collect ৳${formatMoney(allocatedAmount)}`}
+                ? t("Recording...")
+                : `${t("Collect")} ৳${formatMoney(allocatedAmount)}`}
             </Button>
           </div>
         </div>

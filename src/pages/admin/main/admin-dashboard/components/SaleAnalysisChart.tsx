@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Chart as ChartJS,
   LineElement,
@@ -40,6 +41,7 @@ interface SaleAnalysisChartProps {
 }
 
 export const SaleAnalysisChart: React.FC<SaleAnalysisChartProps> = ({ data: propData }) => {
+  const { t } = useTranslation();
   const chartRef = useRef(null);
   const [timeframe, setTimeframe] = useState<SalesTimeframe>('daily');
 
@@ -50,7 +52,7 @@ export const SaleAnalysisChart: React.FC<SaleAnalysisChartProps> = ({ data: prop
   const { data, totalOrders, maxVal, hasPoints } = useMemo(() => {
     const rawPoints = Array.isArray(points) ? points : [];
     const hasPoints = rawPoints.length > 0;
-    const labels = hasPoints ? rawPoints.map((p) => p.label) : ['No Data'];
+    const labels = hasPoints ? rawPoints.map((p) => p.label) : [t('No Data', 'No Data')];
     const values = hasPoints ? rawPoints.map((p) => p.sales) : [0];
     const computedTotalOrders = rawPoints.reduce((acc, p) => acc + (p.orders || 0), 0);
     const computedMax = Math.max(100, ...values);
@@ -60,7 +62,7 @@ export const SaleAnalysisChart: React.FC<SaleAnalysisChartProps> = ({ data: prop
         labels,
         datasets: [
           {
-            label: 'Sales',
+            label: t('Sales', 'Sales'),
             data: values,
             tension: 0.35,
             borderColor: '#009fe3',
@@ -90,7 +92,7 @@ export const SaleAnalysisChart: React.FC<SaleAnalysisChartProps> = ({ data: prop
       maxVal: computedMax,
       hasPoints,
     };
-  }, [points]);
+  }, [points, t]);
 
   const options = useMemo(
     () => ({
@@ -140,6 +142,13 @@ export const SaleAnalysisChart: React.FC<SaleAnalysisChartProps> = ({ data: prop
     [maxVal]
   );
 
+  const timeframeStatLabel =
+    timeframe === 'daily'
+      ? t('Total Daily Sale', 'Total Daily Sale')
+      : timeframe === 'weekly'
+      ? t('Total Weekly Sale', 'Total Weekly Sale')
+      : t('Total Monthly Sale', 'Total Monthly Sale');
+
   return (
     <div className="w-full h-full bg-white p-4 rounded-2xl shadow-sm flex flex-col justify-between">
       <div>
@@ -148,7 +157,7 @@ export const SaleAnalysisChart: React.FC<SaleAnalysisChartProps> = ({ data: prop
             <span className="bg-[#e6f4fe] text-[#009fe3] p-1.5 rounded-full">
               <FiGrid size={18} />
             </span>
-            Sale Analysis
+            {t('Sale Analysis', 'Sale Analysis')}
           </p>
 
           {/* Timeframe Selector Tabs */}
@@ -164,7 +173,7 @@ export const SaleAnalysisChart: React.FC<SaleAnalysisChartProps> = ({ data: prop
                     : 'text-gray-600 hover:text-black'
                 }`}
               >
-                {tf}
+                {t(tf, tf)}
               </button>
             ))}
           </div>
@@ -178,7 +187,7 @@ export const SaleAnalysisChart: React.FC<SaleAnalysisChartProps> = ({ data: prop
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-[#009fe3]"></span>
               <span className="text-xs text-gray-600">
-                Total {timeframe.charAt(0).toUpperCase() + timeframe.slice(1)} Sale
+                {timeframeStatLabel}
               </span>
             </div>
             <p className="font-bold text-lg ml-4 mt-0.5">৳{totalSales.toLocaleString('en-IN')}</p>
@@ -187,7 +196,7 @@ export const SaleAnalysisChart: React.FC<SaleAnalysisChartProps> = ({ data: prop
           <div className="text-sm border border-gray-200 rounded-lg p-2.5 min-w-44">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-[#bfe7f7]"></span>
-              <span className="text-xs text-gray-600">Total Orders</span>
+              <span className="text-xs text-gray-600">{t('Total Orders', 'Total Orders')}</span>
             </div>
             <p className="font-bold text-lg ml-4 mt-0.5">{totalOrders}</p>
           </div>
@@ -199,9 +208,15 @@ export const SaleAnalysisChart: React.FC<SaleAnalysisChartProps> = ({ data: prop
           <Line ref={chartRef} data={data} options={options} plugins={[hoverLine]} />
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center border border-dashed border-gray-200 rounded-xl text-gray-400 p-6">
-            <p className="text-sm font-semibold text-gray-600">No {timeframe} sales points recorded</p>
+            <p className="text-sm font-semibold text-gray-600">
+              {timeframe === 'daily'
+                ? t('No daily sales points recorded', 'No daily sales points recorded')
+                : timeframe === 'weekly'
+                ? t('No weekly sales points recorded', 'No weekly sales points recorded')
+                : t('No monthly sales points recorded', 'No monthly sales points recorded')}
+            </p>
             <p className="text-xs text-gray-400 mt-1">
-              Select &ldquo;Weekly&rdquo; or &ldquo;Monthly&rdquo; above to view sales analytics
+              {t('Select "Weekly" or "Monthly" above to view sales analytics', 'Select "Weekly" or "Monthly" above to view sales analytics')}
             </p>
           </div>
         )}

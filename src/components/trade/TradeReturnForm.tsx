@@ -1217,32 +1217,32 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
           <div>
             <h1 className="text-base sm:text-lg font-bold text-[var(--ui-text)] flex items-center gap-2">
               <FaUndoAlt className="text-[var(--primary-color)]" size={16} />
-              Create {isSale ? "Sales" : "Purchase"} Return
+              {isSale ? t("Create Sales Return") : t("Create Purchase Return")}
             </h1>
             <p className="text-xs text-[var(--ui-text-muted)]">
               {isSale
-                ? "Review return items and process refund for sales invoice"
-                : "Review return items and process refund for purchase invoice"}
+                ? t("Review return items and process refund for sales invoice")
+                : t("Review return items and process refund for purchase invoice")}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
           <Button
-            label="Cancel"
+            label={t("Cancel")}
             variant="outline"
             size="sm"
             onClick={() => navigate(isSale ? "/admin/sales" : "/admin/purchases")}
           />
           <Button
-            label="Save Return"
+            label={t("Save Return")}
             size="sm"
             color="var(--primary-color)"
             onClick={() => handlePreSubmit(false)}
             disabled={!selectedOrder || lines.filter((l) => l.isSelected && l.quantity > 0).length === 0 || isCashRefundExceeded}
           />
           <Button
-            label="Save & Print"
+            label={t("Save & Print")}
             size="sm"
             color="var(--primary-color)"
             icon={<FaPrint size={12} />}
@@ -1257,25 +1257,25 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
         <div className="bg-[var(--ui-surface)] px-3.5 py-2.5 rounded-lg border border-[var(--ui-border)] shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex flex-wrap items-center gap-x-5 sm:gap-x-7 gap-y-1.5">
             <div className="flex items-center gap-1.5 whitespace-nowrap">
-              <span className="text-[var(--ui-text-muted)] text-[11px] font-medium">{invoiceLabel}:</span>
+              <span className="text-[var(--ui-text-muted)] text-[11px] font-medium">{isSale ? t("Sales Invoice") : t("Purchase Invoice")}:</span>
               <span className="font-bold text-[var(--ui-text)]">#{invoiceNo || "N/A"}</span>
             </div>
 
             <div className="flex items-center gap-1.5 whitespace-nowrap">
-              <span className="text-[var(--ui-text-muted)] text-[11px] font-medium">Order ID:</span>
+              <span className="text-[var(--ui-text-muted)] text-[11px] font-medium">{t("Order ID")}:</span>
               <span className="font-semibold text-[var(--ui-text)]">{displayOrderId || refOrderOrChallan || "—"}</span>
             </div>
 
             <div className="flex items-center gap-1.5 whitespace-nowrap">
-              <span className="text-[var(--ui-text-muted)] text-[11px] font-medium">{partyLabel}:</span>
-              <span className="font-bold text-[var(--ui-text)]">{partyName || "Walk-in"}</span>
+              <span className="text-[var(--ui-text-muted)] text-[11px] font-medium">{isSale ? t("Customer") : t("Supplier")}:</span>
+              <span className="font-bold text-[var(--ui-text)]">{partyName || (isSale ? t("Walk-in Customer") : t("Direct Supplier"))}</span>
               {partyPhone && (
                 <span className="text-[11px] text-[var(--ui-text-muted)]">({partyPhone})</span>
               )}
             </div>
 
             <div className="flex items-center gap-1.5 whitespace-nowrap">
-              <span className="text-[var(--ui-text-muted)] text-[11px] font-medium">Original Amount:</span>
+              <span className="text-[var(--ui-text-muted)] text-[11px] font-medium">{t("Original Amount")}:</span>
               <span className="font-bold text-[var(--primary-color)]">
                 ৳ {formatMoney(selectedOrder.grandTotal || selectedOrder.totalAmount || 0)}
               </span>
@@ -1285,7 +1285,7 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
           {/* Right actions: Return Type (Full / Partial) and Change Invoice Selector */}
           <div className="flex items-center gap-2 whitespace-nowrap">
             <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-semibold text-[var(--ui-text-muted)]">Return Type:</span>
+              <span className="text-[11px] font-semibold text-[var(--ui-text-muted)]">{t("Return Type:")}</span>
               <div className="inline-flex p-0.5 bg-[var(--ui-surface-sunken)] rounded-md border border-[var(--ui-border)]">
                 <button
                   type="button"
@@ -1296,7 +1296,7 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
                       : "text-[var(--ui-text-muted)] hover:text-[var(--ui-text)]"
                   }`}
                 >
-                  Partial
+                  {t("Partial")}
                 </button>
                 <button
                   type="button"
@@ -1307,7 +1307,7 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
                       : "text-[var(--ui-text-muted)] hover:text-[var(--ui-text)]"
                   }`}
                 >
-                  Full
+                  {t("Full")}
                 </button>
               </div>
             </div>
@@ -1343,10 +1343,10 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
             <div className="flex items-center justify-between mb-2.5">
               <h2 className="text-xs sm:text-sm font-bold text-[var(--ui-text)] flex items-center gap-1.5">
                 <FaBoxOpen className="text-[var(--primary-color)]" />
-                Items to Return ({lines.filter((l) => l.isSelected && l.quantity > 0).length} Selected)
+                {t("Items to Return")} ({lines.filter((l) => l.isSelected && l.quantity > 0).length} {t("Selected")})
                 {returnType === "FULL" && (
                   <span className="text-[10px] font-normal px-2 py-0.5 rounded bg-[var(--primary-color-light)] text-[var(--primary-color)] border border-[var(--primary-color)]/20">
-                    Full Return (Locked)
+                    {t("Full Return (Locked)")}
                   </span>
                 )}
               </h2>
@@ -1358,14 +1358,14 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
                     onClick={handleSelectAllInPartial}
                     className="px-2 py-1 text-[11px] font-semibold bg-[var(--primary-color-light)] text-[var(--primary-color)] hover:bg-[var(--primary-color-muted)] rounded transition-colors cursor-pointer"
                   >
-                    Select All
+                    {t("Select All")}
                   </button>
                   <button
                     type="button"
                     onClick={handleClearAllQty}
                     className="px-2 py-1 text-[11px] font-semibold bg-[var(--ui-surface-sunken)] hover:bg-[var(--ui-border)] text-[var(--ui-text-muted)] rounded transition-colors cursor-pointer"
                   >
-                    Clear All
+                    {t("Clear All")}
                   </button>
                 </div>
               )}
@@ -1377,12 +1377,12 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
                 <thead>
                   <tr className="border-b border-[var(--ui-border-strong)] bg-[var(--ui-surface-muted)] text-[var(--ui-text)]">
                     <th className="py-2 px-2 w-8 text-center">✓</th>
-                    <th className="py-2 px-2">Product</th>
-                    <th className="py-2 px-2 text-right">Price</th>
-                    <th className="py-2 px-2 text-center">{isSale ? "Sold Qty" : "Purchased Qty"}</th>
-                    <th className="py-2 px-2 text-center w-28">Return Qty</th>
-                    <th className="py-2 px-2">Reason</th>
-                    <th className="py-2 px-2 text-right">Total</th>
+                    <th className="py-2 px-2">{t("Product")}</th>
+                    <th className="py-2 px-2 text-right">{t("Price")}</th>
+                    <th className="py-2 px-2 text-center">{isSale ? t("Sold Qty") : t("Purchased Qty")}</th>
+                    <th className="py-2 px-2 text-center w-28">{t("Return Qty")}</th>
+                    <th className="py-2 px-2">{t("Reason")}</th>
+                    <th className="py-2 px-2 text-right">{t("Total")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--ui-border)]">
@@ -1461,7 +1461,7 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
                           >
                             {reasonsList.map((r) => (
                               <option key={r.value} value={r.value}>
-                                {r.label}
+                                {t(r.label)}
                               </option>
                             ))}
                           </select>
@@ -1477,7 +1477,7 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
                         {isLoadingOrders && lines.length === 0 ? (
                           <div className="flex items-center justify-center gap-2">
                             <FaSpinner className="animate-spin text-[var(--primary-color)] text-base" />
-                            <span>Loading items...</span>
+                            <span>{t("Loading items...")}</span>
                           </div>
                         ) : selectedOrder ? (
                           t("No line items available in this invoice.")
@@ -1499,12 +1499,12 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
           <div className="bg-[var(--ui-surface)] p-3 rounded-lg border border-[var(--ui-border)] shadow-xs flex flex-col gap-2.5">
             <h3 className="text-xs font-bold text-[var(--ui-text)] flex items-center gap-1.5 border-b border-[var(--ui-border)] pb-2">
               <FaCalendarAlt className="text-[var(--primary-color)]" />
-              Return Details
+              {t("Return Details")}
             </h3>
 
             <div>
               <DatePicker
-                label="Return Date"
+                label={t("Return Date")}
                 value={returnDate}
                 onChange={setReturnDate}
               />
@@ -1512,9 +1512,9 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
 
             <div>
               <TextInput
-                label="Notes / Remarks"
+                label={t("Notes / Remarks")}
                 value={note}
-                placeholder="Reason for return..."
+                placeholder={t("Reason for return...")}
                 onChange={setNote}
               />
             </div>
@@ -1523,18 +1523,18 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
           {/* Refund Breakdown Section */}
           <div className="bg-[var(--ui-surface)] p-3 rounded-lg border border-[var(--ui-border)] shadow-xs flex flex-col gap-2.5">
             <h3 className="text-xs font-bold text-[var(--ui-text)] flex items-center justify-between border-b border-[var(--ui-border)] pb-2">
-              <span>Return Summary</span>
+              <span>{t("Return Summary")}</span>
               <span className="text-[var(--primary-color)] text-sm">৳ {formatMoney(totals.grandTotal)}</span>
             </h3>
 
             {/* Line Summary */}
             <div className="space-y-1.5 text-xs">
               <div className="flex justify-between text-[var(--ui-text-muted)]">
-                <span>Subtotal ({lines.filter((l) => l.isSelected && l.quantity > 0).length} items):</span>
+                <span>{t("Subtotal")} ({lines.filter((l) => l.isSelected && l.quantity > 0).length} {t("items")}):</span>
                 <span className="tabular-nums font-semibold text-[var(--ui-text)]">৳ {formatMoney(totals.subtotal)}</span>
               </div>
               <div className="flex justify-between font-bold text-xs pt-1.5 border-t border-[var(--ui-border)] text-[var(--ui-text)]">
-                <span>Refund Grand Total:</span>
+                <span>{t("Refund Grand Total:")}</span>
                 <span className="tabular-nums text-[var(--primary-color)]">৳ {formatMoney(totals.grandTotal)}</span>
               </div>
             </div>

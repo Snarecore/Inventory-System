@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { FaShoppingCart, FaShoppingBag, FaMoneyBillWave, FaExclamationCircle, FaReceipt } from "react-icons/fa";
 import { formatMoney } from "@/utils/formatters";
 import TradeStatsCards from "@/components/trade/TradeStatsCards";
@@ -18,10 +19,11 @@ export const TradeInvoiceStats: React.FC<TradeInvoiceStatsProps> = ({
   totalPaid,
   totalDue,
 }) => {
+  const { t } = useTranslation();
   const isSale = type === "sale";
   const cards = [
     {
-      title: isSale ? "Total Sales" : "Total Purchases",
+      title: isSale ? t("Total Sales") : t("Total Purchases"),
       value: `৳ ${formatMoney(totalAmount)}`,
       icon: isSale ? FaShoppingCart : FaShoppingBag,
       color: "text-[var(--primary-color)]",
@@ -29,7 +31,7 @@ export const TradeInvoiceStats: React.FC<TradeInvoiceStatsProps> = ({
       iconBg: "bg-[var(--primary-color-muted)] text-[var(--primary-color)]",
     },
     {
-      title: "Total Paid",
+      title: t("Total Paid"),
       value: `৳ ${formatMoney(totalPaid)}`,
       icon: FaMoneyBillWave,
       color: "text-[var(--ui-success)]",
@@ -37,7 +39,7 @@ export const TradeInvoiceStats: React.FC<TradeInvoiceStatsProps> = ({
       iconBg: "bg-[var(--ui-success-border)] text-[var(--ui-success)]",
     },
     {
-      title: "Total Credit",
+      title: t("Total Credit"),
       value: `৳ ${formatMoney(totalDue)}`,
       icon: FaExclamationCircle,
       color: "text-[var(--ui-danger)]",
@@ -45,7 +47,7 @@ export const TradeInvoiceStats: React.FC<TradeInvoiceStatsProps> = ({
       iconBg: "bg-[var(--ui-danger-border)] text-[var(--ui-danger)]",
     },
     {
-      title: isSale ? "Avg. Sale Value" : "Avg. Purchase Value",
+      title: isSale ? t("Avg. Sale Value") : t("Avg. Purchase Value"),
       value: `৳ ${formatMoney(totalCount > 0 ? totalAmount / totalCount : 0)}`,
       icon: FaReceipt,
       color: "text-[var(--ui-info)]",

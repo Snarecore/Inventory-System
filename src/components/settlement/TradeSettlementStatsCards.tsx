@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { FaExclamationCircle, FaUsers, FaTruck, FaCoins, FaChartLine } from "react-icons/fa";
 import { formatMoney } from "@/utils/formatters";
 import TradeStatsCards from "@/components/trade/TradeStatsCards";
@@ -18,13 +19,13 @@ export const TradeSettlementStatsCards: React.FC<TradeSettlementStatsCardsProps>
   avgDue,
   maxDue,
 }) => {
+  const { t } = useTranslation();
   const isCustomer = partyType === "customer";
-  const partyLabel = isCustomer ? "Customers" : "Suppliers";
   const PartyIcon = isCustomer ? FaUsers : FaTruck;
 
   const cards = [
     {
-      title: "Total Outstanding Due",
+      title: t("Total Outstanding Due"),
       value: `৳ ${formatMoney(totalDue)}`,
       icon: FaExclamationCircle,
       color: "text-[var(--ui-danger)]",
@@ -32,15 +33,15 @@ export const TradeSettlementStatsCards: React.FC<TradeSettlementStatsCardsProps>
       iconBg: "bg-[var(--ui-danger-border)] text-[var(--ui-danger)]",
     },
     {
-      title: `Due ${partyLabel}`,
-      value: `${totalParties} Parties`,
+      title: isCustomer ? t("Due Customers") : t("Due Suppliers"),
+      value: `${totalParties} ${t("Parties")}`,
       icon: PartyIcon,
       color: "text-[var(--primary-color)]",
       bg: "bg-[var(--primary-color-light)]/60 border-[var(--primary-color-muted)] hover:border-[var(--primary-color-muted)]",
       iconBg: "bg-[var(--primary-color-muted)] text-[var(--primary-color)]",
     },
     {
-      title: `Average Due / ${isCustomer ? "Party" : "Supplier"}`,
+      title: isCustomer ? t("Average Due / Party") : t("Average Due / Supplier"),
       value: `৳ ${formatMoney(avgDue)}`,
       icon: FaCoins,
       color: "text-[var(--ui-warning)]",
@@ -48,7 +49,7 @@ export const TradeSettlementStatsCards: React.FC<TradeSettlementStatsCardsProps>
       iconBg: "bg-[var(--ui-warning-border)] text-[var(--ui-warning)]",
     },
     {
-      title: "Highest Single Due",
+      title: t("Highest Single Due"),
       value: `৳ ${formatMoney(maxDue)}`,
       icon: FaChartLine,
       color: "text-[var(--ui-info)]",

@@ -1,5 +1,6 @@
 import React, { useMemo, useState, useCallback } from 'react';
 import moment from 'moment';
+import { useTranslation } from 'react-i18next';
 import { KpiCardsGrid } from './components/KpiCardsGrid';
 import { SaleAnalysisChart } from './components/SaleAnalysisChart';
 import { ProfitLossChart } from './components/ProfitLossChart';
@@ -38,7 +39,10 @@ const parseRawDate = (rawDate: unknown): moment.Moment | null => {
   return m.isValid() ? m : null;
 };
 
+const EMPTY_ARRAY: any[] = [];
+
 const AdminDashboard: React.FC = () => {
+  const { t } = useTranslation();
   const [startDate, setStartDate] = useState<string>('');
   const [endDate, setEndDate] = useState<string>('');
   const [datePreset, setDatePreset] = useState<string>('all');
@@ -95,31 +99,35 @@ const AdminDashboard: React.FC = () => {
 
   // 3. Sales Query (for Today's Sale)
   const {
-    data: salesList = [],
+    data: rawSales,
     refetch: refetchSales,
     isRefetching: isRefetchingSales,
   } = useSalesQuery();
+  const salesList = rawSales || EMPTY_ARRAY;
 
   // 4. Purchases Query (for Today's Purchase)
   const {
-    data: purchaseList = [],
+    data: rawPurchases,
     refetch: refetchPurchases,
     isRefetching: isRefetchingPurchases,
   } = usePurchasesQuery();
+  const purchaseList = rawPurchases || EMPTY_ARRAY;
 
   // 5. Customers Due Query (for Total Receivable)
   const {
-    data: customersDue = [],
+    data: rawCustomersDue,
     refetch: refetchCustomersDue,
     isRefetching: isRefetchingDue,
   } = useCustomersDueQuery();
+  const customersDue = rawCustomersDue || EMPTY_ARRAY;
 
   // 6. Purchases Due Query (for Total Payable)
   const {
-    data: purchasesDue = [],
+    data: rawPurchasesDue,
     refetch: refetchPurchasesDue,
     isRefetching: isRefetchingPurchasesDue,
   } = usePurchasesDueQuery();
+  const purchasesDue = rawPurchasesDue || EMPTY_ARRAY;
 
   // 7. Khatabook Dashboard Query (for person ledger dues)
   const {
@@ -130,9 +138,10 @@ const AdminDashboard: React.FC = () => {
 
   // 8. Trade Products Query (for live stock / inventory valuation)
   const {
-    allProducts = [],
+    allProducts: rawProducts,
     refetch: refetchProducts,
   } = useTradeProducts();
+  const allProducts = rawProducts || EMPTY_ARRAY;
 
   const isRefreshing =
     isRefetchingDashboard ||
@@ -270,8 +279,6 @@ const AdminDashboard: React.FC = () => {
     purchasesDue,
     khatabookKpi?.totalDena,
     khatabookKpi?.totalPawna,
-    khatabookKpi?.totalPabo,
-    khatabookKpi?.totalDibo,
     isDateInSelectedRange,
   ]);
 
@@ -285,7 +292,6 @@ const AdminDashboard: React.FC = () => {
     const liveSupplierDue = Number(kpiData.supplierDue || 0);
     const liveDena = Number(kpiData.denaPawnaDena || 0);
     const livePawna = Number(kpiData.denaPawnaPawna || 0);
-    const liveCash = Number(kpiData.cashBalance || 0);
     const liveBank = Number(kpiData.bankBalance || 0);
     const liveMfs = Number(kpiData.mfsBalance || 0);
 
@@ -327,7 +333,7 @@ const AdminDashboard: React.FC = () => {
       mfsBalance: finalMfs,
       totalBalance: finalTotalBalance,
     };
-  }, [userDashboard?.kpiData, kpiData]);
+  }, [userDashboard?.kpiData, kpiData, liveCashBalance]);
 
   // Active sales analysis: dynamically includes today's sales or selected range sales in daily analysis
   const activeSalesAnalysis = useMemo(() => {
@@ -599,7 +605,7 @@ const AdminDashboard: React.FC = () => {
               }}
               align="right"
               size="sm"
-              placeholder="Select date range..."
+              placeholder={t("Select date range...")}
               inputClassName="!h-8 !rounded-lg !py-0"
             />
           </div>

@@ -10,7 +10,6 @@ export const LEGACY_APPEARANCE_STORAGE_KEY = "cash-boi-appearance-language";
 
 export type SupportedLanguage = "bn" | "en";
 
-// Detect initial language: check localStorage or default to 'bn'
 const getInitialLanguage = (): SupportedLanguage => {
   if (typeof window === "undefined") return "bn";
   try {
@@ -19,7 +18,7 @@ const getInitialLanguage = (): SupportedLanguage => {
   } catch {
     // fallback
   }
-  return "bn"; // Default to Bengali as requested
+  return "bn"; 
 };
 
 const initialLang = getInitialLanguage();

@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import PageHeader from "@/components/page-header/PageHeader";
 import RefreshButton from "@/components/table-components/RefreshButton";
@@ -19,6 +20,7 @@ import { openCollectionReceiptPdfPreview } from "@/utils/trade-invoice-pdf";
 import { showErrorToast } from "@/utils/toast-utils";
 
 export const CustomerCollection: React.FC = () => {
+  const { t } = useTranslation();
   // Navigation Tabs: "dues" | "history"
   const [activeTab, setActiveTab] = useState<"dues" | "history">("dues");
 
@@ -186,8 +188,8 @@ export const CustomerCollection: React.FC = () => {
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <PageHeader
-          headerTitle="Customer Collection"
-          headerDescription="Manage customer dues, invoice collections, and trade payment receipts"
+          headerTitle={t("Customer Collection")}
+          headerDescription={t("Manage customer dues, invoice collections, and trade payment receipts")}
         />
 
         <div className="flex items-center gap-2 self-end sm:self-auto">
@@ -202,7 +204,7 @@ export const CustomerCollection: React.FC = () => {
                   : "text-[var(--ui-text-muted)] hover:text-[var(--ui-text)]"
               }`}
             >
-              Customer Dues ({customers.length})
+              {t("Customer Dues")} ({customers.length})
             </button>
             <button
               type="button"
@@ -213,7 +215,7 @@ export const CustomerCollection: React.FC = () => {
                   : "text-[var(--ui-text-muted)] hover:text-[var(--ui-text)]"
               }`}
             >
-              Collection History
+              {t("Collection History")}
             </button>
           </div>
 

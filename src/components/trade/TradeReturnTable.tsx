@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { FiChevronDown, FiCopy, FiCheck, FiRotateCcw } from "react-icons/fi";
 import { FaFileExcel, FaSearch, FaBoxOpen } from "react-icons/fa";
 import moment from "moment";
@@ -98,6 +99,7 @@ export function TradeReturnTable<T extends Record<string, any>>({
   onExportExcel,
   getReasonLabel: customGetReasonLabel,
 }: TradeReturnTableProps<T>) {
+  const { t } = useTranslation();
   const isCustomer = partyType === "customer";
   const defaultPartyLabel = isCustomer ? "Customer" : "Supplier";
   const actualPartyLabel = partyLabel || defaultPartyLabel;
@@ -172,7 +174,7 @@ export function TradeReturnTable<T extends Record<string, any>>({
 
   const currentPartyDisplayLabel = selectedPartyObj
     ? (selectedPartyObj.name || selectedPartyObj.partyName || actualPartyLabel)
-    : `All ${actualPartyLabel}s`;
+    : isCustomer ? t("All Customers") : t("All Suppliers");
 
   const isAnyFilterActive =
     searchQuery.trim() !== "" ||
@@ -218,18 +220,21 @@ export function TradeReturnTable<T extends Record<string, any>>({
   };
 
   // Column Visibility Configuration
-  const availableColumns: ColumnItem[] = [
-    { key: "sl", label: "SL" },
-    { key: "orderId", label: "Order ID" },
-    { key: partyType, label: actualPartyLabel },
-    { key: "returnDate", label: "Return Date" },
-    { key: "items", label: "Items" },
-    { key: "remarks", label: "Remarks" },
-    { key: "paymentType", label: "Payment Type" },
-    { key: "refundAmount", label: "Refund Amount" },
-    { key: "status", label: "Status" },
-    { key: "actions", label: "Actions" },
-  ];
+  const availableColumns: ColumnItem[] = useMemo(
+    () => [
+      { key: "sl", label: t("SL") },
+      { key: "orderId", label: t("Order ID") },
+      { key: partyType || "party", label: isCustomer ? t("Customer") : t("Supplier") },
+      { key: "returnDate", label: t("Return Date") },
+      { key: "items", label: t("Items") },
+      { key: "remarks", label: t("Remarks") },
+      { key: "paymentType", label: t("Payment Type") },
+      { key: "refundAmount", label: t("Refund Amount") },
+      { key: "status", label: t("Status") },
+      { key: "actions", label: t("Actions") },
+    ],
+    [partyType, isCustomer, t]
+  );
 
   const [visibleColumns, setVisibleColumns] = useState<Record<string, boolean>>(() => {
     try {
@@ -288,7 +293,7 @@ export function TradeReturnTable<T extends Record<string, any>>({
                 setCurrentPageNumber(1);
               }}
               setSearchQuery={setSearchQuery}
-              placeholder={`Search order, ${actualPartyLabel.toLowerCase()}...`}
+              placeholder={isCustomer ? t("Search order, customer...") : t("Search order, supplier...")}
             />
           </div>
 
@@ -333,7 +338,7 @@ export function TradeReturnTable<T extends Record<string, any>>({
                     <FaSearch className="absolute left-2.5 top-2.5 text-[var(--ui-text-subtle)] text-xs" />
                     <input
                       type="text"
-                      placeholder={`Search ${actualPartyLabel.toLowerCase()} name, phone...`}
+                      placeholder={isCustomer ? t("Search customer name, phone...") : t("Search supplier name, phone...")}
                       value={partySearchQuery}
                       onChange={(e) => setPartySearchQuery(e.target.value)}
                       className="w-full pl-7 pr-2 py-1.5 text-xs border border-[var(--color-primary)] rounded-md focus:outline-none focus:border-[var(--color-primary)] text-[var(--ui-text)]"
@@ -355,7 +360,7 @@ export function TradeReturnTable<T extends Record<string, any>>({
                           : "text-[var(--ui-text)]"
                       }`}
                     >
-                      All {actualPartyLabel}s
+                      {isCustomer ? t("All Customers") : t("All Suppliers")}
                     </div>
 
                     {filteredPartyOptions.length > 0 ? (
@@ -388,7 +393,9 @@ export function TradeReturnTable<T extends Record<string, any>>({
                         );
                       })
                     ) : (
-                      <div className="p-3 text-center text-[var(--ui-text-subtle)] text-xs">No {actualPartyLabel.toLowerCase()} found</div>
+                      <div className="p-3 text-center text-[var(--ui-text-subtle)] text-xs">
+                        {isCustomer ? t("No customer found") : t("No supplier found")}
+                      </div>
                     )}
                   </div>
                 </div>
@@ -405,9 +412,9 @@ export function TradeReturnTable<T extends Record<string, any>>({
             }}
             className="w-[calc(50%-4px)] sm:w-28 shrink-0"
             options={[
-              { value: "all", label: "All Methods" },
-              { value: "CASH", label: "Cash" },
-              { value: "CREDIT", label: "Credit / Due Adjust" },
+              { value: "all", label: t("All Methods") },
+              { value: "CASH", label: t("Cash") },
+              { value: "CREDIT", label: t("Credit / Due Adjust") },
             ]}
           />
         </div>
@@ -422,7 +429,7 @@ export function TradeReturnTable<T extends Record<string, any>>({
               className="flex-1 sm:flex-none flex items-center justify-center gap-1 px-2.5 h-8 text-[11px] sm:text-xs font-semibold text-[var(--ui-danger)] bg-[var(--ui-danger-light)] hover:bg-[var(--ui-danger-border)] border border-[var(--ui-danger-border)] rounded-lg transition-colors cursor-pointer shrink-0"
             >
               <FiRotateCcw size={12} />
-              <span>Reset</span>
+              <span>{t("Reset")}</span>
             </button>
           )}
 
@@ -443,7 +450,7 @@ export function TradeReturnTable<T extends Record<string, any>>({
               className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 h-8 text-[11px] sm:text-xs font-semibold text-[var(--ui-success-dark)] bg-[var(--ui-success-light)] hover:bg-[var(--ui-success-border)] border border-[var(--ui-success-border)] rounded-lg transition-all shadow-xs cursor-pointer active:scale-95"
             >
               <FaFileExcel className="text-[var(--ui-success)] shrink-0" size={12} />
-              <span>Excel</span>
+              <span>{t("Export")}</span>
             </button>
           )}
         </div>
@@ -455,34 +462,34 @@ export function TradeReturnTable<T extends Record<string, any>>({
           <TableSkeleton columnCount={activeVisibleColumnCount} rowCount={8} />
         ) : returns.length === 0 ? (
           <EmptyState
-            title={`No ${actualPartyLabel} Returns Found`}
+            title={isCustomer ? t("No Customer Returns Found") : t("No Supplier Returns Found")}
             description={`There are no ${actualPartyLabel.toLowerCase()} return records matching your selected search or filters.`}
-            buttonText={isAnyFilterActive && onResetFilters ? "Reset Filters" : undefined}
+            buttonText={isAnyFilterActive && onResetFilters ? t("Reset Filters") : undefined}
             onButtonClick={onResetFilters}
           />
         ) : (
           <Table>
             <TableHead>
-              {isColVisible("sl") && <TableTh align="center" width={40}>SL</TableTh>}
-              {isColVisible("orderId") && <TableTh className="whitespace-nowrap">Order ID</TableTh>}
+              {isColVisible("sl") && <TableTh align="center" width={40}>{t("SL")}</TableTh>}
+              {isColVisible("orderId") && <TableTh className="whitespace-nowrap">{t("Order ID")}</TableTh>}
               {isColVisible(partyType) && (
                 <TableTh className="min-w-[120px]">
-                  {renderSortHeader(actualPartyLabel, "party")}
+                  {renderSortHeader(isCustomer ? t("Customer") : t("Supplier"), "party")}
                 </TableTh>
               )}
-              {isColVisible("returnDate") && <TableTh className="whitespace-nowrap">Return Date</TableTh>}
-              {isColVisible("items") && <TableTh align="center" className="w-28 min-w-[96px] whitespace-nowrap">Items</TableTh>}
-              {isColVisible("remarks") && <TableTh align="center" className="w-44 min-w-[150px] max-w-[180px]">Remarks</TableTh>}
-              {isColVisible("paymentType") && <TableTh align="center" className="w-28 whitespace-nowrap">Payment Type</TableTh>}
+              {isColVisible("returnDate") && <TableTh className="whitespace-nowrap">{t("Return Date")}</TableTh>}
+              {isColVisible("items") && <TableTh align="center" className="w-28 min-w-[96px] whitespace-nowrap">{t("Items")}</TableTh>}
+              {isColVisible("remarks") && <TableTh align="center" className="w-44 min-w-[150px] max-w-[180px]">{t("Remarks")}</TableTh>}
+              {isColVisible("paymentType") && <TableTh align="center" className="w-28 whitespace-nowrap">{t("Payment Type")}</TableTh>}
               {isColVisible("refundAmount") && (
                 <TableTh align="right" className="w-32 whitespace-nowrap">
                   <div className="flex justify-end">
-                    {renderSortHeader("Refund Amount", "amount")}
+                    {renderSortHeader(t("Refund Amount"), "amount")}
                   </div>
                 </TableTh>
               )}
-              {isColVisible("status") && <TableTh align="center" className="w-28 whitespace-nowrap">Status</TableTh>}
-              {isColVisible("actions") && <TableTh align="center" className="w-24 whitespace-nowrap">Actions</TableTh>}
+              {isColVisible("status") && <TableTh align="center" className="w-28 whitespace-nowrap">{t("Status")}</TableTh>}
+              {isColVisible("actions") && <TableTh align="center" className="w-24 whitespace-nowrap">{t("Actions")}</TableTh>}
             </TableHead>
             <TableBody>
               {returns.map((item, index) => {
@@ -564,9 +571,32 @@ export function TradeReturnTable<T extends Record<string, any>>({
                   statusBg = "bg-[var(--primary-color-muted)] text-[var(--primary-color-dark)] border-[var(--primary-color-muted)] font-semibold";
                 }
 
-                const partyName = isCustomer
+                const rawParty = isCustomer
                   ? (item.customerName || "Walk-in Customer")
-                  : (item.supplierName || "Direct Supplier");
+                  : (item.supplierName && item.supplierName.toLowerCase() !== "supplier"
+                      ? item.supplierName
+                      : "Supplier");
+                const partyName = t(rawParty);
+
+                const formatRemark = (remarkText?: string) => {
+                  if (!remarkText) return t("N/A");
+                  if (remarkText.startsWith("Return from ")) {
+                    return `${t("Return from")} ${remarkText.replace("Return from ", "")}`;
+                  }
+                  if (remarkText.startsWith("Purchase return refund for invoice #")) {
+                    return `${t("Purchase return refund for invoice")} #${remarkText.replace("Purchase return refund for invoice #", "")}`;
+                  }
+                  if (remarkText.startsWith("Purchase return refund for invoice")) {
+                    return `${t("Purchase return refund for invoice")} ${remarkText.replace("Purchase return refund for invoice", "")}`;
+                  }
+                  if (remarkText.startsWith("Purchase return refund")) {
+                    return `${t("Purchase return refund")} ${remarkText.replace("Purchase return refund", "").trim()}`;
+                  }
+                  if (remarkText.startsWith("Sales return refund")) {
+                    return `${t("Sales return refund")} ${remarkText.replace("Sales return refund", "").trim()}`;
+                  }
+                  return t(remarkText);
+                };
 
                 return (
                   <React.Fragment key={rowId}>
@@ -628,9 +658,9 @@ export function TradeReturnTable<T extends Record<string, any>>({
                             type="button"
                             onClick={() => toggleExpandRow(rowId)}
                             className="inline-flex items-center justify-center gap-1.5 px-2 py-0.5 bg-[var(--ui-surface-sunken)] hover:bg-[var(--primary-color-muted)] text-[var(--ui-text)] border border-[var(--ui-border)] rounded-md text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap select-none"
-                            title="Click to view returned products"
+                            title={t("Click to view returned products")}
                           >
-                            <span className="whitespace-nowrap">{itemsCount} {itemsCount === 1 ? "item" : "items"}</span>
+                            <span className="whitespace-nowrap">{itemsCount} {itemsCount === 1 ? t("item") : t("items")}</span>
                             <FiChevronDown
                               size={11}
                               className={`shrink-0 text-[var(--ui-text-muted)] transition-transform duration-200 ${
@@ -649,10 +679,10 @@ export function TradeReturnTable<T extends Record<string, any>>({
                               className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-md bg-[var(--ui-surface-sunken)] border border-[var(--ui-border)] text-[var(--ui-text)] text-xs font-normal max-w-[160px]"
                               title={item.note || item.remarks}
                             >
-                              <span className="truncate">{item.note || item.remarks}</span>
+                              <span className="truncate">{formatRemark(item.note || item.remarks)}</span>
                             </div>
                           ) : (
-                            <span className="text-[var(--ui-text)] font-normal">N/A</span>
+                            <span className="text-[var(--ui-text)] font-normal">{t("N/A")}</span>
                           )}
                         </td>
                       )}
@@ -661,7 +691,7 @@ export function TradeReturnTable<T extends Record<string, any>>({
                       {isColVisible("paymentType") && (
                         <td className="py-2.5 px-3 text-center w-28 whitespace-nowrap">
                           <span className={`inline-block px-1.5 py-0.5 text-[10px] border rounded-md ${paymentBg}`}>
-                            {pType}
+                            {t(pType)}
                           </span>
                         </td>
                       )}
@@ -677,7 +707,7 @@ export function TradeReturnTable<T extends Record<string, any>>({
                       {isColVisible("status") && (
                         <td className="py-2.5 px-3 text-center w-28 whitespace-nowrap">
                           <span className={`inline-block px-1.5 py-0.5 text-[10px] border rounded-md ${statusBg}`}>
-                            {statusStr}
+                            {t(statusStr)}
                           </span>
                         </td>
                       )}
@@ -688,7 +718,7 @@ export function TradeReturnTable<T extends Record<string, any>>({
                           <TableActionButtons
                             onView={onView ? () => onView(item) : undefined}
                             onPrint={() => onPrint(item)}
-                            printTitle="Print Return Slip"
+                            printTitle={t("Print Return Slip")}
                           />
                         </td>
                       )}
@@ -703,12 +733,12 @@ export function TradeReturnTable<T extends Record<string, any>>({
                               <div className="flex items-center gap-1.5">
                                 <FaBoxOpen className="text-[var(--primary-color)] text-xs" />
                                 <span className="font-semibold text-[var(--ui-text)] text-xs">
-                                  Returned Items Breakdown ({details.length} {details.length === 1 ? "product" : "products"})
+                                  {t("Returned Items Breakdown")} ({details.length} {details.length === 1 ? t("product") : t("products")})
                                 </span>
                               </div>
 
                               <div className="flex items-center gap-2 text-xs">
-                                <span className="text-[var(--ui-text-muted)] text-[11px]">Total Refund:</span>
+                                <span className="text-[var(--ui-text-muted)] text-[11px]">{t("Total Refund")}:</span>
                                 <span className="font-bold text-[var(--ui-text)] text-xs tabular-nums">
                                   ৳ {formatMoney(refund)}
                                 </span>
@@ -720,13 +750,13 @@ export function TradeReturnTable<T extends Record<string, any>>({
                                 <table className="ui-table w-full text-left border-collapse text-xs">
                                   <thead>
                                     <tr className="bg-[var(--table-header-bg,var(--primary-color))] text-[var(--table-header-text,var(--ui-on-accent,#ffffff))] text-xs font-semibold select-none !h-auto">
-                                      <th style={{ paddingTop: "7px", paddingBottom: "7px" }} className="px-2.5 text-center w-10 text-[var(--table-header-text,var(--ui-on-accent,#ffffff))] text-xs font-semibold select-none leading-normal">SL</th>
-                                      <th style={{ paddingTop: "7px", paddingBottom: "7px" }} className="px-2.5 text-left text-[var(--table-header-text,var(--ui-on-accent,#ffffff))] text-xs font-semibold select-none leading-normal">Product Name</th>
-                                      <th style={{ paddingTop: "7px", paddingBottom: "7px" }} className="px-2.5 text-left text-[var(--table-header-text,var(--ui-on-accent,#ffffff))] text-xs font-semibold select-none leading-normal">Product Code</th>
-                                      <th style={{ paddingTop: "7px", paddingBottom: "7px" }} className="px-2.5 text-center text-[var(--table-header-text,var(--ui-on-accent,#ffffff))] text-xs font-semibold select-none leading-normal">Unit Price</th>
-                                      <th style={{ paddingTop: "7px", paddingBottom: "7px" }} className="px-2.5 text-center text-[var(--table-header-text,var(--ui-on-accent,#ffffff))] text-xs font-semibold select-none leading-normal">Return Qty</th>
-                                      <th style={{ paddingTop: "7px", paddingBottom: "7px" }} className="px-2.5 text-center text-[var(--table-header-text,var(--ui-on-accent,#ffffff))] text-xs font-semibold select-none leading-normal">Return Reason</th>
-                                      <th style={{ paddingTop: "7px", paddingBottom: "7px" }} className="px-2.5 text-right text-[var(--table-header-text,var(--ui-on-accent,#ffffff))] text-xs font-semibold select-none leading-normal">Subtotal</th>
+                                      <th style={{ paddingTop: "7px", paddingBottom: "7px" }} className="px-2.5 text-center w-10 text-[var(--table-header-text,var(--ui-on-accent,#ffffff))] text-xs font-semibold select-none leading-normal">{t("SL")}</th>
+                                      <th style={{ paddingTop: "7px", paddingBottom: "7px" }} className="px-2.5 text-left text-[var(--table-header-text,var(--ui-on-accent,#ffffff))] text-xs font-semibold select-none leading-normal">{t("Product Name")}</th>
+                                      <th style={{ paddingTop: "7px", paddingBottom: "7px" }} className="px-2.5 text-left text-[var(--table-header-text,var(--ui-on-accent,#ffffff))] text-xs font-semibold select-none leading-normal">{t("Product Code")}</th>
+                                      <th style={{ paddingTop: "7px", paddingBottom: "7px" }} className="px-2.5 text-center text-[var(--table-header-text,var(--ui-on-accent,#ffffff))] text-xs font-semibold select-none leading-normal">{t("Unit Price")}</th>
+                                      <th style={{ paddingTop: "7px", paddingBottom: "7px" }} className="px-2.5 text-center text-[var(--table-header-text,var(--ui-on-accent,#ffffff))] text-xs font-semibold select-none leading-normal">{t("Return Qty")}</th>
+                                      <th style={{ paddingTop: "7px", paddingBottom: "7px" }} className="px-2.5 text-center text-[var(--table-header-text,var(--ui-on-accent,#ffffff))] text-xs font-semibold select-none leading-normal">{t("Return Reason")}</th>
+                                      <th style={{ paddingTop: "7px", paddingBottom: "7px" }} className="px-2.5 text-right text-[var(--table-header-text,var(--ui-on-accent,#ffffff))] text-xs font-semibold select-none leading-normal">{t("Subtotal")}</th>
                                     </tr>
                                   </thead>
                                   <tbody className="divide-y divide-[var(--ui-border)] bg-[var(--ui-surface)]">
@@ -756,7 +786,7 @@ export function TradeReturnTable<T extends Record<string, any>>({
                                           <td style={{ paddingTop: "7px", paddingBottom: "7px" }} className="px-2.5 text-center">
                                             {pReason ? (
                                               <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[var(--ui-warning-light,#fffbeb)] text-[var(--ui-warning-dark,#b45309)] border border-[var(--ui-warning-border,#fde68a)]">
-                                                {reasonLabelFn(pReason)}
+                                                {t(reasonLabelFn(pReason))}
                                               </span>
                                             ) : (
                                               <span className="text-[var(--ui-text-muted)] text-xs font-normal">N/A</span>
@@ -805,7 +835,7 @@ export function TradeReturnTable<T extends Record<string, any>>({
           setDataLimit={setDataLimit}
           setCurrentPageNumber={setCurrentPageNumber}
           handlePagination={handlePagination}
-          entityLabel={`${actualPartyLabel.toLowerCase()} returns`}
+          entityLabel={t("returns")}
         />
       )}
     </TableContainer>

@@ -22,6 +22,7 @@ import { showSuccessToast, showErrorToast } from "@/utils/toast-utils";
 import { FaCheckCircle, FaTimesCircle } from "react-icons/fa";
 import { FiChevronDown } from "react-icons/fi";
 import { usePermission } from "@/hooks/usePermission";
+import { useTranslation } from "react-i18next";
 
 interface ProductCategoryTableProps {
   categories: ProductCategoryItem[];
@@ -42,6 +43,7 @@ export const ProductCategoryTable: React.FC<ProductCategoryTableProps> = ({
   onToggleStatus,
   togglingId,
 }) => {
+  const { t } = useTranslation();
   const { canCreate, canUpdate, canDelete } = usePermission();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -67,9 +69,9 @@ export const ProductCategoryTable: React.FC<ProductCategoryTableProps> = ({
 
   // Status tabs configuration: All -> Active -> Inactive
   const statusTabs = [
-    { label: "All", value: "", count: statusAllCount },
-    { label: "Active", value: "Active", count: statusActiveCount, icon: FaCheckCircle },
-    { label: "Inactive", value: "Inactive", count: statusInactiveCount, icon: FaTimesCircle },
+    { label: t("All"), value: "", count: statusAllCount },
+    { label: t("Active"), value: "Active", count: statusActiveCount, icon: FaCheckCircle },
+    { label: t("Inactive"), value: "Inactive", count: statusInactiveCount, icon: FaTimesCircle },
   ];
 
   // Filter list
@@ -159,7 +161,7 @@ export const ProductCategoryTable: React.FC<ProductCategoryTableProps> = ({
                   setSearchQuery(val);
                   setCurrentPage(1);
                 }}
-                placeholder="Search by category name or description..."
+                placeholder={t("Search by category name or description...")}
               />
             </div>
 
@@ -221,7 +223,7 @@ export const ProductCategoryTable: React.FC<ProductCategoryTableProps> = ({
               {/* Reusable Excel Export Button */}
               <ExcelExportButton
                 onClick={handleExport}
-                title="Download Product Categories Excel Report"
+                title={t("Download Product Categories Excel Report")}
               />
             </div>
           </div>
@@ -237,19 +239,19 @@ export const ProductCategoryTable: React.FC<ProductCategoryTableProps> = ({
             <Table minWidth={700}>
               <TableHead>
                 <TableTh width={60} align="center">
-                  SL
+                  {t("SL")}
                 </TableTh>
                 <TableTh>
-                  {renderSortHeader("Category Name", "name")}
+                  {renderSortHeader(t("Category Name"), "name")}
                 </TableTh>
                 <TableTh width={280}>
-                  Description
+                  {t("Description")}
                 </TableTh>
                 <TableTh width={120} align="center">
-                  {renderSortHeader("Status", "status", "center")}
+                  {renderSortHeader(t("Status"), "status", "center")}
                 </TableTh>
                 <TableTh width={110} align="center">
-                  Action
+                  {t("Action")}
                 </TableTh>
               </TableHead>
 
@@ -302,11 +304,11 @@ export const ProductCategoryTable: React.FC<ProductCategoryTableProps> = ({
                             }`}
                             title={
                               !canUpdate("category_product")
-                                ? "Permission required to change status"
-                                : "Click to toggle status"
+                                ? t("Permission required to change status")
+                                : t("Click to toggle status")
                             }
                           >
-                            {isToggling ? "Updating..." : isActive ? "Active" : "Inactive"}
+                            {isToggling ? t("Updating...") : isActive ? t("Active") : t("Inactive")}
                           </button>
                         </TableCell>
 
@@ -315,8 +317,8 @@ export const ProductCategoryTable: React.FC<ProductCategoryTableProps> = ({
                           <TableActionButtons
                             onEdit={canUpdate("category_product") ? () => onEdit(item) : undefined}
                             onDelete={canDelete("category_product") ? () => onDelete(item) : undefined}
-                            editTitle="Edit Category"
-                            deleteTitle="Delete Category"
+                            editTitle={t("Edit Category")}
+                            deleteTitle={t("Delete Category")}
                             className="justify-center"
                           />
                         </TableCell>
@@ -327,9 +329,9 @@ export const ProductCategoryTable: React.FC<ProductCategoryTableProps> = ({
                   <tr>
                     <td colSpan={5} className="py-12 text-center">
                       <EmptyState
-                        title="No categories found"
-                        description="There are no product categories matching your search or filters."
-                        buttonText={canCreate("category_product") ? "+ Add Category" : undefined}
+                        title={t("No categories found")}
+                        description={t("There are no product categories matching your search or filters.")}
+                        buttonText={canCreate("category_product") ? t("+ Add Category") : undefined}
                         onButtonClick={canCreate("category_product") ? onAddNew : undefined}
                       />
                     </td>
@@ -350,7 +352,7 @@ export const ProductCategoryTable: React.FC<ProductCategoryTableProps> = ({
             setDataLimit={setPageSize}
             setCurrentPageNumber={setCurrentPage}
             handlePagination={(d) => setCurrentPage(d.selected + 1)}
-            entityLabel="categories"
+            entityLabel={t("categories")}
             pageSizeOptions={[10, 20, 50, 100]}
           />
         )}

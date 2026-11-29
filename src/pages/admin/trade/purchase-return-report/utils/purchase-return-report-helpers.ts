@@ -119,10 +119,6 @@ function extractRawReturnLines(item: any): any[] {
   return [];
 }
 
-/**
- * Extracts and normalizes purchase return records from the unified query data,
- * filtering strictly within the requested report date range.
- */
 export function extractNormalizedPurchaseReturns(
   records: UnifiedPurchaseRecord[],
   startDate?: string,

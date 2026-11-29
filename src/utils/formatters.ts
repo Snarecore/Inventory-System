@@ -8,11 +8,6 @@ export function formatCurrency(amount: number, currency: string = 'USD'): string
   }).format(amount)
 }
 
-/**
- * Formats a money amount using South Asian / Indian numbering system (Lakh, Crore)
- * If the amount has a non-zero decimal fraction (> 0, e.g. .50, .75, .25), it displays up to 2 decimal places.
- * If the amount is an integer (.00), it hides the decimal point completely.
- */
 export function formatMoney(amount: number | string | undefined | null): string {
   if (amount === undefined || amount === null || amount === "") return "0";
   const num = Number(amount);

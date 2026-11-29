@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 import PageHeader from "@/components/page-header/PageHeader";
 import { RefreshButton, DeleteModal } from "@/components/common";
 import ProductCategoryTable from "./components/ProductCategoryTable";
@@ -13,6 +14,7 @@ import { FaPlus } from "react-icons/fa";
 import { usePermission } from "@/hooks/usePermission";
 
 export const ProductCategoryPage: React.FC = () => {
+  const { t } = useTranslation();
   const { canCreate } = usePermission();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [categoryToEdit, setCategoryToEdit] = useState<ProductCategoryItem | null>(null);
@@ -94,7 +96,7 @@ export const ProductCategoryPage: React.FC = () => {
               className="bg-[var(--primary-color)] hover:bg-[var(--primary-color-hover)] text-white text-xs font-medium cursor-pointer h-8 px-3 rounded-md flex justify-center items-center gap-1.5 transition-all ease-in duration-200 whitespace-nowrap shrink-0 shadow-none"
             >
               <FaPlus size={11} className="text-white" />
-              <span>Add Category</span>
+              <span>{t("Add Category")}</span>
             </button>
           )}
         </div>
@@ -122,8 +124,11 @@ export const ProductCategoryPage: React.FC = () => {
       {/* Delete Confirmation Modal */}
       <DeleteModal
         isOpen={isDeleteModalOpen}
-        title="Delete Product Category?"
-        message={`Are you sure you want to delete "${categoryToDelete?.name}"? Products under this category may need to be reassigned.`}
+        title={t("Delete Product Category?")}
+        message={t('Are you sure you want to delete "{{name}}"? Products under this category may need to be reassigned.', {
+          name: categoryToDelete?.name || '',
+          defaultValue: `Are you sure you want to delete "${categoryToDelete?.name}"? Products under this category may need to be reassigned.`
+        })}
         onClose={() => {
           setIsDeleteModalOpen(false);
           setCategoryToDelete(null);

@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import {
   FaMoneyBillWave,
   FaCreditCard,
@@ -50,6 +51,7 @@ export const TradeRefundSection: React.FC<TradeRefundSectionProps> = ({
   dueLabel = "Outstanding",
   ...flatProps
 }) => {
+  const { t } = useTranslation();
   const adjustmentTarget: RefundAdjustmentTarget =
     refund?.adjustmentTarget ?? flatProps.adjustmentTarget ?? "due";
   const onSelectAdjustmentTarget =
@@ -93,11 +95,11 @@ export const TradeRefundSection: React.FC<TradeRefundSectionProps> = ({
       <div className="flex items-center justify-between flex-wrap gap-1">
         <span className="text-[11px] font-bold text-[var(--ui-text)] tracking-wider flex items-center gap-1.5">
           <FaWallet size={11} className="text-[var(--primary-color)]" />
-          {title}
+          {t(title)}
         </span>
         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-[var(--ui-surface-sunken)] text-[var(--ui-text)] border border-[var(--ui-border)] select-none">
           <FaWallet size={8} className="text-[var(--primary-color)]" />
-          Auto-allocated
+          {t("Auto-allocated")}
         </span>
       </div>
 
@@ -116,14 +118,14 @@ export const TradeRefundSection: React.FC<TradeRefundSectionProps> = ({
           <div className="flex items-center justify-between gap-1 w-full">
             <span className="text-xs font-bold text-[#e11d48] flex items-center gap-1.5">
               <FaFileInvoiceDollar size={13} />
-              Adjust Outstanding
+              {t("Adjust Outstanding")}
             </span>
             {adjustmentTarget === "due" && (
               <FaCheckCircle size={13} className="text-[#e11d48] shrink-0" />
             )}
           </div>
           <div className="mt-1 flex items-center justify-between text-[10.5px] text-[var(--ui-text-muted)]">
-            <span>Due:</span>
+            <span>{t("Due:")}</span>
             <strong className="text-[#e11d48] font-bold">৳{formatMoney(origDueAmount)}</strong>
           </div>
         </button>
@@ -147,14 +149,14 @@ export const TradeRefundSection: React.FC<TradeRefundSectionProps> = ({
           <div className="flex items-center justify-between gap-1 w-full">
             <span className="text-xs font-bold text-[#059669] flex items-center gap-1.5">
               <FaMoneyBillWave size={13} />
-              Adjust Cash
+              {t("Adjust Cash")}
             </span>
             {adjustmentTarget === "cash" && !isFullCredit && (
               <FaCheckCircle size={13} className="text-[#059669] shrink-0" />
             )}
           </div>
           <div className="mt-1 flex items-center justify-between text-[10.5px] text-[var(--ui-text-muted)]">
-            <span>{isFullCredit ? "Credit only" : "Paid:"}</span>
+            <span>{isFullCredit ? t("Credit only") : t("Paid:")}</span>
             <strong className="text-[#059669] font-bold">৳{formatMoney(origCashPaid || origPaidAmount)}</strong>
           </div>
         </button>
@@ -186,7 +188,7 @@ export const TradeRefundSection: React.FC<TradeRefundSectionProps> = ({
             </div>
             <div>
               <span className="font-bold text-[11px] text-[var(--ui-text)] tracking-wider block leading-tight">
-                CASH
+                {t("CASH")}
               </span>
               {origDueAmount > 0 && maxCashRefund !== undefined && (
                 <span
@@ -194,7 +196,7 @@ export const TradeRefundSection: React.FC<TradeRefundSectionProps> = ({
                     isCashRefundExceeded ? "text-[var(--ui-danger)] font-semibold" : "text-[var(--ui-text)]"
                   }`}
                 >
-                  Max: ৳{formatMoney(maxCashRefund)}
+                  {t("Max:")} ৳{formatMoney(maxCashRefund)}
                 </span>
               )}
             </div>
@@ -257,14 +259,14 @@ export const TradeRefundSection: React.FC<TradeRefundSectionProps> = ({
             >
               <FaCreditCard size={11} />
             </div>
-            <span className="font-bold text-[11px] text-[var(--ui-text)] tracking-wider shrink-0">BANK</span>
+            <span className="font-bold text-[11px] text-[var(--ui-text)] tracking-wider shrink-0">{t("BANK")}</span>
             <select
               disabled
               value={selectedRefundBankId}
               className="h-6.5 w-full max-w-[130px] sm:max-w-[215px] px-1.5 text-[11px] border border-[var(--ui-border)] rounded bg-[var(--ui-surface-muted)] text-[var(--ui-text)] font-normal cursor-not-allowed truncate select-none"
             >
               <option value="" className="text-[var(--ui-text)] font-normal">
-                {numRefundBank > 0 ? "Bank Account" : "N/A"}
+                {numRefundBank > 0 ? t("Bank Account") : t("N/A")}
               </option>
               {registeredBankAccounts.map((b) => (
                 <option key={b.id} value={b.id} className="text-[var(--ui-text)]">
@@ -290,8 +292,8 @@ export const TradeRefundSection: React.FC<TradeRefundSectionProps> = ({
               readOnly
               disabled
               tabIndex={-1}
-              placeholder="N/A"
-              value={numRefundBank > 0 ? numRefundBank.toString() : "N/A"}
+              placeholder={t("N/A")}
+              value={numRefundBank > 0 ? numRefundBank.toString() : t("N/A")}
               className="w-full text-right px-1.5 text-xs font-normal text-[var(--ui-text)] outline-none bg-transparent cursor-not-allowed select-none h-full placeholder:text-[var(--ui-text)]"
             />
           </div>
@@ -315,14 +317,14 @@ export const TradeRefundSection: React.FC<TradeRefundSectionProps> = ({
             >
               <FaMobileAlt size={11} />
             </div>
-            <span className="font-bold text-[11px] text-[var(--ui-text)] tracking-wider shrink-0">MFS</span>
+            <span className="font-bold text-[11px] text-[var(--ui-text)] tracking-wider shrink-0">{t("MFS")}</span>
             <select
               disabled
               value={selectedRefundMfsId}
               className="h-6.5 w-full max-w-[130px] sm:max-w-[215px] px-1.5 text-[11px] border border-[var(--ui-border)] rounded bg-[var(--ui-surface-muted)] text-[var(--ui-text)] font-normal cursor-not-allowed truncate select-none"
             >
               <option value="" className="text-[var(--ui-text)] font-normal">
-                {numRefundMfs > 0 ? "MFS Account" : "N/A"}
+                {numRefundMfs > 0 ? t("MFS Account") : t("N/A")}
               </option>
               {registeredMfsAccounts.map((m) => (
                 <option key={m.id} value={m.id} className="text-[var(--ui-text)]">
@@ -375,10 +377,10 @@ export const TradeRefundSection: React.FC<TradeRefundSectionProps> = ({
             </div>
             <div>
               <span className="font-bold text-[11px] text-[var(--ui-text)] tracking-wider block leading-tight">
-                DUE ADJUST
+                {t("Due Adjust")}
               </span>
               <span className="text-[9.5px] text-[var(--ui-text)] font-normal block leading-none">
-                Max: ৳{formatMoney(origDueAmount > 0 ? origDueAmount : refundAmount)}
+                {t("Max:")} ৳{formatMoney(origDueAmount > 0 ? origDueAmount : refundAmount)}
               </span>
             </div>
           </div>
@@ -411,7 +413,7 @@ export const TradeRefundSection: React.FC<TradeRefundSectionProps> = ({
         {/* Total Paid Card */}
         <div className="bg-[var(--ui-success-light)]/90 px-2.5 py-1.5 rounded-[var(--ui-radius-sm)] border border-[var(--ui-success-border)]/90 flex flex-col justify-center shadow-[var(--ui-shadow-control)] min-h-[46px]">
           <span className="text-[10.5px] font-semibold text-[var(--ui-success-dark)]/85 tracking-wide truncate">
-            {paidLabel}
+            {t(paidLabel)}
           </span>
           <span className="text-xs sm:text-[13px] font-extrabold tabular-nums text-[var(--ui-success-dark)] truncate leading-tight mt-0.5 whitespace-nowrap">
             ৳ {formatMoney(totalRefundAllocated)}
@@ -431,7 +433,7 @@ export const TradeRefundSection: React.FC<TradeRefundSectionProps> = ({
               refundDifference > 0.01 ? "text-[var(--ui-danger-dark)]/85" : "text-[var(--ui-text-muted)]"
             }`}
           >
-            {dueLabel}
+            {t(dueLabel)}
           </span>
           <span
             className={`text-xs sm:text-[13px] font-extrabold tabular-nums truncate leading-tight mt-0.5 whitespace-nowrap ${

@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { FaMoneyBillWave, FaCreditCard, FaMobileAlt } from "react-icons/fa";
 import { RiArrowDropDownLine } from "react-icons/ri";
 import { formatMoney } from "@/utils/formatters";
@@ -26,10 +27,12 @@ export const TradePaymentTenderSection: React.FC<TradePaymentTenderSectionProps>
   onMfsChange,
   isAccountsLoading = false,
 }) => {
+  const { t } = useTranslation();
+
   return (
     <div className="space-y-1.5">
       <label className="text-xs font-semibold text-[var(--ui-text)]">
-        Payment Tender <span className="text-red-500">*</span>
+        {t("Payment Tender")} <span className="text-red-500">*</span>
       </label>
 
       {/* Tender Mode Selector Buttons */}
@@ -44,7 +47,7 @@ export const TradePaymentTenderSection: React.FC<TradePaymentTenderSectionProps>
           }`}
         >
           <FaMoneyBillWave size={12} />
-          <span>Cash</span>
+          <span>{t("Cash")}</span>
         </button>
 
         <button
@@ -57,7 +60,7 @@ export const TradePaymentTenderSection: React.FC<TradePaymentTenderSectionProps>
           }`}
         >
           <FaCreditCard size={12} />
-          <span>Bank</span>
+          <span>{t("Bank")}</span>
         </button>
 
         <button
@@ -70,7 +73,7 @@ export const TradePaymentTenderSection: React.FC<TradePaymentTenderSectionProps>
           }`}
         >
           <FaMobileAlt size={12} />
-          <span>MFS</span>
+          <span>{t("MFS")}</span>
         </button>
       </div>
 
@@ -79,11 +82,11 @@ export const TradePaymentTenderSection: React.FC<TradePaymentTenderSectionProps>
         <div className="space-y-1 pt-1 bg-[var(--ui-surface-muted)]/50 p-2 rounded-lg border border-[var(--ui-border)]">
           <label className="text-[11px] font-semibold text-[var(--ui-text)] flex items-center justify-between">
             <span>
-              Select Bank Account <span className="text-red-500">*</span>
+              {t("Select Bank Account")} <span className="text-red-500">*</span>
             </span>
             {isAccountsLoading && (
               <span className="text-[10px] text-[var(--ui-text-muted)] animate-pulse">
-                Loading accounts...
+                {t("Loading accounts...")}
               </span>
             )}
           </label>
@@ -95,8 +98,8 @@ export const TradePaymentTenderSection: React.FC<TradePaymentTenderSectionProps>
             >
               <option value="" disabled>
                 {bankAccounts.length === 0
-                  ? "-- No bank accounts registered --"
-                  : "-- Choose bank account --"}
+                  ? t("-- No bank accounts registered --")
+                  : t("-- Choose bank account --")}
               </option>
               {bankAccounts.map((b) => {
                 const bId = String(b.id || b.bankId);
@@ -115,7 +118,7 @@ export const TradePaymentTenderSection: React.FC<TradePaymentTenderSectionProps>
           </div>
           {bankAccounts.length === 0 && !isAccountsLoading && (
             <p className="text-[10px] text-amber-600 dark:text-amber-400">
-              No registered bank accounts found. Please add a bank account in Financial Accounts first.
+              {t("No registered bank accounts found. Please add a bank account in Financial Accounts first.")}
             </p>
           )}
         </div>
@@ -126,11 +129,11 @@ export const TradePaymentTenderSection: React.FC<TradePaymentTenderSectionProps>
         <div className="space-y-1 pt-1 bg-[var(--ui-surface-muted)]/50 p-2 rounded-lg border border-[var(--ui-border)]">
           <label className="text-[11px] font-semibold text-[var(--ui-text)] flex items-center justify-between">
             <span>
-              Select MFS Account <span className="text-red-500">*</span>
+              {t("Select MFS Account")} <span className="text-red-500">*</span>
             </span>
             {isAccountsLoading && (
               <span className="text-[10px] text-[var(--ui-text-muted)] animate-pulse">
-                Loading accounts...
+                {t("Loading accounts...")}
               </span>
             )}
           </label>
@@ -142,8 +145,8 @@ export const TradePaymentTenderSection: React.FC<TradePaymentTenderSectionProps>
             >
               <option value="" disabled>
                 {mfsAccounts.length === 0
-                  ? "-- No MFS accounts registered --"
-                  : "-- Choose MFS account --"}
+                  ? t("-- No MFS accounts registered --")
+                  : t("-- Choose MFS account --")}
               </option>
               {mfsAccounts.map((m) => {
                 const mId = String(m.id || m.mfsId);
@@ -162,7 +165,7 @@ export const TradePaymentTenderSection: React.FC<TradePaymentTenderSectionProps>
           </div>
           {mfsAccounts.length === 0 && !isAccountsLoading && (
             <p className="text-[10px] text-amber-600 dark:text-amber-400">
-              No registered MFS accounts found. Please add an MFS account in Financial Accounts first.
+              {t("No registered MFS accounts found. Please add an MFS account in Financial Accounts first.")}
             </p>
           )}
         </div>
