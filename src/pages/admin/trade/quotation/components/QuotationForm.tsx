@@ -294,7 +294,6 @@ export const QuotationForm: React.FC<QuotationFormProps> = ({
       {/* Top Header Bar */}
       <TradeFormHeader
         title={isEdit ? "Edit Quotation" : "Create New Quotation"}
-        invoiceNo={`#${localId || 1}`}
         onReset={handleReset}
         onCancel={() => navigate("/admin/quotations")}
         extraActions={

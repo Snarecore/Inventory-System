@@ -300,7 +300,6 @@ export const WorkOrderForm: React.FC<WorkOrderFormProps> = ({
       {/* Top Header Bar */}
       <TradeFormHeader
         title={isEdit ? "Edit Work Order" : "Create New Work Order"}
-        invoiceNo={`#${localId || 1}`}
         onReset={handleReset}
         onCancel={() => navigate("/admin/work-orders")}
         extraActions={

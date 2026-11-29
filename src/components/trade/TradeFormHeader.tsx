@@ -16,7 +16,7 @@ export interface TradeFormHeaderProps {
 export const TradeFormHeader: React.FC<TradeFormHeaderProps> = ({
   title,
   invoiceNo,
-  invoiceBadgeFallback = "INV",
+  invoiceBadgeFallback,
   icon = <FaCalculator className="text-[var(--primary-color)] shrink-0" size={18} />,
   onReset,
   onCancel,
@@ -24,6 +24,7 @@ export const TradeFormHeader: React.FC<TradeFormHeaderProps> = ({
   className = "",
 }) => {
   const { t } = useTranslation();
+  const badgeText = invoiceNo || invoiceBadgeFallback;
 
   return (
     <div
@@ -36,9 +37,11 @@ export const TradeFormHeader: React.FC<TradeFormHeaderProps> = ({
             {icon}
             <span className="truncate">{t(title)}</span>
           </h1>
-          <span className="text-[10px] sm:text-xs px-2.5 py-0.5 rounded-full bg-[var(--primary-color-light)] text-[var(--primary-color)] font-normal w-fit">
-            {invoiceNo || invoiceBadgeFallback}
-          </span>
+          {badgeText && (
+            <span className="text-[10px] sm:text-xs px-2.5 py-0.5 rounded-full bg-[var(--primary-color-light)] text-[var(--primary-color)] font-normal w-fit">
+              {badgeText}
+            </span>
+          )}
         </div>
 
         {/* Quick Reset & Cancel for Mobile */}
