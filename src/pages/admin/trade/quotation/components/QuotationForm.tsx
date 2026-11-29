@@ -57,8 +57,6 @@ export const QuotationForm: React.FC<QuotationFormProps> = ({
 
   const [selectedParty, setSelectedParty] = useState<PartyItem | null>(null);
   const [isPartyModalOpen, setIsPartyModalOpen] = useState(false);
-  const [walkInName, setWalkInName] = useState("");
-  const [walkInPhone, setWalkInPhone] = useState("");
   const [customerAddress, setCustomerAddress] = useState("");
 
   const [quotationDate, setQuotationDate] = useState<string>(
@@ -130,9 +128,14 @@ export const QuotationForm: React.FC<QuotationFormProps> = ({
             type: "CUSTOMER",
           });
         }
-      } else {
-        setWalkInName(initialData.customerName || "");
-        setWalkInPhone(initialData.customerPhone || "");
+      } else if (initialData.customerName) {
+        setSelectedParty({
+          id: 0,
+          name: initialData.customerName,
+          phone: initialData.customerPhone || "",
+          address: initialData.customerAddress || "",
+          type: "CUSTOMER",
+        });
       }
     } else if (!isLocalIdTouched && quotationList.length > 0) {
       setLocalId(nextLocalId);
@@ -221,8 +224,6 @@ export const QuotationForm: React.FC<QuotationFormProps> = ({
   const handleReset = () => {
     setDetails([]);
     setSelectedParty(null);
-    setWalkInName("");
-    setWalkInPhone("");
     setCustomerAddress("");
     setVat(0);
     setDeliveryCharge(0);
@@ -240,14 +241,14 @@ export const QuotationForm: React.FC<QuotationFormProps> = ({
       return;
     }
 
-    const customerName = selectedParty ? selectedParty.name : walkInName.trim();
+    const customerName = selectedParty ? selectedParty.name : "";
     if (!customerName) {
-      showErrorToast(t("Please select or enter customer name"));
+      showErrorToast(t("Please select a customer"));
       return;
     }
 
-    const customerPhone = selectedParty ? selectedParty.phone : walkInPhone.trim();
-    const address = selectedParty ? selectedParty.address || customerAddress : customerAddress;
+    const customerPhone = selectedParty?.phone || "";
+    const address = selectedParty?.address || customerAddress;
     const customerId = selectedParty?.id ? Number(selectedParty.id) : 0;
 
     const payload: any = {
@@ -331,11 +332,7 @@ export const QuotationForm: React.FC<QuotationFormProps> = ({
                     if (party?.address) setCustomerAddress(party.address);
                   }}
                   onOpenNewPartyModal={() => setIsPartyModalOpen(true)}
-                  allowWalkIn
-                  walkInName={walkInName}
-                  walkInPhone={walkInPhone}
-                  onChangeWalkInName={setWalkInName}
-                  onChangeWalkInPhone={setWalkInPhone}
+                  allowWalkIn={false}
                 />
 
                 {/* Local Ref / ID */}
