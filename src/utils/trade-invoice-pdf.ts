@@ -16,6 +16,8 @@ import {
 import { openPdfPreview } from "@/services/pdf-preview-service";
 import type { CollectionReceiptData } from "@/pages/admin/trade/customer-collection/components/CollectionReceiptModal";
 import type { PaymentReceiptData } from "@/types/payment.types";
+import type { QuotationItem } from "@/types/quotation.types";
+import type { WorkOrderItem } from "@/types/work-order.types";
 
 interface LogoDimensions {
   dataUri: string;
@@ -1453,3 +1455,822 @@ export async function openPaymentReceiptPdfPreview(params: {
     successMessage: "Payment voucher PDF downloaded successfully!",
   });
 }
+
+export async function buildQuotationPdfDoc(params: {
+  quotation: QuotationItem;
+  businessProfile?: any;
+  invoiceSetup?: any;
+}): Promise<{ doc: jsPDF; fileName: string }> {
+  const { quotation: q, businessProfile, invoiceSetup } = params;
+  await ensureBengaliFontLoaded();
+
+  const userInfo = getUserInfo();
+  const user = getStoredUser();
+
+  const showLogo = invoiceSetup?.showLogo ?? true;
+  const showBusinessName = invoiceSetup?.showBusinessName ?? true;
+  const showAddress = invoiceSetup?.showAddress ?? true;
+  const showPhone1 = invoiceSetup?.showPhone1 ?? true;
+  const showPhone2 = invoiceSetup?.showPhone2 ?? true;
+  const showEmail = invoiceSetup?.showEmail ?? true;
+  const showWebsite = invoiceSetup?.showWebsite ?? true;
+  const showTradeLicense = invoiceSetup?.showTradeLicenseNo ?? true;
+  const showTin = invoiceSetup?.showTinNo ?? true;
+  const showBin = invoiceSetup?.showBinNo ?? true;
+  const showFooterMessage = invoiceSetup?.showFooterMessage ?? true;
+
+  const docTitle = "QUOTATION";
+  const refNo = String(q.localId ?? (q as any).local_id ?? q.id ?? "1");
+  const grandTotal = Number(q.totalAmount ?? 0);
+
+  const businessName =
+    businessProfile?.businessName || userInfo?.businessName || "Cash Boi Business";
+  const businessAddress = businessProfile?.address || "";
+  const phone1 =
+    businessProfile?.businessPhone1 || userInfo?.phone || userInfo?.phoneNumber || "";
+  const phone2 = businessProfile?.businessPhone2 || "";
+  const businessEmail = businessProfile?.businessEmail || user?.email || "";
+
+  const doc = new jsPDF({
+    orientation: "portrait",
+    unit: "mm",
+    format: "a4",
+  });
+
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const marginX = 10;
+  const contentWidth = pageWidth - marginX * 2;
+
+  let cursorY = 12;
+
+  // 1. Top Header: Logo + Business Details
+  const logo = showLogo ? await getInvoiceLogo(businessProfile?.businessLogoUrl) : null;
+  let textStartX = marginX;
+  const headerStartY = cursorY;
+
+  if (logo) {
+    try {
+      doc.addImage(logo.dataUri, logo.format, marginX, headerStartY, logo.widthMm, logo.heightMm);
+      textStartX = marginX + logo.widthMm + 3;
+    } catch {
+      // ignore
+    }
+  }
+
+  let infoY = headerStartY + 4;
+  if (showBusinessName) {
+    drawPdfTextSmart(doc, businessName, textStartX, infoY, {
+      fontSize: 15,
+      fontStyle: "normal",
+      textColor: [0, 0, 0],
+      maxAllowedWidthMm: pageWidth - marginX - textStartX,
+    });
+    infoY += 4.5;
+  }
+
+  if (showAddress && businessAddress) {
+    drawPdfTextSmart(doc, businessAddress, textStartX, infoY, {
+      fontSize: 8.5,
+      fontStyle: "normal",
+      textColor: [0, 0, 0],
+      maxAllowedWidthMm: pageWidth - marginX - textStartX,
+    });
+    infoY += 3.8;
+  }
+
+  if ((showPhone1 || showPhone2) && (phone1 || phone2)) {
+    const phoneStr = `Phone: ${showPhone1 ? phone1 : ""}${
+      showPhone1 && showPhone2 && phone1 && phone2 ? ", " : ""
+    }${showPhone2 ? phone2 : ""}`;
+    drawPdfTextSmart(doc, phoneStr, textStartX, infoY, {
+      fontSize: 8,
+      fontStyle: "normal",
+      textColor: [0, 0, 0],
+    });
+    infoY += 3.6;
+  }
+
+  const emailWebParts: string[] = [];
+  if (showEmail && businessEmail) emailWebParts.push(`Email: ${businessEmail}`);
+  if (showWebsite && businessProfile?.website) emailWebParts.push(`Web: ${businessProfile.website}`);
+  if (emailWebParts.length > 0) {
+    drawPdfTextSmart(doc, emailWebParts.join("   "), textStartX, infoY, {
+      fontSize: 8,
+      fontStyle: "normal",
+      textColor: [0, 0, 0],
+    });
+    infoY += 3.6;
+  }
+
+  const regParts: string[] = [];
+  if (showTradeLicense && businessProfile?.tradeLicenseNo) regParts.push(`TRAD: ${businessProfile.tradeLicenseNo}`);
+  if (showTin && businessProfile?.tinNo) regParts.push(`TIN: ${businessProfile.tinNo}`);
+  if (showBin && businessProfile?.binNo) regParts.push(`BIN: ${businessProfile.binNo}`);
+  if (regParts.length > 0) {
+    drawPdfTextSmart(doc, regParts.join("   "), textStartX, infoY, {
+      fontSize: 7.5,
+      fontStyle: "normal",
+      textColor: [0, 0, 0],
+    });
+    infoY += 3.5;
+  }
+
+  cursorY = Math.max(infoY + 1, logo ? headerStartY + logo.heightMm + 3 : infoY + 1);
+
+  // 2. Centered Underlined Document Title
+  cursorY += 2;
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(11.5);
+  doc.setTextColor(15, 23, 42);
+  doc.text(docTitle, pageWidth / 2, cursorY, { align: "center" });
+  const titleWidth = doc.getTextWidth(docTitle);
+  doc.setDrawColor(15, 23, 42);
+  doc.setLineWidth(0.3);
+  doc.line(
+    pageWidth / 2 - titleWidth / 2,
+    cursorY + 0.8,
+    pageWidth / 2 + titleWidth / 2,
+    cursorY + 0.8
+  );
+  cursorY += 4.5;
+
+  // 3. Two Side-by-Side Bordered Info Boxes
+  const boxGap = 3;
+  const leftBoxW = (contentWidth - boxGap) * 0.55;
+  const rightBoxW = contentWidth - boxGap - leftBoxW;
+  const rightBoxX = marginX + leftBoxW + boxGap;
+
+  const leftRows: Array<{ label: string; value: string }> = [
+    { label: "Customer Name", value: q.customerName || "Walk-in Customer" },
+  ];
+  if (q.customerAddress) {
+    leftRows.push({ label: "Address", value: q.customerAddress });
+  }
+  leftRows.push({ label: "Phone No.", value: q.customerPhone || "N/A" });
+  leftRows.push({ label: "Document Type", value: "Price Estimate / Quotation" });
+
+  const qDateStr = q.quotationDate
+    ? moment(q.quotationDate).format("DD-MMM-YYYY").toUpperCase()
+    : moment().format("DD-MMM-YYYY").toUpperCase();
+
+  const rightRows: Array<{ label: string; value: string }> = [
+    { label: "Quotation Ref", value: `#${refNo}` },
+    { label: "Quotation Date", value: qDateStr },
+  ];
+
+  const leftBoxH = Math.max(leftRows.length * 4.5 + 4, 20);
+  const rightBoxH = Math.max(rightRows.length * 4.5 + 4, 20);
+  const infoBoxH = Math.max(leftBoxH, rightBoxH);
+
+  doc.setDrawColor(203, 213, 225);
+  doc.setLineWidth(0.25);
+  doc.setFillColor(255, 255, 255);
+  doc.rect(marginX, cursorY, leftBoxW, infoBoxH, "FD");
+  doc.rect(rightBoxX, cursorY, rightBoxW, infoBoxH, "FD");
+
+  let rowY = cursorY + 3.8;
+  leftRows.forEach((row) => {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8);
+    doc.setTextColor(51, 65, 85);
+    doc.text(`${row.label} :`, marginX + 3, rowY);
+
+    drawPdfTextSmart(doc, row.value, marginX + 28, rowY, {
+      fontSize: 8,
+      fontStyle: "normal",
+      textColor: [0, 0, 0],
+      maxAllowedWidthMm: leftBoxW - 31,
+    });
+    rowY += 4.5;
+  });
+
+  rowY = cursorY + 3.8;
+  rightRows.forEach((row) => {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8);
+    doc.setTextColor(51, 65, 85);
+    doc.text(`${row.label} :`, rightBoxX + 3, rowY);
+
+    drawPdfTextSmart(doc, row.value, rightBoxX + 30, rowY, {
+      fontSize: 8,
+      fontStyle: "bold",
+      textColor: [0, 0, 0],
+      maxAllowedWidthMm: rightBoxW - 33,
+    });
+    rowY += 4.5;
+  });
+
+  cursorY += infoBoxH + 4;
+
+  // 4. Items Table
+  let totalQty = 0;
+  const details = q.quotationDetails || [];
+  const itemBodyRows: RowInput[] = details.map((item, idx) => {
+    const qty = Number(item.quantity || 0);
+    totalQty += qty;
+    return [
+      String(idx + 1),
+      item.productCode || "-",
+      item.productName || "Product",
+      String(qty),
+      item.unit || "Pcs",
+      formatMoney(Number(item.unitPrice || 0)),
+      formatMoney(Number(item.total || 0)),
+    ];
+  });
+
+  itemBodyRows.push([
+    { content: "Total", colSpan: 3, styles: { halign: "center", fontStyle: "bold" } },
+    { content: String(totalQty), styles: { halign: "center", fontStyle: "bold" } },
+    "",
+    "",
+    { content: formatMoney(q.subtotal), styles: { halign: "right", fontStyle: "bold" } },
+  ]);
+
+  const itemsTableHooks = attachBengaliAutoTableHooks(8.5);
+
+  autoTable(doc, {
+    head: [["SL", "Code", "Product Name", "Qty", "Unit", "Unit Price", "Total (Tk.)"]],
+    body: itemBodyRows,
+    startY: cursorY,
+    margin: { top: 10, right: marginX, bottom: 14, left: marginX },
+    theme: "grid",
+    headStyles: {
+      fillColor: [248, 250, 252],
+      textColor: [0, 0, 0],
+      fontStyle: "bold",
+      fontSize: 8.5,
+      valign: "middle",
+      lineWidth: 0.25,
+      lineColor: [100, 116, 139],
+      cellPadding: { top: 1.8, right: 1.6, bottom: 1.8, left: 1.6 },
+    },
+    bodyStyles: {
+      fontSize: 8.5,
+      textColor: [0, 0, 0],
+      valign: "middle",
+      lineWidth: 0.25,
+      lineColor: [100, 116, 139],
+      cellPadding: { top: 1.5, right: 1.6, bottom: 1.5, left: 1.6 },
+    },
+    columnStyles: {
+      0: { cellWidth: 12, halign: "center" },
+      1: { cellWidth: 22, halign: "center" },
+      2: { cellWidth: 80, halign: "left" },
+      3: { cellWidth: 16, halign: "center" },
+      4: { cellWidth: 18, halign: "center" },
+      5: { cellWidth: 22, halign: "right" },
+      6: { cellWidth: 20, halign: "right" },
+    },
+    didParseCell: (hookData) => {
+      if (hookData.section === "head") {
+        const alignMap: Record<number, "left" | "center" | "right"> = {
+          0: "center",
+          1: "center",
+          2: "left",
+          3: "center",
+          4: "center",
+          5: "right",
+          6: "right",
+        };
+        hookData.cell.styles.halign = alignMap[hookData.column.index] || "left";
+      }
+      itemsTableHooks.didParseCell(hookData);
+    },
+    willDrawCell: itemsTableHooks.willDrawCell,
+    didDrawCell: itemsTableHooks.didDrawCell,
+  });
+
+  cursorY = ((doc as any).lastAutoTable?.finalY ?? cursorY + 20) + 4;
+
+  if (cursorY > pageHeight - 50) {
+    doc.addPage();
+    cursorY = 14;
+  }
+
+  // 5. In Words (Left) + Breakdown (Right)
+  const wordsAmount = numberToWords(grandTotal);
+  const leftSummaryMaxW = (contentWidth - 6) * 0.58;
+
+  let leftY = cursorY + 3;
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8.5);
+  doc.setTextColor(0, 0, 0);
+  doc.text("In Words :", marginX, leftY);
+  leftY += 3.8;
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8);
+  doc.setTextColor(51, 65, 85);
+  const wordLines = doc.splitTextToSize(wordsAmount, leftSummaryMaxW);
+  doc.text(wordLines, marginX, leftY);
+  leftY += wordLines.length * 3.6 + 3;
+
+  if (q.termsAndConditions) {
+    const termsBoxW = leftSummaryMaxW;
+    const termsLines = doc.splitTextToSize(`Terms & Conditions:\n${q.termsAndConditions}`, termsBoxW - 5);
+    const termsH = termsLines.length * 3.5 + 4;
+    doc.setFillColor(248, 250, 252);
+    doc.setDrawColor(203, 213, 225);
+    doc.rect(marginX, leftY, termsBoxW, termsH, "FD");
+    drawPdfTextSmart(doc, `Terms & Conditions:\n${q.termsAndConditions}`, marginX + 2.5, leftY + 3, {
+      fontSize: 7.5,
+      textColor: [0, 0, 0],
+      maxAllowedWidthMm: termsBoxW - 5,
+    });
+    leftY += termsH + 2;
+  }
+
+  const summaryRows: Array<{ label: string; value: string; bold?: boolean }> = [
+    { label: "Subtotal", value: formatMoney(q.subtotal) },
+  ];
+  if (Number(q.discount || 0) > 0) {
+    summaryRows.push({ label: "Discount", value: `-${formatMoney(Number(q.discount))}` });
+  }
+  if (Number(q.vat || 0) > 0) {
+    summaryRows.push({ label: "VAT", value: `+${formatMoney(Number(q.vat))}` });
+  }
+  if (Number(q.deliveryCharge || 0) > 0) {
+    summaryRows.push({ label: "Delivery Charge", value: `+${formatMoney(Number(q.deliveryCharge))}` });
+  }
+  summaryRows.push({ label: "Total Amount [Tk.]", value: formatMoney(grandTotal), bold: true });
+
+  let rightY = cursorY + 3;
+  const valRightX = pageWidth - marginX;
+  const colonX = valRightX - 24;
+  const labelRightX = colonX - 2.5;
+
+  summaryRows.forEach((row) => {
+    doc.setFont("helvetica", row.bold ? "bold" : "normal");
+    doc.setFontSize(row.bold ? 9 : 8.5);
+    doc.setTextColor(0, 0, 0);
+    doc.text(row.label, labelRightX, rightY, { align: "right" });
+    doc.text(":", colonX, rightY);
+    doc.text(row.value, valRightX, rightY, { align: "right" });
+    rightY += row.bold ? 5.2 : 4.2;
+  });
+
+  cursorY = Math.max(leftY, rightY) + 6;
+
+  if (showFooterMessage && invoiceSetup?.footerMessage) {
+    if (cursorY > pageHeight - 30) {
+      doc.addPage();
+      cursorY = 14;
+    }
+    doc.setFont("helvetica", "italic");
+    doc.setFontSize(8);
+    doc.setTextColor(100, 116, 139);
+    doc.text(invoiceSetup.footerMessage, pageWidth / 2, cursorY, { align: "center" });
+    cursorY += 6;
+  }
+
+  const sigY = pageHeight - 14;
+  const sigWidth = 44;
+  doc.setDrawColor(71, 85, 105);
+  doc.setLineWidth(0.25);
+  doc.line(marginX, sigY, marginX + sigWidth, sigY);
+  doc.line(pageWidth - marginX - sigWidth, sigY, pageWidth - marginX, sigY);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+  doc.setTextColor(51, 65, 85);
+  doc.text("Customer Acceptance", marginX + sigWidth / 2, sigY + 4, { align: "center" });
+  doc.text(q.signatureName || "Authorized Signature", pageWidth - marginX - sigWidth / 2, sigY + 4, { align: "center" });
+  if (q.signatureDesignation) {
+    doc.setFontSize(7.5);
+    doc.setTextColor(100, 116, 139);
+    doc.text(q.signatureDesignation, pageWidth - marginX - sigWidth / 2, sigY + 7.5, { align: "center" });
+  }
+
+  const fileName = `Quotation_${refNo}.pdf`;
+  return { doc, fileName };
+}
+
+export async function openQuotationPdfPreview(params: {
+  quotation: QuotationItem;
+  businessProfile?: any;
+  invoiceSetup?: any;
+}): Promise<void> {
+  const { doc, fileName } = await buildQuotationPdfDoc(params);
+  const refNo = String(params.quotation.localId ?? (params.quotation as any).local_id ?? params.quotation.id ?? "1");
+  openPdfPreview({
+    doc,
+    fileName,
+    title: `Quotation #${refNo}`,
+    successMessage: "Quotation PDF downloaded successfully!",
+  });
+}
+
+export async function buildWorkOrderPdfDoc(params: {
+  workOrder: WorkOrderItem;
+  businessProfile?: any;
+  invoiceSetup?: any;
+}): Promise<{ doc: jsPDF; fileName: string }> {
+  const { workOrder: w, businessProfile, invoiceSetup } = params;
+  await ensureBengaliFontLoaded();
+
+  const userInfo = getUserInfo();
+  const user = getStoredUser();
+
+  const showLogo = invoiceSetup?.showLogo ?? true;
+  const showBusinessName = invoiceSetup?.showBusinessName ?? true;
+  const showAddress = invoiceSetup?.showAddress ?? true;
+  const showPhone1 = invoiceSetup?.showPhone1 ?? true;
+  const showPhone2 = invoiceSetup?.showPhone2 ?? true;
+  const showEmail = invoiceSetup?.showEmail ?? true;
+  const showWebsite = invoiceSetup?.showWebsite ?? true;
+  const showTradeLicense = invoiceSetup?.showTradeLicenseNo ?? true;
+  const showTin = invoiceSetup?.showTinNo ?? true;
+  const showBin = invoiceSetup?.showBinNo ?? true;
+  const showFooterMessage = invoiceSetup?.showFooterMessage ?? true;
+
+  const docTitle = "WORK ORDER";
+  const refNo = String(w.localId ?? (w as any).local_id ?? w.id ?? "1");
+  const grandTotal = Number(w.totalAmount ?? 0);
+
+  const businessName =
+    businessProfile?.businessName || userInfo?.businessName || "Cash Boi Business";
+  const businessAddress = businessProfile?.address || "";
+  const phone1 =
+    businessProfile?.businessPhone1 || userInfo?.phone || userInfo?.phoneNumber || "";
+  const phone2 = businessProfile?.businessPhone2 || "";
+  const businessEmail = businessProfile?.businessEmail || user?.email || "";
+
+  const doc = new jsPDF({
+    orientation: "portrait",
+    unit: "mm",
+    format: "a4",
+  });
+
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const marginX = 10;
+  const contentWidth = pageWidth - marginX * 2;
+
+  let cursorY = 12;
+
+  // 1. Top Header: Logo + Business Details
+  const logo = showLogo ? await getInvoiceLogo(businessProfile?.businessLogoUrl) : null;
+  let textStartX = marginX;
+  const headerStartY = cursorY;
+
+  if (logo) {
+    try {
+      doc.addImage(logo.dataUri, logo.format, marginX, headerStartY, logo.widthMm, logo.heightMm);
+      textStartX = marginX + logo.widthMm + 3;
+    } catch {
+      // ignore
+    }
+  }
+
+  let infoY = headerStartY + 4;
+  if (showBusinessName) {
+    drawPdfTextSmart(doc, businessName, textStartX, infoY, {
+      fontSize: 15,
+      fontStyle: "normal",
+      textColor: [0, 0, 0],
+      maxAllowedWidthMm: pageWidth - marginX - textStartX,
+    });
+    infoY += 4.5;
+  }
+
+  if (showAddress && businessAddress) {
+    drawPdfTextSmart(doc, businessAddress, textStartX, infoY, {
+      fontSize: 8.5,
+      fontStyle: "normal",
+      textColor: [0, 0, 0],
+      maxAllowedWidthMm: pageWidth - marginX - textStartX,
+    });
+    infoY += 3.8;
+  }
+
+  if ((showPhone1 || showPhone2) && (phone1 || phone2)) {
+    const phoneStr = `Phone: ${showPhone1 ? phone1 : ""}${
+      showPhone1 && showPhone2 && phone1 && phone2 ? ", " : ""
+    }${showPhone2 ? phone2 : ""}`;
+    drawPdfTextSmart(doc, phoneStr, textStartX, infoY, {
+      fontSize: 8,
+      fontStyle: "normal",
+      textColor: [0, 0, 0],
+    });
+    infoY += 3.6;
+  }
+
+  const emailWebParts: string[] = [];
+  if (showEmail && businessEmail) emailWebParts.push(`Email: ${businessEmail}`);
+  if (showWebsite && businessProfile?.website) emailWebParts.push(`Web: ${businessProfile.website}`);
+  if (emailWebParts.length > 0) {
+    drawPdfTextSmart(doc, emailWebParts.join("   "), textStartX, infoY, {
+      fontSize: 8,
+      fontStyle: "normal",
+      textColor: [0, 0, 0],
+    });
+    infoY += 3.6;
+  }
+
+  const regParts: string[] = [];
+  if (showTradeLicense && businessProfile?.tradeLicenseNo) regParts.push(`TRAD: ${businessProfile.tradeLicenseNo}`);
+  if (showTin && businessProfile?.tinNo) regParts.push(`TIN: ${businessProfile.tinNo}`);
+  if (showBin && businessProfile?.binNo) regParts.push(`BIN: ${businessProfile.binNo}`);
+  if (regParts.length > 0) {
+    drawPdfTextSmart(doc, regParts.join("   "), textStartX, infoY, {
+      fontSize: 7.5,
+      fontStyle: "normal",
+      textColor: [0, 0, 0],
+    });
+    infoY += 3.5;
+  }
+
+  cursorY = Math.max(infoY + 1, logo ? headerStartY + logo.heightMm + 3 : infoY + 1);
+
+  // 2. Centered Underlined Document Title
+  cursorY += 2;
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(11.5);
+  doc.setTextColor(15, 23, 42);
+  doc.text(docTitle, pageWidth / 2, cursorY, { align: "center" });
+  const titleWidth = doc.getTextWidth(docTitle);
+  doc.setDrawColor(15, 23, 42);
+  doc.setLineWidth(0.3);
+  doc.line(
+    pageWidth / 2 - titleWidth / 2,
+    cursorY + 0.8,
+    pageWidth / 2 + titleWidth / 2,
+    cursorY + 0.8
+  );
+  cursorY += 4.5;
+
+  // 3. Two Side-by-Side Bordered Info Boxes
+  const boxGap = 3;
+  const leftBoxW = (contentWidth - boxGap) * 0.55;
+  const rightBoxW = contentWidth - boxGap - leftBoxW;
+  const rightBoxX = marginX + leftBoxW + boxGap;
+
+  const leftRows: Array<{ label: string; value: string }> = [
+    { label: "Supplier Name", value: w.supplierName || "—" },
+  ];
+  if (w.supplierAddress) {
+    leftRows.push({ label: "Address", value: w.supplierAddress });
+  }
+  leftRows.push({ label: "Phone No.", value: w.supplierPhone || "N/A" });
+  leftRows.push({ label: "Document Type", value: "Purchase Work Order / Contract" });
+
+  const oDateStr = w.orderDate
+    ? moment(w.orderDate).format("DD-MMM-YYYY").toUpperCase()
+    : moment().format("DD-MMM-YYYY").toUpperCase();
+
+  const rightRows: Array<{ label: string; value: string }> = [
+    { label: "Work Order Ref", value: `#${refNo}` },
+    { label: "Order Date", value: oDateStr },
+  ];
+  if (w.deliveryDate) {
+    rightRows.push({
+      label: "Delivery Deadline",
+      value: moment(w.deliveryDate).format("DD-MMM-YYYY").toUpperCase(),
+    });
+  }
+
+  const leftBoxH = Math.max(leftRows.length * 4.5 + 4, 20);
+  const rightBoxH = Math.max(rightRows.length * 4.5 + 4, 20);
+  const infoBoxH = Math.max(leftBoxH, rightBoxH);
+
+  doc.setDrawColor(203, 213, 225);
+  doc.setLineWidth(0.25);
+  doc.setFillColor(255, 255, 255);
+  doc.rect(marginX, cursorY, leftBoxW, infoBoxH, "FD");
+  doc.rect(rightBoxX, cursorY, rightBoxW, infoBoxH, "FD");
+
+  let rowY = cursorY + 3.8;
+  leftRows.forEach((row) => {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8);
+    doc.setTextColor(51, 65, 85);
+    doc.text(`${row.label} :`, marginX + 3, rowY);
+
+    drawPdfTextSmart(doc, row.value, marginX + 28, rowY, {
+      fontSize: 8,
+      fontStyle: "normal",
+      textColor: [0, 0, 0],
+      maxAllowedWidthMm: leftBoxW - 31,
+    });
+    rowY += 4.5;
+  });
+
+  rowY = cursorY + 3.8;
+  rightRows.forEach((row) => {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8);
+    doc.setTextColor(51, 65, 85);
+    doc.text(`${row.label} :`, rightBoxX + 3, rowY);
+
+    drawPdfTextSmart(doc, row.value, rightBoxX + 30, rowY, {
+      fontSize: 8,
+      fontStyle: "bold",
+      textColor: [0, 0, 0],
+      maxAllowedWidthMm: rightBoxW - 33,
+    });
+    rowY += 4.5;
+  });
+
+  cursorY += infoBoxH + 4;
+
+  // 4. Items Table
+  let totalQty = 0;
+  const details = w.workOrderDetails || [];
+  const itemBodyRows: RowInput[] = details.map((item, idx) => {
+    const qty = Number(item.quantity || 0);
+    totalQty += qty;
+    return [
+      String(idx + 1),
+      item.productCode || "-",
+      item.productName || "Product",
+      String(qty),
+      item.unit || "Pcs",
+      formatMoney(Number(item.unitPrice || 0)),
+      formatMoney(Number(item.total || 0)),
+    ];
+  });
+
+  itemBodyRows.push([
+    { content: "Total", colSpan: 3, styles: { halign: "center", fontStyle: "bold" } },
+    { content: String(totalQty), styles: { halign: "center", fontStyle: "bold" } },
+    "",
+    "",
+    { content: formatMoney(w.subtotal), styles: { halign: "right", fontStyle: "bold" } },
+  ]);
+
+  const itemsTableHooks = attachBengaliAutoTableHooks(8.5);
+
+  autoTable(doc, {
+    head: [["SL", "Code", "Item Description", "Qty", "Unit", "Unit Price", "Total (Tk.)"]],
+    body: itemBodyRows,
+    startY: cursorY,
+    margin: { top: 10, right: marginX, bottom: 14, left: marginX },
+    theme: "grid",
+    headStyles: {
+      fillColor: [248, 250, 252],
+      textColor: [0, 0, 0],
+      fontStyle: "bold",
+      fontSize: 8.5,
+      valign: "middle",
+      lineWidth: 0.25,
+      lineColor: [100, 116, 139],
+      cellPadding: { top: 1.8, right: 1.6, bottom: 1.8, left: 1.6 },
+    },
+    bodyStyles: {
+      fontSize: 8.5,
+      textColor: [0, 0, 0],
+      valign: "middle",
+      lineWidth: 0.25,
+      lineColor: [100, 116, 139],
+      cellPadding: { top: 1.5, right: 1.6, bottom: 1.5, left: 1.6 },
+    },
+    columnStyles: {
+      0: { cellWidth: 12, halign: "center" },
+      1: { cellWidth: 22, halign: "center" },
+      2: { cellWidth: 80, halign: "left" },
+      3: { cellWidth: 16, halign: "center" },
+      4: { cellWidth: 18, halign: "center" },
+      5: { cellWidth: 22, halign: "right" },
+      6: { cellWidth: 20, halign: "right" },
+    },
+    didParseCell: (hookData) => {
+      if (hookData.section === "head") {
+        const alignMap: Record<number, "left" | "center" | "right"> = {
+          0: "center",
+          1: "center",
+          2: "left",
+          3: "center",
+          4: "center",
+          5: "right",
+          6: "right",
+        };
+        hookData.cell.styles.halign = alignMap[hookData.column.index] || "left";
+      }
+      itemsTableHooks.didParseCell(hookData);
+    },
+    willDrawCell: itemsTableHooks.willDrawCell,
+    didDrawCell: itemsTableHooks.didDrawCell,
+  });
+
+  cursorY = ((doc as any).lastAutoTable?.finalY ?? cursorY + 20) + 4;
+
+  if (cursorY > pageHeight - 50) {
+    doc.addPage();
+    cursorY = 14;
+  }
+
+  // 5. In Words (Left) + Breakdown (Right)
+  const wordsAmount = numberToWords(grandTotal);
+  const leftSummaryMaxW = (contentWidth - 6) * 0.58;
+
+  let leftY = cursorY + 3;
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8.5);
+  doc.setTextColor(0, 0, 0);
+  doc.text("In Words :", marginX, leftY);
+  leftY += 3.8;
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8);
+  doc.setTextColor(51, 65, 85);
+  const wordLines = doc.splitTextToSize(wordsAmount, leftSummaryMaxW);
+  doc.text(wordLines, marginX, leftY);
+  leftY += wordLines.length * 3.6 + 3;
+
+  if (w.termsAndConditions) {
+    const termsBoxW = leftSummaryMaxW;
+    const termsLines = doc.splitTextToSize(`Supply Terms & Conditions:\n${w.termsAndConditions}`, termsBoxW - 5);
+    const termsH = termsLines.length * 3.5 + 4;
+    doc.setFillColor(248, 250, 252);
+    doc.setDrawColor(203, 213, 225);
+    doc.rect(marginX, leftY, termsBoxW, termsH, "FD");
+    drawPdfTextSmart(doc, `Supply Terms & Conditions:\n${w.termsAndConditions}`, marginX + 2.5, leftY + 3, {
+      fontSize: 7.5,
+      textColor: [0, 0, 0],
+      maxAllowedWidthMm: termsBoxW - 5,
+    });
+    leftY += termsH + 2;
+  }
+
+  const summaryRows: Array<{ label: string; value: string; bold?: boolean }> = [
+    { label: "Subtotal", value: formatMoney(w.subtotal) },
+  ];
+  if (Number(w.discount || 0) > 0) {
+    summaryRows.push({ label: "Supplier Discount", value: `-${formatMoney(Number(w.discount))}` });
+  }
+  if (Number(w.vat || 0) > 0) {
+    summaryRows.push({ label: "Order VAT", value: `+${formatMoney(Number(w.vat))}` });
+  }
+  if (Number(w.deliveryCharge || 0) > 0) {
+    summaryRows.push({ label: "Delivery Charge", value: `+${formatMoney(Number(w.deliveryCharge))}` });
+  }
+  summaryRows.push({ label: "Total Order Amount [Tk.]", value: formatMoney(grandTotal), bold: true });
+
+  let rightY = cursorY + 3;
+  const valRightX = pageWidth - marginX;
+  const colonX = valRightX - 24;
+  const labelRightX = colonX - 2.5;
+
+  summaryRows.forEach((row) => {
+    doc.setFont("helvetica", row.bold ? "bold" : "normal");
+    doc.setFontSize(row.bold ? 9 : 8.5);
+    doc.setTextColor(0, 0, 0);
+    doc.text(row.label, labelRightX, rightY, { align: "right" });
+    doc.text(":", colonX, rightY);
+    doc.text(row.value, valRightX, rightY, { align: "right" });
+    rightY += row.bold ? 5.2 : 4.2;
+  });
+
+  cursorY = Math.max(leftY, rightY) + 6;
+
+  if (showFooterMessage && invoiceSetup?.footerMessage) {
+    if (cursorY > pageHeight - 30) {
+      doc.addPage();
+      cursorY = 14;
+    }
+    doc.setFont("helvetica", "italic");
+    doc.setFontSize(8);
+    doc.setTextColor(100, 116, 139);
+    doc.text(invoiceSetup.footerMessage, pageWidth / 2, cursorY, { align: "center" });
+    cursorY += 6;
+  }
+
+  const sigY = pageHeight - 14;
+  const sigWidth = 44;
+  doc.setDrawColor(71, 85, 105);
+  doc.setLineWidth(0.25);
+  doc.line(marginX, sigY, marginX + sigWidth, sigY);
+  doc.line(pageWidth - marginX - sigWidth, sigY, pageWidth - marginX, sigY);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+  doc.setTextColor(51, 65, 85);
+  doc.text("Supplier Acceptance", marginX + sigWidth / 2, sigY + 4, { align: "center" });
+  doc.text(w.signatureName || "Authorized Signature", pageWidth - marginX - sigWidth / 2, sigY + 4, { align: "center" });
+  if (w.signatureDesignation) {
+    doc.setFontSize(7.5);
+    doc.setTextColor(100, 116, 139);
+    doc.text(w.signatureDesignation, pageWidth - marginX - sigWidth / 2, sigY + 7.5, { align: "center" });
+  }
+
+  const fileName = `WorkOrder_${refNo}.pdf`;
+  return { doc, fileName };
+}
+
+export async function openWorkOrderPdfPreview(params: {
+  workOrder: WorkOrderItem;
+  businessProfile?: any;
+  invoiceSetup?: any;
+}): Promise<void> {
+  const { doc, fileName } = await buildWorkOrderPdfDoc(params);
+  const refNo = String(params.workOrder.localId ?? (params.workOrder as any).local_id ?? params.workOrder.id ?? "1");
+  openPdfPreview({
+    doc,
+    fileName,
+    title: `Work Order #${refNo}`,
+    successMessage: "Work Order PDF downloaded successfully!",
+  });
+}
+

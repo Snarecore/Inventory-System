@@ -29,6 +29,10 @@ import {
   useWorkOrderListQuery,
   useDeleteWorkOrderMutation,
 } from "@/hooks/useWorkOrderQueries";
+import { useBusinessProfileQuery } from "@/hooks/useBusinessProfile";
+import { useInvoiceProfileSetupQuery } from "@/hooks/useInvoiceProfileSetup";
+import { openWorkOrderPdfPreview } from "@/utils/trade-invoice-pdf";
+import { showErrorToast } from "@/utils/toast-utils";
 import type { WorkOrderItem } from "@/types/work-order.types";
 import { formatMoney } from "@/utils/formatters";
 import { useDebounce } from "@/hooks/useDebounce";
@@ -39,6 +43,8 @@ export const WorkOrderList: React.FC = () => {
 
   const { data: workOrderList = [], isLoading, isRefetching, refetch } =
     useWorkOrderListQuery();
+  const { data: businessProfile } = useBusinessProfileQuery();
+  const { data: invoiceSetup } = useInvoiceProfileSetupQuery();
   const deleteMutation = useDeleteWorkOrderMutation();
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -51,9 +57,29 @@ export const WorkOrderList: React.FC = () => {
   const [selectedForInvoice, setSelectedForInvoice] =
     useState<WorkOrderItem | null>(null);
   const [isInvoiceModalOpen, setIsInvoiceModalOpen] = useState(false);
+  const [autoPrintInvoiceModal, setAutoPrintInvoiceModal] = useState(false);
   const [orderToDelete, setOrderToDelete] =
     useState<WorkOrderItem | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+
+  const handleViewWorkOrder = async (item: WorkOrderItem) => {
+    try {
+      await openWorkOrderPdfPreview({
+        workOrder: item,
+        businessProfile,
+        invoiceSetup,
+      });
+    } catch (err) {
+      console.error("Failed to generate work order PDF preview:", err);
+      showErrorToast("Could not generate work order PDF preview");
+    }
+  };
+
+  const handlePrintWorkOrder = (item: WorkOrderItem) => {
+    setSelectedForInvoice(item);
+    setAutoPrintInvoiceModal(true);
+    setIsInvoiceModalOpen(true);
+  };
 
   // Filter & Sort directly without useMemo
   let filteredList = [...workOrderList];
@@ -257,14 +283,8 @@ export const WorkOrderList: React.FC = () => {
                       </td>
                       <td className="py-1.5 px-2.5 text-center whitespace-nowrap">
                         <TableActionButtons
-                          onView={() => {
-                            setSelectedForInvoice(item);
-                            setIsInvoiceModalOpen(true);
-                          }}
-                          onPrint={() => {
-                            setSelectedForInvoice(item);
-                            setIsInvoiceModalOpen(true);
-                          }}
+                          onView={() => handleViewWorkOrder(item)}
+                          onPrint={() => handlePrintWorkOrder(item)}
                           onEdit={() => navigate(`/admin/edit-work-order/${item.id}`)}
                           onDelete={() => {
                             setOrderToDelete(item);
@@ -301,9 +321,11 @@ export const WorkOrderList: React.FC = () => {
         isOpen={isInvoiceModalOpen}
         onClose={() => {
           setIsInvoiceModalOpen(false);
+          setAutoPrintInvoiceModal(false);
           setSelectedForInvoice(null);
         }}
         workOrder={selectedForInvoice}
+        autoPrint={autoPrintInvoiceModal}
       />
 
       {/* Delete Confirmation Modal */}

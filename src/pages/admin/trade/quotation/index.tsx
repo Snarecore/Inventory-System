@@ -29,6 +29,10 @@ import {
   useQuotationListQuery,
   useDeleteQuotationMutation,
 } from "@/hooks/useQuotationQueries";
+import { useBusinessProfileQuery } from "@/hooks/useBusinessProfile";
+import { useInvoiceProfileSetupQuery } from "@/hooks/useInvoiceProfileSetup";
+import { openQuotationPdfPreview } from "@/utils/trade-invoice-pdf";
+import { showErrorToast } from "@/utils/toast-utils";
 import type { QuotationItem } from "@/types/quotation.types";
 import { formatMoney } from "@/utils/formatters";
 import { useDebounce } from "@/hooks/useDebounce";
@@ -39,6 +43,8 @@ export const QuotationList: React.FC = () => {
 
   const { data: quotationList = [], isLoading, isRefetching, refetch } =
     useQuotationListQuery();
+  const { data: businessProfile } = useBusinessProfileQuery();
+  const { data: invoiceSetup } = useInvoiceProfileSetupQuery();
   const deleteMutation = useDeleteQuotationMutation();
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -51,9 +57,29 @@ export const QuotationList: React.FC = () => {
   const [selectedForInvoice, setSelectedForInvoice] =
     useState<QuotationItem | null>(null);
   const [isInvoiceModalOpen, setIsInvoiceModalOpen] = useState(false);
+  const [autoPrintInvoiceModal, setAutoPrintInvoiceModal] = useState(false);
   const [quotationToDelete, setQuotationToDelete] =
     useState<QuotationItem | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+
+  const handleViewQuotation = async (item: QuotationItem) => {
+    try {
+      await openQuotationPdfPreview({
+        quotation: item,
+        businessProfile,
+        invoiceSetup,
+      });
+    } catch (err) {
+      console.error("Failed to generate quotation PDF preview:", err);
+      showErrorToast("Could not generate quotation PDF preview");
+    }
+  };
+
+  const handlePrintQuotation = (item: QuotationItem) => {
+    setSelectedForInvoice(item);
+    setAutoPrintInvoiceModal(true);
+    setIsInvoiceModalOpen(true);
+  };
 
   // Filter & Sort directly without useMemo
   let filteredList = [...quotationList];
@@ -240,14 +266,8 @@ export const QuotationList: React.FC = () => {
                       </td>
                       <td className="py-1.5 px-2.5 text-center whitespace-nowrap">
                         <TableActionButtons
-                          onView={() => {
-                            setSelectedForInvoice(item);
-                            setIsInvoiceModalOpen(true);
-                          }}
-                          onPrint={() => {
-                            setSelectedForInvoice(item);
-                            setIsInvoiceModalOpen(true);
-                          }}
+                          onView={() => handleViewQuotation(item)}
+                          onPrint={() => handlePrintQuotation(item)}
                           onEdit={() => navigate(`/admin/edit-quotation/${item.id}`)}
                           onDelete={() => {
                             setQuotationToDelete(item);
@@ -284,9 +304,11 @@ export const QuotationList: React.FC = () => {
         isOpen={isInvoiceModalOpen}
         onClose={() => {
           setIsInvoiceModalOpen(false);
+          setAutoPrintInvoiceModal(false);
           setSelectedForInvoice(null);
         }}
         quotation={selectedForInvoice}
+        autoPrint={autoPrintInvoiceModal}
       />
 
       {/* Delete Confirmation Modal */}
