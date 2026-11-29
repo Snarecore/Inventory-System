@@ -397,45 +397,50 @@ export const TradeInvoiceDocument: React.FC<TradeInvoiceDocumentProps> = ({
               style={{
                 flex: 1.15,
                 border: "1px solid #475569",
-                padding: "4px 10px",
-                fontSize: "10.5px",
-                lineHeight: "1.25",
+                padding: "5px 8px",
+                fontSize: "9.5px",
+                lineHeight: "1.35",
                 color: "#000",
                 fontWeight: 400,
+                display: "flex",
+                flexDirection: "column",
+                gap: "2px",
               }}
             >
-              <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                <tbody>
-                  <tr>
-                    <td style={{ width: "96px", fontWeight: 400, padding: "1px 0", verticalAlign: "top", color: "#000" }}>
-                      {isPurchase ? "Supplier Name" : "Customer Name"}
-                    </td>
-                    <td style={{ width: "10px", padding: "1px 0", verticalAlign: "top" }}>:</td>
-                    <td style={{ fontWeight: 400, padding: "1px 0", color: "#000" }}>
-                      {inv.partyName || "Walk-in Customer"}
-                    </td>
-                  </tr>
-                  {inv.partyAddress && (
-                    <tr>
-                      <td style={{ fontWeight: 400, padding: "1px 0", verticalAlign: "top", color: "#000" }}>Address</td>
-                      <td style={{ padding: "1px 0", verticalAlign: "top" }}>:</td>
-                      <td style={{ padding: "1px 0", color: "#000" }}>{inv.partyAddress}</td>
-                    </tr>
-                  )}
-                  <tr>
-                    <td style={{ fontWeight: 400, padding: "1px 0", verticalAlign: "top", color: "#000" }}>Phone No.</td>
-                    <td style={{ padding: "1px 0", verticalAlign: "top" }}>:</td>
-                    <td style={{ padding: "1px 0", fontFamily: "monospace", color: "#000" }}>
-                      {inv.partyPhone || "N/A"}
-                    </td>
-                  </tr>
-                  <tr>
-                    <td style={{ fontWeight: 400, padding: "1px 0", verticalAlign: "top", color: "#000" }}>Party Type</td>
-                    <td style={{ padding: "1px 0", verticalAlign: "top" }}>:</td>
-                    <td style={{ padding: "1px 0", color: "#000" }}>{partyRoleLabel}</td>
-                  </tr>
-                </tbody>
-              </table>
+              <div style={{ display: "flex", alignItems: "flex-start", gap: "4px" }}>
+                <span style={{ width: "80px", flexShrink: 0, whiteSpace: "nowrap", color: "#000" }}>
+                  {isPurchase ? "Supplier Name" : "Customer Name"}
+                </span>
+                <span style={{ flexShrink: 0 }}>:</span>
+                <span style={{ color: "#000", wordBreak: "break-word" }}>
+                  {inv.partyName || "Walk-in Customer"}
+                </span>
+              </div>
+              {inv.partyAddress && (
+                <div style={{ display: "flex", alignItems: "flex-start", gap: "4px" }}>
+                  <span style={{ width: "80px", flexShrink: 0, whiteSpace: "nowrap", color: "#000" }}>
+                    Address
+                  </span>
+                  <span style={{ flexShrink: 0 }}>:</span>
+                  <span style={{ color: "#000", wordBreak: "break-word" }}>{inv.partyAddress}</span>
+                </div>
+              )}
+              <div style={{ display: "flex", alignItems: "flex-start", gap: "4px" }}>
+                <span style={{ width: "80px", flexShrink: 0, whiteSpace: "nowrap", color: "#000" }}>
+                  Phone No.
+                </span>
+                <span style={{ flexShrink: 0 }}>:</span>
+                <span style={{ fontFamily: "monospace", color: "#000" }}>
+                  {inv.partyPhone || "N/A"}
+                </span>
+              </div>
+              <div style={{ display: "flex", alignItems: "flex-start", gap: "4px" }}>
+                <span style={{ width: "80px", flexShrink: 0, whiteSpace: "nowrap", color: "#000" }}>
+                  Party Type
+                </span>
+                <span style={{ flexShrink: 0 }}>:</span>
+                <span style={{ color: "#000" }}>{partyRoleLabel}</span>
+              </div>
             </div>
 
             {/* Right Box: Invoice / Pay Mode Info */}
@@ -443,84 +448,95 @@ export const TradeInvoiceDocument: React.FC<TradeInvoiceDocumentProps> = ({
               style={{
                 flex: 1,
                 border: "1px solid #475569",
-                padding: "4px 10px",
-                fontSize: "10.5px",
-                lineHeight: "1.25",
+                padding: "5px 8px",
+                fontSize: "9.5px",
+                lineHeight: "1.35",
                 color: "#000",
                 fontWeight: 400,
+                display: "flex",
+                flexDirection: "column",
+                gap: "2px",
               }}
             >
-              <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                <tbody>
-                  <tr>
-                    <td style={{ width: "84px", fontWeight: 400, padding: "1px 0", color: "#000" }}>Pay Mode</td>
-                    <td style={{ width: "10px", padding: "1px 0" }}>:</td>
-                    <td style={{ padding: "1px 0", color: "#000", fontWeight: 400 }}>
-                      {(() => {
-                        const raw = String(inv.paymentMethod || "").trim().toUpperCase();
-                        if (raw.includes("MULTI")) return "MULTI";
-                        if (raw) return raw;
-                        return due > 0 ? "CREDIT" : isReturn ? "REFUND" : "CASH";
-                      })()}
-                    </td>
-                  </tr>
-                  <tr>
-                    <td style={{ fontWeight: 400, padding: "1px 0", color: "#000" }}>Invoice No</td>
-                    <td style={{ padding: "1px 0" }}>:</td>
-                    <td style={{ fontWeight: 400, fontFamily: "monospace", padding: "1px 0", color: "#000" }}>
-                      {inv.invoiceNo}
-                    </td>
-                  </tr>
-                  <tr>
-                    <td style={{ fontWeight: 400, padding: "1px 0", color: "#000" }}>Invoice Date</td>
-                    <td style={{ padding: "1px 0" }}>:</td>
-                    <td style={{ padding: "1px 0", fontFamily: "monospace", color: "#000" }}>
-                      {inv.date ? moment(inv.date).format("DD-MMM-YYYY").toUpperCase() : moment().format("DD-MMM-YYYY").toUpperCase()}
-                    </td>
-                  </tr>
-                  {isReturn && (
-                    <tr>
-                      <td style={{ fontWeight: 500, padding: "1.5px 0", color: "#475569" }}>Status</td>
-                      <td style={{ padding: "1.5px 0" }}>:</td>
-                      <td style={{ padding: "1.5px 0" }}>
-                        <span
-                          style={{
-                            display: "inline-block",
-                            fontWeight: 700,
-                            fontSize: "9px",
-                            letterSpacing: "0.5px",
-                            color: paymentStatus.color,
-                            backgroundColor: paymentStatus.bg,
-                            border: `1px solid ${paymentStatus.border}`,
-                            borderRadius: "4px",
-                            padding: "1px 7px",
-                            lineHeight: "1.25",
-                          }}
-                        >
-                          {paymentStatus.label}
-                        </span>
-                      </td>
-                    </tr>
-                  )}
-                  {inv.challanNo && (
-                    <tr>
-                      <td style={{ fontWeight: 500, padding: "1px 0", color: "#475569" }}>Challan No</td>
-                      <td style={{ padding: "1px 0" }}>:</td>
-                      <td style={{ padding: "1px 0", fontFamily: "monospace", color: "#0f172a" }}>{inv.challanNo}</td>
-                    </tr>
-                  )}
-                  {inv.vehicleNo && (
-                    <tr>
-                      <td style={{ fontWeight: 500, padding: "1px 0", color: "#475569" }}>Vehicle / By</td>
-                      <td style={{ padding: "1px 0" }}>:</td>
-                      <td style={{ padding: "1px 0", color: "#0f172a" }}>
-                        {inv.vehicleNo}
-                        {inv.driverName ? ` (${inv.driverName})` : ""}
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
+              <div style={{ display: "flex", alignItems: "flex-start", gap: "4px" }}>
+                <span style={{ width: "70px", flexShrink: 0, whiteSpace: "nowrap", color: "#000" }}>
+                  Pay Mode
+                </span>
+                <span style={{ flexShrink: 0 }}>:</span>
+                <span style={{ color: "#000" }}>
+                  {(() => {
+                    const raw = String(inv.paymentMethod || "").trim().toUpperCase();
+                    if (raw.includes("MULTI")) return "MULTI";
+                    if (raw) return raw;
+                    return due > 0 ? "CREDIT" : isReturn ? "REFUND" : "CASH";
+                  })()}
+                </span>
+              </div>
+              <div style={{ display: "flex", alignItems: "flex-start", gap: "4px" }}>
+                <span style={{ width: "70px", flexShrink: 0, whiteSpace: "nowrap", color: "#000" }}>
+                  Invoice No
+                </span>
+                <span style={{ flexShrink: 0 }}>:</span>
+                <span style={{ fontFamily: "monospace", color: "#000" }}>{inv.invoiceNo}</span>
+              </div>
+              <div style={{ display: "flex", alignItems: "flex-start", gap: "4px" }}>
+                <span style={{ width: "70px", flexShrink: 0, whiteSpace: "nowrap", color: "#000" }}>
+                  Invoice Date
+                </span>
+                <span style={{ flexShrink: 0 }}>:</span>
+                <span style={{ fontFamily: "monospace", color: "#000" }}>
+                  {inv.date
+                    ? moment(inv.date).format("DD-MMM-YYYY").toUpperCase()
+                    : moment().format("DD-MMM-YYYY").toUpperCase()}
+                </span>
+              </div>
+              {isReturn && (
+                <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
+                  <span style={{ width: "70px", flexShrink: 0, whiteSpace: "nowrap", fontWeight: 500, color: "#475569" }}>
+                    Status
+                  </span>
+                  <span style={{ flexShrink: 0 }}>:</span>
+                  <span>
+                    <span
+                      style={{
+                        display: "inline-block",
+                        fontWeight: 700,
+                        fontSize: "8.5px",
+                        letterSpacing: "0.5px",
+                        color: paymentStatus.color,
+                        backgroundColor: paymentStatus.bg,
+                        border: `1px solid ${paymentStatus.border}`,
+                        borderRadius: "4px",
+                        padding: "1px 6px",
+                        lineHeight: "1.2",
+                      }}
+                    >
+                      {paymentStatus.label}
+                    </span>
+                  </span>
+                </div>
+              )}
+              {inv.challanNo && (
+                <div style={{ display: "flex", alignItems: "flex-start", gap: "4px" }}>
+                  <span style={{ width: "70px", flexShrink: 0, whiteSpace: "nowrap", fontWeight: 500, color: "#475569" }}>
+                    Challan No
+                  </span>
+                  <span style={{ flexShrink: 0 }}>:</span>
+                  <span style={{ fontFamily: "monospace", color: "#0f172a" }}>{inv.challanNo}</span>
+                </div>
+              )}
+              {inv.vehicleNo && (
+                <div style={{ display: "flex", alignItems: "flex-start", gap: "4px" }}>
+                  <span style={{ width: "70px", flexShrink: 0, whiteSpace: "nowrap", fontWeight: 500, color: "#475569" }}>
+                    Vehicle / By
+                  </span>
+                  <span style={{ flexShrink: 0 }}>:</span>
+                  <span style={{ color: "#0f172a" }}>
+                    {inv.vehicleNo}
+                    {inv.driverName ? ` (${inv.driverName})` : ""}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
 
@@ -697,8 +713,8 @@ export const TradeInvoiceDocument: React.FC<TradeInvoiceDocumentProps> = ({
             }}
           >
             {/* Left: In Word + Payment Channels + Notes */}
-            <div style={{ flex: 1, fontSize: "10.5px" }}>
-              <div style={{ marginBottom: "6px" }}>
+            <div style={{ flex: 1, fontSize: "10px", lineHeight: "1.35" }}>
+              <div style={{ marginBottom: "5px" }}>
                 <span style={{ fontWeight: 600 }}>In Word : </span>
                 <span style={{ fontWeight: 500 }}>{wordsAmount}</span>
               </div>
@@ -706,7 +722,7 @@ export const TradeInvoiceDocument: React.FC<TradeInvoiceDocumentProps> = ({
               {(Number(inv.cashAmount || 0) > 0 ||
                 Number(inv.bankAmount || 0) > 0 ||
                 Number(inv.mfsAmount || 0) > 0) && (
-                <div style={{ fontSize: "10px", color: "#000", marginBottom: "5px", display: "flex", flexDirection: "column", gap: "2px" }}>
+                <div style={{ fontSize: "9.5px", color: "#000", marginBottom: "5px", display: "flex", flexDirection: "column", gap: "2px" }}>
                   {Number(inv.cashAmount || 0) > 0 && (
                     <div>Cash: {formatMoney(Number(inv.cashAmount))}</div>
                   )}
@@ -722,10 +738,10 @@ export const TradeInvoiceDocument: React.FC<TradeInvoiceDocumentProps> = ({
               {inv.notes && (
                 <div
                   style={{
-                    fontSize: "10px",
+                    fontSize: "9.5px",
                     border: "1px solid #cbd5e1",
                     backgroundColor: "#f8fafc",
-                    padding: "5px 8px",
+                    padding: "4px 8px",
                     marginTop: "4px",
                   }}
                 >
@@ -736,74 +752,101 @@ export const TradeInvoiceDocument: React.FC<TradeInvoiceDocumentProps> = ({
             </div>
 
             {/* Right: Aligned Totals Breakdown */}
-            <div style={{ width: "290px", flexShrink: 0, fontSize: "10.5px" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                <tbody>
-                  <tr>
-                    <td style={{ textAlign: "right", padding: "1.5px 8px 1.5px 0", color: "#334155" }}>Net Amount</td>
-                    <td style={{ width: "10px", textAlign: "center" }}>:</td>
-                    <td style={{ textAlign: "right", fontFamily: "monospace", width: "92px", fontVariantNumeric: "tabular-nums" }}>
-                      {formatMoney(inv.subtotal)}
-                    </td>
-                  </tr>
-                  {Number(inv.discount ?? 0) > 0 && (
-                    <tr>
-                      <td style={{ textAlign: "right", padding: "1.5px 8px 1.5px 0", color: "#334155" }}>Discount</td>
-                      <td style={{ textAlign: "center" }}>:</td>
-                      <td style={{ textAlign: "right", fontFamily: "monospace", fontVariantNumeric: "tabular-nums" }}>
-                        -{formatMoney(Number(inv.discount))}
-                      </td>
-                    </tr>
-                  )}
-                  {Number(inv.vat ?? 0) > 0 && (
-                    <tr>
-                      <td style={{ textAlign: "right", padding: "1.5px 8px 1.5px 0", color: "#334155" }}>VAT</td>
-                      <td style={{ textAlign: "center" }}>:</td>
-                      <td style={{ textAlign: "right", fontFamily: "monospace", fontVariantNumeric: "tabular-nums" }}>
-                        +{formatMoney(Number(inv.vat))}
-                      </td>
-                    </tr>
-                  )}
-                  {Number(inv.deliveryCharge ?? 0) > 0 && (
-                    <tr>
-                      <td style={{ textAlign: "right", padding: "1.5px 8px 1.5px 0", color: "#334155" }}>Delivery Charge</td>
-                      <td style={{ textAlign: "center" }}>:</td>
-                      <td style={{ textAlign: "right", fontFamily: "monospace", fontVariantNumeric: "tabular-nums" }}>
-                        +{formatMoney(Number(inv.deliveryCharge))}
-                      </td>
-                    </tr>
-                  )}
-                  <tr style={{ fontWeight: 600, fontSize: "11px" }}>
-                    <td style={{ textAlign: "right", padding: "3px 8px 2px 0", whiteSpace: "nowrap" }}>
-                      Net Payable Amount [Tk.]
-                    </td>
-                    <td style={{ textAlign: "center" }}>:</td>
-                    <td style={{ textAlign: "right", fontFamily: "monospace", fontVariantNumeric: "tabular-nums" }}>
-                      {formatMoney(inv.grandTotal)}
-                    </td>
-                  </tr>
-                  <tr>
-                    <td style={{ textAlign: "right", padding: "1.5px 8px 1.5px 0", color: "#334155" }}>
-                      {isReturn ? "Refunded Amount" : "Paid Amount"}
-                    </td>
-                    <td style={{ textAlign: "center" }}>:</td>
-                    <td style={{ textAlign: "right", fontFamily: "monospace", fontVariantNumeric: "tabular-nums" }}>
-                      {formatMoney(paid)}
-                    </td>
-                  </tr>
-                  {due > 0 && (
-                    <tr style={{ color: "#b91c1c", fontWeight: 500 }}>
-                      <td style={{ textAlign: "right", padding: "1.5px 8px 1.5px 0" }}>
-                        Outstanding
-                      </td>
-                      <td style={{ textAlign: "center" }}>:</td>
-                      <td style={{ textAlign: "right", fontFamily: "monospace", fontVariantNumeric: "tabular-nums" }}>
-                        {formatMoney(due)}
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
+            <div
+              style={{
+                width: "255px",
+                flexShrink: 0,
+                fontSize: "10px",
+                lineHeight: "1.35",
+                display: "flex",
+                flexDirection: "column",
+                gap: "3px",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "6px" }}>
+                <span style={{ color: "#334155", whiteSpace: "nowrap" }}>Net Amount</span>
+                <span style={{ width: "8px", textAlign: "center" }}>:</span>
+                <span style={{ fontFamily: "monospace", width: "76px", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+                  {formatMoney(inv.subtotal)}
+                </span>
+              </div>
+
+              {Number(inv.discount ?? 0) > 0 && (
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "6px" }}>
+                  <span style={{ color: "#334155", whiteSpace: "nowrap" }}>Discount</span>
+                  <span style={{ width: "8px", textAlign: "center" }}>:</span>
+                  <span style={{ fontFamily: "monospace", width: "76px", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+                    -{formatMoney(Number(inv.discount))}
+                  </span>
+                </div>
+              )}
+
+              {Number(inv.vat ?? 0) > 0 && (
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "6px" }}>
+                  <span style={{ color: "#334155", whiteSpace: "nowrap" }}>VAT</span>
+                  <span style={{ width: "8px", textAlign: "center" }}>:</span>
+                  <span style={{ fontFamily: "monospace", width: "76px", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+                    +{formatMoney(Number(inv.vat))}
+                  </span>
+                </div>
+              )}
+
+              {Number(inv.deliveryCharge ?? 0) > 0 && (
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "6px" }}>
+                  <span style={{ color: "#334155", whiteSpace: "nowrap" }}>Delivery Charge</span>
+                  <span style={{ width: "8px", textAlign: "center" }}>:</span>
+                  <span style={{ fontFamily: "monospace", width: "76px", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+                    +{formatMoney(Number(inv.deliveryCharge))}
+                  </span>
+                </div>
+              )}
+
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "flex-end",
+                  gap: "6px",
+                  fontWeight: 600,
+                  fontSize: "10.5px",
+                  paddingTop: "1px",
+                }}
+              >
+                <span style={{ whiteSpace: "nowrap" }}>Net Payable Amount [Tk.]</span>
+                <span style={{ width: "8px", textAlign: "center" }}>:</span>
+                <span style={{ fontFamily: "monospace", width: "76px", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+                  {formatMoney(inv.grandTotal)}
+                </span>
+              </div>
+
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "6px" }}>
+                <span style={{ color: "#334155", whiteSpace: "nowrap" }}>
+                  {isReturn ? "Refunded Amount" : "Paid Amount"}
+                </span>
+                <span style={{ width: "8px", textAlign: "center" }}>:</span>
+                <span style={{ fontFamily: "monospace", width: "76px", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+                  {formatMoney(paid)}
+                </span>
+              </div>
+
+              {due > 0 && (
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "flex-end",
+                    gap: "6px",
+                    color: "#b91c1c",
+                    fontWeight: 500,
+                  }}
+                >
+                  <span style={{ whiteSpace: "nowrap" }}>Outstanding</span>
+                  <span style={{ width: "8px", textAlign: "center" }}>:</span>
+                  <span style={{ fontFamily: "monospace", width: "76px", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+                    {formatMoney(due)}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
 
