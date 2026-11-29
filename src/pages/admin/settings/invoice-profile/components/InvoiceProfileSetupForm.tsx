@@ -2,7 +2,10 @@ import React, { useState } from "react";
 import Button from "@/components/button/Button";
 import ToggleInput from "@/components/form/ToggleInput";
 import { useSaveInvoiceProfileSetupMutation } from "@/hooks/useInvoiceProfileSetup";
-import { useBusinessProfileQuery } from "@/hooks/useBusinessProfile";
+import {
+  TradeInvoiceDocument,
+  type TradeInvoiceData,
+} from "@/components/invoice/TradeInvoiceModal";
 import type {
   InvoiceProfileSetupData,
   InvoiceProfileSetupSavePayload,
@@ -119,12 +122,47 @@ const CATEGORIES: Array<ToggleOptionConfig["category"]> = [
   "Footer",
 ];
 
+const PREVIEW_INVOICE_DATA: TradeInvoiceData = {
+  type: "SALE",
+  invoiceNo: "INV-2026-001",
+  date: new Date().toISOString(),
+  status: "COMPLETED",
+  partyName: "Sample Customer",
+  partyPhone: "01700000000",
+  partyAddress: "Dhaka, Bangladesh",
+  paymentMethod: "CASH",
+  items: [
+    {
+      id: 1,
+      productName: "Sample Product A",
+      unit: "pcs",
+      price: 500,
+      quantity: 2,
+      total: 1000,
+    },
+    {
+      id: 2,
+      productName: "Sample Product B",
+      unit: "pcs",
+      price: 750,
+      quantity: 1,
+      total: 750,
+    },
+  ],
+  subtotal: 1750,
+  discount: 0,
+  vat: 0,
+  deliveryCharge: 0,
+  grandTotal: 1750,
+  paidAmount: 1750,
+  dueAmount: 0,
+};
+
 export const InvoiceProfileSetupForm: React.FC<InvoiceProfileSetupFormProps> = ({
   initialData,
   onSuccess,
 }) => {
   const saveMutation = useSaveInvoiceProfileSetupMutation();
-  const { data: businessProfile } = useBusinessProfileQuery();
 
   const [formState, setFormState] = useState<InvoiceProfileSetupSavePayload>(() => ({
     id: initialData?.id,
@@ -160,8 +198,8 @@ export const InvoiceProfileSetupForm: React.FC<InvoiceProfileSetupFormProps> = (
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 sm:gap-3">
-      {/* ── Left Column: Configuration Controls (7 cols) ── */}
-      <div className="lg:col-span-7 flex flex-col gap-2.5">
+      {/* ── Left Column: Configuration Controls (5 cols) ── */}
+      <div className="lg:col-span-5 flex flex-col gap-2.5">
         {/* Categorized Toggle Sections */}
         {CATEGORIES.map((category) => {
           const categoryOptions = TOGGLE_OPTIONS.filter((opt) => opt.category === category);
@@ -231,8 +269,8 @@ export const InvoiceProfileSetupForm: React.FC<InvoiceProfileSetupFormProps> = (
         </div>
       </div>
 
-      {/* ── Right Column: Live Invoice Preview (5 cols) ── */}
-      <div className="lg:col-span-5 flex flex-col gap-2.5">
+      {/* ── Right Column: Live Invoice Preview (7 cols) ── */}
+      <div className="lg:col-span-7 flex flex-col gap-2.5">
         <div className="bg-[var(--ui-surface)] border border-[var(--ui-border)] rounded-xl p-2.5 sm:p-3 shadow-xs sticky top-3">
           <div className="flex items-center justify-between pb-2 border-b border-[var(--ui-border)]">
             <div className="flex items-center gap-1.5">
@@ -242,136 +280,19 @@ export const InvoiceProfileSetupForm: React.FC<InvoiceProfileSetupFormProps> = (
               </h3>
             </div>
             <span className="text-[9.5px] uppercase tracking-wider font-bold text-[var(--ui-text-muted)] bg-[var(--ui-surface-sunken)] px-1.5 py-0.5 rounded">
-              Standard Letterhead
+              Standard A4 Invoice
             </span>
           </div>
 
-          {/* Simulated Printed Paper Container */}
-          <div className="mt-2.5 bg-white text-slate-900 border border-slate-200 rounded-lg p-3 sm:p-3.5 shadow-xs font-sans text-xs">
-            {/* Header Flex */}
-            <div className="flex justify-between items-start gap-2.5 border-b border-slate-100 pb-2">
-              {/* Left Side: Business Info */}
-              <div className="flex-1 min-w-0">
-                {formState.showLogo && businessProfile?.businessLogoUrl && (
-                  <div className="mb-1.5">
-                    <img
-                      src={businessProfile.businessLogoUrl}
-                      alt="Logo"
-                      className="h-8 max-w-[100px] object-contain rounded"
-                    />
-                  </div>
-                )}
-
-                {formState.showBusinessName && (
-                  <h4 className="font-extrabold text-sm text-[#01306B] leading-tight">
-                    {businessProfile?.businessName || "Your Business Name"}
-                  </h4>
-                )}
-
-                <div className="text-[10px] text-slate-600 mt-0.5 space-y-0.5">
-                  {formState.showAddress && (
-                    <p className="truncate">
-                      {businessProfile?.address || "123 Commercial Road, Dhaka"}
-                    </p>
-                  )}
-
-                  {(formState.showPhone1 || formState.showPhone2) && (
-                    <p>
-                      <span className="font-semibold">Tel: </span>
-                      {formState.showPhone1 && (businessProfile?.businessPhone1 || "01700000000")}
-                      {formState.showPhone1 && formState.showPhone2 && ", "}
-                      {formState.showPhone2 && (businessProfile?.businessPhone2 || "01800000000")}
-                    </p>
-                  )}
-
-                  {formState.showEmail && (
-                    <p>
-                      <span className="font-semibold">Email: </span>
-                      {businessProfile?.businessEmail || "info@business.com"}
-                    </p>
-                  )}
-
-                  {formState.showWebsite && (
-                    <p>
-                      <span className="font-semibold">Web: </span>
-                      {businessProfile?.website || "www.business.com"}
-                    </p>
-                  )}
-                </div>
-
-                {/* Tax / Licenses Tagline */}
-                {(formState.showTradeLicenseNo || formState.showTinNo || formState.showBinNo) && (
-                  <div className="mt-1.5 pt-1 border-t border-slate-100 flex flex-wrap gap-x-2 text-[9.5px] text-slate-500">
-                    {formState.showTradeLicenseNo && (
-                      <span>TRAD: {businessProfile?.tradeLicenseNo || "TRAD-12345"}</span>
-                    )}
-                    {formState.showTinNo && (
-                      <span>TIN: {businessProfile?.tinNo || "123456789012"}</span>
-                    )}
-                    {formState.showBinNo && (
-                      <span>BIN: {businessProfile?.binNo || "9876543210"}</span>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Right Side: Mock Memo Badge */}
-              <div className="w-24 border-2 border-[#01306B] rounded p-1 text-center shrink-0">
-                <span className="block font-black text-[10px] text-[#01306B] uppercase">
-                  CASH MEMO
-                </span>
-                <span className="block text-[8.5px] text-slate-500 font-mono mt-0.5">
-                  INV-2026-001
-                </span>
-              </div>
+          {/* Live Trade Invoice Document */}
+          <div className="mt-2.5 overflow-x-auto rounded-md">
+            <div className="min-w-[560px]">
+              <TradeInvoiceDocument
+                invoice={PREVIEW_INVOICE_DATA}
+                invoiceSetupOverride={formState}
+                isPreview
+              />
             </div>
-
-            {/* Mock Line Items Table */}
-            <div className="mt-2">
-              <table className="w-full text-[9.5px] text-left border-collapse">
-                <thead>
-                  <tr className="bg-slate-700 text-white font-bold">
-                    <th className="p-1 pl-1.5">Item</th>
-                    <th className="p-1 text-center">Qty</th>
-                    <th className="p-1 text-right">Rate</th>
-                    <th className="p-1 pr-1.5 text-right">Total</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-slate-700">
-                  <tr>
-                    <td className="p-1 pl-1.5 font-medium">Sample Product A</td>
-                    <td className="p-1 text-center">2 pcs</td>
-                    <td className="p-1 text-right">৳ 500</td>
-                    <td className="p-1 pr-1.5 text-right font-semibold">৳ 1,000</td>
-                  </tr>
-                  <tr>
-                    <td className="p-1 pl-1.5 font-medium">Sample Product B</td>
-                    <td className="p-1 text-center">1 pcs</td>
-                    <td className="p-1 text-right">৳ 750</td>
-                    <td className="p-1 pr-1.5 text-right font-semibold">৳ 750</td>
-                  </tr>
-                </tbody>
-              </table>
-
-              <div className="flex justify-between items-center pt-1.5 mt-1 border-t-2 border-[#01306B] text-[10px] font-bold text-slate-900">
-                <span>Net Total</span>
-                <span>৳ 1,750</span>
-              </div>
-            </div>
-
-            {/* Mock Footer Note */}
-            {formState.showFooterMessage ? (
-              <div className="mt-2.5 pt-1.5 border-t border-dashed border-slate-300 text-center text-[9.5px] text-slate-500">
-                <p className="font-semibold text-slate-700">
-                  {businessProfile?.description || "Goods once sold are not returnable. Thank you for your business!"}
-                </p>
-                <p className="text-[8.5px] text-slate-400 mt-0.5">Please retain this invoice for your records.</p>
-              </div>
-            ) : (
-              <div className="mt-2.5 pt-1.5 border-t border-dashed border-slate-200 text-center text-[9.5px] text-slate-400 italic">
-                (Footer message hidden)
-              </div>
-            )}
           </div>
 
           <div className="mt-2 flex items-center justify-between text-[10px] text-[var(--ui-text-muted)]">

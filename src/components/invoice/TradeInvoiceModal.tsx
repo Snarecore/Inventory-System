@@ -5,6 +5,7 @@ import { getUserInfo, getStoredUser } from "@/utils/auth-storage";
 import { formatMoney } from "@/utils/formatters";
 import { useBusinessProfileQuery } from "@/hooks/useBusinessProfile";
 import { useInvoiceProfileSetupQuery } from "@/hooks/useInvoiceProfileSetup";
+import type { InvoiceProfileSetupData } from "@/types/invoice-profile.types";
 import moment from "moment";
 
 export type TradeInvoiceType = "SALE" | "PURCHASE" | "SALES_RETURN" | "PURCHASE_RETURN";
@@ -143,15 +144,22 @@ export function numberToWords(num: number): string {
   return result.charAt(0).toUpperCase() + result.slice(1);
 }
 
-export const TradeInvoiceModal: React.FC<TradeInvoiceModalProps> = ({
-  isOpen,
-  onClose,
-  invoice,
-  autoPrint = false,
+export interface TradeInvoiceDocumentProps {
+  invoice: TradeInvoiceData;
+  invoiceSetupOverride?: Partial<InvoiceProfileSetupData> | null;
+  isPreview?: boolean;
+  printRef?: React.RefObject<HTMLDivElement | null>;
+}
+
+export const TradeInvoiceDocument: React.FC<TradeInvoiceDocumentProps> = ({
+  invoice: inv,
+  invoiceSetupOverride,
+  isPreview = false,
+  printRef,
 }) => {
-  const printRef = useRef<HTMLDivElement>(null);
   const { data: businessProfile } = useBusinessProfileQuery();
-  const { data: invoiceSetup } = useInvoiceProfileSetupQuery();
+  const { data: fetchedInvoiceSetup } = useInvoiceProfileSetupQuery();
+  const invoiceSetup = invoiceSetupOverride ?? fetchedInvoiceSetup;
   const userInfo = getUserInfo();
 
   const showLogo = invoiceSetup?.showLogo ?? true;
@@ -166,7 +174,6 @@ export const TradeInvoiceModal: React.FC<TradeInvoiceModalProps> = ({
   const showBin = invoiceSetup?.showBinNo ?? true;
   const showFooterMessage = invoiceSetup?.showFooterMessage ?? true;
 
-  const inv = invoice;
   const isPurchase = inv?.type === "PURCHASE" || inv?.type === "PURCHASE_RETURN";
   const isReturn = inv?.type === "SALES_RETURN" || inv?.type === "PURCHASE_RETURN";
 
@@ -188,8 +195,6 @@ export const TradeInvoiceModal: React.FC<TradeInvoiceModalProps> = ({
       : inv?.type === "SALES_RETURN"
       ? "Return From"
       : "Return To";
-
-  const modalTitle = inv?.invoiceTitle || docTitle;
 
   const due = Number(inv?.dueAmount ?? 0);
   const grandTotal = Number(inv?.grandTotal ?? 0);
@@ -225,155 +230,33 @@ export const TradeInvoiceModal: React.FC<TradeInvoiceModalProps> = ({
   const businessName =
     businessProfile?.businessName ||
     userInfo?.businessName ||
-    "Shaha Enterprise";
+    (isPreview ? "Your Business Name" : "Shaha Enterprise");
 
   const user = getStoredUser();
-  const businessAddress = businessProfile?.address || "";
+  const businessAddress =
+    businessProfile?.address || (isPreview ? "123 Commercial Road, Dhaka" : "");
 
-  const phone1 = businessProfile?.businessPhone1 || userInfo?.phone || userInfo?.phoneNumber || "";
-  const phone2 = businessProfile?.businessPhone2 || "";
-  const businessEmail = businessProfile?.businessEmail || user?.email || "";
+  const phone1 =
+    businessProfile?.businessPhone1 ||
+    userInfo?.phone ||
+    userInfo?.phoneNumber ||
+    (isPreview ? "01700000000" : "");
+  const phone2 =
+    businessProfile?.businessPhone2 || (isPreview ? "01800000000" : "");
+  const businessEmail =
+    businessProfile?.businessEmail ||
+    user?.email ||
+    (isPreview ? "info@business.com" : "");
+  const businessWebsite =
+    businessProfile?.website || (isPreview ? "www.business.com" : "");
+  const tradeLicenseNo =
+    businessProfile?.tradeLicenseNo || (isPreview ? "TRAD-12345" : "");
+  const tinNo =
+    businessProfile?.tinNo || (isPreview ? "123456789012" : "");
+  const binNo =
+    businessProfile?.binNo || (isPreview ? "9876543210" : "");
 
-  const handlePrint = () => {
-    const invoiceElement = printRef.current;
-    if (!invoiceElement) return;
-
-    const printWindow = window.open("", "_blank", "width=880,height=960");
-    if (!printWindow) {
-      const printStyle = document.createElement("style");
-      printStyle.media = "print";
-      printStyle.textContent = `
-        @page {
-          size: A4 portrait;
-          margin: 8mm 10mm;
-        }
-        body * {
-          visibility: hidden !important;
-        }
-        .trade-invoice-print-target,
-        .trade-invoice-print-target * {
-          visibility: visible !important;
-        }
-        .trade-invoice-print-target {
-          position: fixed !important;
-          top: 0 !important;
-          left: 0 !important;
-          width: 100% !important;
-          border: none !important;
-          border-radius: 0 !important;
-          box-shadow: none !important;
-        }
-      `;
-      document.head.appendChild(printStyle);
-      try {
-        window.print();
-      } finally {
-        printStyle.remove();
-        if (autoPrint) onClose();
-      }
-      return;
-    }
-
-    const doc = printWindow.document;
-    doc.open();
-    doc.write(`
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <meta charset="utf-8" />
-          <style>
-            * {
-              -webkit-print-color-adjust: exact !important;
-              print-color-adjust: exact !important;
-              color-adjust: exact !important;
-              box-sizing: border-box !important;
-            }
-            @page {
-              size: A4 portrait;
-              margin: 8mm 10mm;
-            }
-            html, body {
-              margin: 0;
-              padding: 0;
-              width: 100%;
-              height: 100%;
-              background: #ffffff !important;
-              font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-              font-size: 11px;
-              line-height: 1.35;
-              color: #0f172a;
-              -webkit-font-smoothing: antialiased;
-            }
-            .a4-container {
-              width: 100%;
-              max-width: 100%;
-              min-height: 277mm;
-              margin: 0 auto;
-              background: #ffffff !important;
-              padding: 0;
-              display: flex;
-              flex-direction: column;
-            }
-            #print-root > div {
-              flex: 1;
-              display: flex !important;
-              flex-direction: column !important;
-              min-height: 277mm !important;
-              border: none !important;
-            }
-            table {
-              border-collapse: collapse;
-              width: 100%;
-            }
-            .no-print {
-              display: none !important;
-            }
-          </style>
-        </head>
-        <body style="background: #ffffff; margin: 0; padding: 0;">
-          <div id="print-root" class="a4-container"></div>
-        </body>
-      </html>
-    `);
-    doc.close();
-
-    // Safely assign title as a DOM property
-    doc.title = `${docTitle} - ${inv?.invoiceNo || ""}`;
-
-    // Safely clone DOM node to avoid HTML injection
-    const container = doc.getElementById("print-root");
-    if (container) {
-      container.appendChild(invoiceElement.cloneNode(true));
-    }
-
-    printWindow.focus();
-    setTimeout(() => {
-      try {
-        printWindow.print();
-      } catch (err) {
-        console.error("Print trigger error:", err);
-      }
-    }, 300);
-    printWindow.onafterprint = () => {
-      printWindow.close();
-    };
-    if (autoPrint) onClose();
-  };
-
-  useEffect(() => {
-    if (isOpen && autoPrint && invoice) {
-      const timer = setTimeout(() => {
-        handlePrint();
-      }, 350);
-      return () => clearTimeout(timer);
-    }
-  }, [isOpen, autoPrint, invoice]);
-
-  if (!isOpen || !inv) return null;
-
-  const invoiceContent = (
-    <div className="space-y-4">
-        {/* Printable Paper A4 Area - Pure English Design with Strict Inline Flex Layouts */}
+  return (
         <div
           ref={printRef}
           className="trade-invoice-print-target bg-white text-black font-sans border border-slate-300 rounded-sm shadow-xs"
@@ -386,7 +269,7 @@ export const TradeInvoiceModal: React.FC<TradeInvoiceModalProps> = ({
             lineHeight: "1.35",
             display: "flex",
             flexDirection: "column",
-            minHeight: "540px",
+            minHeight: isPreview ? "460px" : "540px",
           }}
         >
           {/* 1. Top Corporate Header: Logo (Left) + Business Name & Address */}
@@ -400,7 +283,7 @@ export const TradeInvoiceModal: React.FC<TradeInvoiceModalProps> = ({
               marginBottom: "8px",
             }}
           >
-            {showLogo && businessProfile?.businessLogoUrl && (
+            {showLogo && businessProfile?.businessLogoUrl ? (
               <img
                 src={businessProfile.businessLogoUrl}
                 alt="Logo"
@@ -413,7 +296,25 @@ export const TradeInvoiceModal: React.FC<TradeInvoiceModalProps> = ({
                   flexShrink: 0,
                 }}
               />
-            )}
+            ) : showLogo && isPreview ? (
+              <div
+                style={{
+                  width: "46px",
+                  height: "46px",
+                  borderRadius: "6px",
+                  border: "1px dashed #94a3b8",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: "9px",
+                  fontWeight: 600,
+                  color: "#64748b",
+                  flexShrink: 0,
+                }}
+              >
+                LOGO
+              </div>
+            ) : null}
             <div style={{ flex: 1 }}>
               {showBusinessName && (
                 <h1
@@ -442,21 +343,21 @@ export const TradeInvoiceModal: React.FC<TradeInvoiceModalProps> = ({
                     {showPhone2 ? phone2 : ""}
                   </div>
                 )}
-                {((showEmail && businessEmail) || (showWebsite && businessProfile?.website)) && (
+                {((showEmail && businessEmail) || (showWebsite && businessWebsite)) && (
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "0 12px" }}>
                     {showEmail && businessEmail && <span>Email: {businessEmail}</span>}
-                    {showWebsite && businessProfile?.website && <span>Web: {businessProfile.website}</span>}
+                    {showWebsite && businessWebsite && <span>Web: {businessWebsite}</span>}
                   </div>
                 )}
-                {((showTradeLicense && businessProfile?.tradeLicenseNo) ||
-                  (showTin && businessProfile?.tinNo) ||
-                  (showBin && businessProfile?.binNo)) && (
+                {((showTradeLicense && tradeLicenseNo) ||
+                  (showTin && tinNo) ||
+                  (showBin && binNo)) && (
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "0 10px", fontSize: "9.5px" }}>
-                    {showTradeLicense && businessProfile?.tradeLicenseNo && (
-                      <span>TRAD: {businessProfile.tradeLicenseNo}</span>
+                    {showTradeLicense && tradeLicenseNo && (
+                      <span>TRAD: {tradeLicenseNo}</span>
                     )}
-                    {showTin && businessProfile?.tinNo && <span>TIN: {businessProfile.tinNo}</span>}
-                    {showBin && businessProfile?.binNo && <span>BIN: {businessProfile.binNo}</span>}
+                    {showTin && tinNo && <span>TIN: {tinNo}</span>}
+                    {showBin && binNo && <span>BIN: {binNo}</span>}
                   </div>
                 )}
               </div>
@@ -1050,29 +951,209 @@ export const TradeInvoiceModal: React.FC<TradeInvoiceModalProps> = ({
               </div>
             </div>
 
+            {showFooterMessage && (
+              <div
+                style={{
+                  marginTop: "14px",
+                  paddingTop: "6px",
+                  borderTop: "1px dashed #cbd5e1",
+                  textAlign: "center",
+                  fontSize: "9.5px",
+                  color: "#64748b",
+                }}
+              >
+                <p style={{ margin: 0, fontWeight: 600, color: "#334155" }}>
+                  {businessProfile?.description ||
+                    "Goods once sold are not returnable. Thank you for your business!"}
+                </p>
+              </div>
+            )}
           </div>
         </div>
+  );
+};
 
-        {!autoPrint && (
-          <div className="flex justify-end gap-2 pt-2 border-t border-gray-200">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-1.5 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 border border-gray-300 rounded transition-colors cursor-pointer"
-            >
-              Close
-            </button>
-            <button
-              type="button"
-              onClick={handlePrint}
-              style={{ backgroundColor: "#01306B" }}
-              className="px-5 py-1.5 text-xs font-bold text-white hover:opacity-95 border border-transparent rounded transition-all cursor-pointer flex items-center gap-1.5 shadow-sm active:scale-95"
-            >
-              <FaPrint className="text-xs" />
-              <span>Print Invoice</span>
-            </button>
-          </div>
-        )}
+export const TradeInvoiceModal: React.FC<TradeInvoiceModalProps> = ({
+  isOpen,
+  onClose,
+  invoice,
+  autoPrint = false,
+}) => {
+  const printRef = useRef<HTMLDivElement>(null);
+  const inv = invoice;
+
+  const docTitle =
+    inv?.type === "SALE"
+      ? "Invoice"
+      : inv?.type === "PURCHASE"
+      ? "Material Receiving Report (MRR)"
+      : inv?.type === "SALES_RETURN"
+      ? "SALES RETURN MEMO"
+      : "PURCHASE RETURN MEMO";
+
+  const modalTitle = inv?.invoiceTitle || docTitle;
+
+  const handlePrint = () => {
+    const invoiceElement = printRef.current;
+    if (!invoiceElement) return;
+
+    const printWindow = window.open("", "_blank", "width=880,height=960");
+    if (!printWindow) {
+      const printStyle = document.createElement("style");
+      printStyle.media = "print";
+      printStyle.textContent = `
+        @page {
+          size: A4 portrait;
+          margin: 8mm 10mm;
+        }
+        body * {
+          visibility: hidden !important;
+        }
+        .trade-invoice-print-target,
+        .trade-invoice-print-target * {
+          visibility: visible !important;
+        }
+        .trade-invoice-print-target {
+          position: fixed !important;
+          top: 0 !important;
+          left: 0 !important;
+          width: 100% !important;
+          border: none !important;
+          border-radius: 0 !important;
+          box-shadow: none !important;
+        }
+      `;
+      document.head.appendChild(printStyle);
+      try {
+        window.print();
+      } finally {
+        printStyle.remove();
+        if (autoPrint) onClose();
+      }
+      return;
+    }
+
+    const doc = printWindow.document;
+    doc.open();
+    doc.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="utf-8" />
+          <style>
+            * {
+              -webkit-print-color-adjust: exact !important;
+              print-color-adjust: exact !important;
+              color-adjust: exact !important;
+              box-sizing: border-box !important;
+            }
+            @page {
+              size: A4 portrait;
+              margin: 8mm 10mm;
+            }
+            html, body {
+              margin: 0;
+              padding: 0;
+              width: 100%;
+              height: 100%;
+              background: #ffffff !important;
+              font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+              font-size: 11px;
+              line-height: 1.35;
+              color: #0f172a;
+              -webkit-font-smoothing: antialiased;
+            }
+            .a4-container {
+              width: 100%;
+              max-width: 100%;
+              min-height: 277mm;
+              margin: 0 auto;
+              background: #ffffff !important;
+              padding: 0;
+              display: flex;
+              flex-direction: column;
+            }
+            #print-root > div {
+              flex: 1;
+              display: flex !important;
+              flex-direction: column !important;
+              min-height: 277mm !important;
+              border: none !important;
+            }
+            table {
+              border-collapse: collapse;
+              width: 100%;
+            }
+            .no-print {
+              display: none !important;
+            }
+          </style>
+        </head>
+        <body style="background: #ffffff; margin: 0; padding: 0;">
+          <div id="print-root" class="a4-container"></div>
+        </body>
+      </html>
+    `);
+    doc.close();
+
+    // Safely assign title as a DOM property
+    doc.title = `${docTitle} - ${inv?.invoiceNo || ""}`;
+
+    // Safely clone DOM node to avoid HTML injection
+    const container = doc.getElementById("print-root");
+    if (container) {
+      container.appendChild(invoiceElement.cloneNode(true));
+    }
+
+    printWindow.focus();
+    setTimeout(() => {
+      try {
+        printWindow.print();
+      } catch (err) {
+        console.error("Print trigger error:", err);
+      }
+    }, 300);
+    printWindow.onafterprint = () => {
+      printWindow.close();
+    };
+    if (autoPrint) onClose();
+  };
+
+  useEffect(() => {
+    if (isOpen && autoPrint && invoice) {
+      const timer = setTimeout(() => {
+        handlePrint();
+      }, 350);
+      return () => clearTimeout(timer);
+    }
+  }, [isOpen, autoPrint, invoice]);
+
+  if (!isOpen || !inv) return null;
+
+  const invoiceContent = (
+    <div className="space-y-4">
+      <TradeInvoiceDocument invoice={inv} printRef={printRef} />
+
+      {!autoPrint && (
+        <div className="flex justify-end gap-2 pt-2 border-t border-gray-200">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-1.5 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 border border-gray-300 rounded transition-colors cursor-pointer"
+          >
+            Close
+          </button>
+          <button
+            type="button"
+            onClick={handlePrint}
+            style={{ backgroundColor: "#01306B" }}
+            className="px-5 py-1.5 text-xs font-bold text-white hover:opacity-95 border border-transparent rounded transition-all cursor-pointer flex items-center gap-1.5 shadow-sm active:scale-95"
+          >
+            <FaPrint className="text-xs" />
+            <span>Print Invoice</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 
@@ -1108,3 +1189,4 @@ export const TradeInvoiceModal: React.FC<TradeInvoiceModalProps> = ({
 };
 
 export default TradeInvoiceModal;
+
