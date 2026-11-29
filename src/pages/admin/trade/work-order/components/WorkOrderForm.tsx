@@ -57,8 +57,6 @@ export const WorkOrderForm: React.FC<WorkOrderFormProps> = ({
 
   const [selectedParty, setSelectedParty] = useState<PartyItem | null>(null);
   const [isPartyModalOpen, setIsPartyModalOpen] = useState(false);
-  const [walkInName, setWalkInName] = useState("");
-  const [walkInPhone, setWalkInPhone] = useState("");
   const [supplierAddress, setSupplierAddress] = useState("");
 
   const [orderDate, setOrderDate] = useState<string>(
@@ -134,9 +132,14 @@ export const WorkOrderForm: React.FC<WorkOrderFormProps> = ({
             type: "SUPPLIER",
           });
         }
-      } else {
-        setWalkInName(initialData.supplierName || "");
-        setWalkInPhone(initialData.supplierPhone || "");
+      } else if (initialData.supplierName) {
+        setSelectedParty({
+          id: 0,
+          name: initialData.supplierName,
+          phone: initialData.supplierPhone || "",
+          address: initialData.supplierAddress || "",
+          type: "SUPPLIER",
+        });
       }
     } else if (!isLocalIdTouched && workOrderList.length > 0) {
       setLocalId(nextLocalId);
@@ -225,8 +228,6 @@ export const WorkOrderForm: React.FC<WorkOrderFormProps> = ({
   const handleReset = () => {
     setDetails([]);
     setSelectedParty(null);
-    setWalkInName("");
-    setWalkInPhone("");
     setSupplierAddress("");
     setVat(0);
     setDeliveryCharge(0);
@@ -245,14 +246,14 @@ export const WorkOrderForm: React.FC<WorkOrderFormProps> = ({
       return;
     }
 
-    const supplierName = selectedParty ? selectedParty.name : walkInName.trim();
+    const supplierName = selectedParty ? selectedParty.name : "";
     if (!supplierName) {
-      showErrorToast(t("Please select or enter supplier name"));
+      showErrorToast(t("Please select a supplier"));
       return;
     }
 
-    const supplierPhone = selectedParty ? selectedParty.phone : walkInPhone.trim();
-    const address = selectedParty ? selectedParty.address || supplierAddress : supplierAddress;
+    const supplierPhone = selectedParty?.phone || "";
+    const address = selectedParty?.address || supplierAddress;
     const supplierId = selectedParty?.id ? Number(selectedParty.id) : 0;
 
     const payload: any = {
@@ -337,11 +338,7 @@ export const WorkOrderForm: React.FC<WorkOrderFormProps> = ({
                     if (party?.address) setSupplierAddress(party.address);
                   }}
                   onOpenNewPartyModal={() => setIsPartyModalOpen(true)}
-                  allowWalkIn
-                  walkInName={walkInName}
-                  walkInPhone={walkInPhone}
-                  onChangeWalkInName={setWalkInName}
-                  onChangeWalkInPhone={setWalkInPhone}
+                  allowWalkIn={false}
                 />
 
                 {/* Local Ref / ID */}
