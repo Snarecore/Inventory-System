@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import moment from "moment";
-import { FaPlus, FaFileInvoiceDollar, FaCalendarAlt } from "react-icons/fa";
+import { FaPlus } from "react-icons/fa";
 
 import PageHeader from "@/components/page-header/PageHeader";
 import RefreshButton from "@/components/table-components/RefreshButton";
@@ -23,7 +23,6 @@ import {
   TableActionButtons,
   TableFilterSelect,
 } from "@/components/common";
-import { TradeStatsCards, type StatCardItem } from "@/components/trade/TradeStatsCards";
 
 import QuotationInvoiceModal from "./components/QuotationInvoiceModal";
 import {
@@ -31,7 +30,6 @@ import {
   useDeleteQuotationMutation,
 } from "@/hooks/useQuotationQueries";
 import type { QuotationItem } from "@/types/quotation.types";
-import { formatMoney } from "@/utils/formatters";
 import { useDebounce } from "@/hooks/useDebounce";
 
 export const QuotationList: React.FC = () => {
@@ -109,49 +107,12 @@ export const QuotationList: React.FC = () => {
   const start = (currentPage - 1) * itemsPerPage;
   const paginatedList = filteredList.slice(start, start + itemsPerPage);
 
-  const totalAmountSum = quotationList.reduce(
-    (sum, item) => sum + (Number(item.totalAmount) || 0),
-    0
-  );
-  const thisMonthCount = quotationList.filter(
-    (item) =>
-      item.quotationDate &&
-      item.quotationDate.startsWith(moment().format("YYYY-MM"))
-  ).length;
-
   const handleConfirmDelete = async () => {
     if (!quotationToDelete?.id) return;
     await deleteMutation.mutateAsync(quotationToDelete.id);
     setIsDeleteModalOpen(false);
     setQuotationToDelete(null);
   };
-
-  const statCards: StatCardItem[] = [
-    {
-      title: "Total Quotations",
-      value: quotationList.length,
-      icon: FaFileInvoiceDollar,
-      color: "text-[var(--primary-color)]",
-      bg: "bg-[var(--primary-color-light)]/60 border-[var(--primary-color-muted)] hover:border-[var(--primary-color-muted)]",
-      iconBg: "bg-[var(--primary-color-muted)] text-[var(--primary-color)]",
-    },
-    {
-      title: "Total Value",
-      value: `৳ ${formatMoney(totalAmountSum)}`,
-      icon: FaFileInvoiceDollar,
-      color: "text-[var(--ui-success)]",
-      bg: "bg-[var(--ui-success-light)]/60 border-[var(--ui-success-border)] hover:border-[var(--ui-success-border)]",
-      iconBg: "bg-[var(--ui-success-border)] text-[var(--ui-success)]",
-    },
-    {
-      title: "This Month",
-      value: thisMonthCount,
-      icon: FaCalendarAlt,
-      color: "text-[var(--ui-info)]",
-      bg: "bg-[var(--ui-info-light)]/60 border-[var(--ui-info-border)] hover:border-[var(--ui-info-border)]",
-      iconBg: "bg-[var(--ui-info-border)] text-[var(--ui-info)]",
-    },
-  ];
 
   return (
     <div className="space-y-3 p-2 sm:p-3">
@@ -172,9 +133,6 @@ export const QuotationList: React.FC = () => {
           />
         </div>
       </div>
-
-      {/* KPI Stats Cards */}
-      <TradeStatsCards cards={statCards} />
 
       {/* Table Section */}
       <TableContainer>
@@ -227,19 +185,18 @@ export const QuotationList: React.FC = () => {
 
         <TableScroll>
           {isLoading ? (
-            <TableSkeleton columnCount={8} rowCount={8} />
+            <TableSkeleton columnCount={7} rowCount={8} />
           ) : paginatedList.length === 0 ? (
             <EmptyState
               title="No Quotations Found"
               description="There are no quotation records matching your search or filters."
             />
           ) : (
-            <Table minWidth={760}>
+            <Table minWidth={720}>
               <TableHead rowClassName="!bg-[var(--primary-color-dark)] [&>th]:!text-[var(--ui-surface)] [&>th]:!text-[11px] [&>th]:!py-2 [&>th]:!px-2.5">
                 <TableTh align="center" width={40}>
                   SL
                 </TableTh>
-                <TableTh align="left">Ref / ID</TableTh>
                 <TableTh align="left">Customer</TableTh>
                 <TableTh align="left">Phone</TableTh>
                 <TableTh align="left">Date</TableTh>
@@ -260,9 +217,6 @@ export const QuotationList: React.FC = () => {
                     >
                       <td className="py-2 px-2.5 text-center text-[11px] font-normal text-[var(--ui-text-muted)]">
                         {sl}
-                      </td>
-                      <td className="py-2 px-2.5 text-xs font-semibold text-[var(--primary-color)] whitespace-nowrap">
-                        #{item.localId ?? (item as any).local_id ?? item.id ?? "—"}
                       </td>
                       <td className="py-2 px-2.5 text-xs font-normal text-[var(--ui-text)] whitespace-nowrap">
                         {item.customerName || "Walk-in Customer"}
