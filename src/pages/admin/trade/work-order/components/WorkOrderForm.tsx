@@ -49,8 +49,8 @@ export const WorkOrderForm: React.FC<WorkOrderFormProps> = ({
 
   const nextLocalId =
     workOrderList.length > 0
-      ? workOrderList.reduce((max, item) => {
-          const val = Math.max(Number(item.localId) || 0, Number(item.id) || 0);
+      ? workOrderList.reduce((max, item: any) => {
+          const val = Number(item.localId ?? item.local_id) || 0;
           return val > max ? val : max;
         }, 0) + 1
       : 1;

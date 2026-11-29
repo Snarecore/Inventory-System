@@ -49,8 +49,8 @@ export const QuotationForm: React.FC<QuotationFormProps> = ({
 
   const nextLocalId =
     quotationList.length > 0
-      ? quotationList.reduce((max, item) => {
-          const val = Math.max(Number(item.localId) || 0, Number(item.id) || 0);
+      ? quotationList.reduce((max, item: any) => {
+          const val = Number(item.localId ?? item.local_id) || 0;
           return val > max ? val : max;
         }, 0) + 1
       : 1;

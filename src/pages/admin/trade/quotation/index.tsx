@@ -262,7 +262,7 @@ export const QuotationList: React.FC = () => {
                         {sl}
                       </td>
                       <td className="py-2 px-2.5 text-xs font-semibold text-[var(--primary-color)] whitespace-nowrap">
-                        #{item.id || item.localId || "—"}
+                        #{item.localId ?? (item as any).local_id ?? item.id ?? "—"}
                       </td>
                       <td className="py-2 px-2.5 text-xs font-normal text-[var(--ui-text)] whitespace-nowrap">
                         {item.customerName || "Walk-in Customer"}

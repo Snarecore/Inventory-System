@@ -46,7 +46,7 @@ export const QuotationInvoiceModal: React.FC<QuotationInvoiceModalProps> = ({
             {t("Quotation Preview")}
           </span>
           <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[var(--primary-color-light)] text-[var(--primary-color)]">
-            #{quotation.id || quotation.localId || "1"}
+            #{quotation.localId ?? (quotation as any).local_id ?? quotation.id ?? "1"}
           </span>
         </div>
       }
@@ -93,7 +93,7 @@ export const QuotationInvoiceModal: React.FC<QuotationInvoiceModalProps> = ({
               {t("QUOTATION")}
             </span>
             <p className="text-xs font-semibold text-[var(--ui-text)] mt-1">
-              {t("Ref No")}: #{quotation.id || quotation.localId || "1"}
+              {t("Ref No")}: #{quotation.localId ?? (quotation as any).local_id ?? quotation.id ?? "1"}
             </p>
             <p className="text-[11px] text-[var(--ui-text-muted)]">
               {t("Date")}:{" "}

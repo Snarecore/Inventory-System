@@ -46,7 +46,7 @@ export const WorkOrderInvoiceModal: React.FC<WorkOrderInvoiceModalProps> = ({
             {t("Work Order Preview")}
           </span>
           <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[var(--primary-color-light)] text-[var(--primary-color)]">
-            #{workOrder.id || workOrder.localId || "1"}
+            #{workOrder.localId ?? (workOrder as any).local_id ?? workOrder.id ?? "1"}
           </span>
         </div>
       }
@@ -93,7 +93,7 @@ export const WorkOrderInvoiceModal: React.FC<WorkOrderInvoiceModalProps> = ({
               {t("WORK ORDER")}
             </span>
             <p className="text-xs font-semibold text-[var(--ui-text)] mt-1">
-              {t("WO Ref")}: #{workOrder.id || workOrder.localId || "1"}
+              {t("WO Ref")}: #{workOrder.localId ?? (workOrder as any).local_id ?? workOrder.id ?? "1"}
             </p>
             <p className="text-[11px] text-[var(--ui-text-muted)]">
               {t("Order Date")}:{" "}
