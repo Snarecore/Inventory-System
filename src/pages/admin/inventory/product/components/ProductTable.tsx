@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { FiEye, FiEdit, FiTrash2 } from "react-icons/fi";
 import { Link } from "react-router-dom";
 import {
@@ -10,8 +11,6 @@ import {
   TableHead,
   TableTh,
   TableBody,
-  TableRow,
-  TableCell,
   TablePaginationFooter,
   TableSkeleton,
   EmptyState,
@@ -85,6 +84,7 @@ export const ProductTable = ({
     categoryOptions,
     onRefresh,
 }: ProductTableProps) => {
+    const { t } = useTranslation();
     const { canCreate, canUpdate, canDelete } = usePermission();
     const [selectedProduct, setSelectedProduct] = useState<ProductItem | null>(null);
     const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
@@ -338,7 +338,7 @@ export const ProductTable = ({
                                 setSearchQuery(value);
                                 setCurrentPageNumber(1);
                             }}
-                            placeholder="Search products..."
+                            placeholder={t("Search products...")}
                         />
                     </div>
 
@@ -474,7 +474,7 @@ export const ProductTable = ({
                                                             </span>
                                                             {isLowStock && (
                                                                 <span className="inline-flex items-center text-[10px] font-semibold text-[var(--ui-warning-dark)] bg-[var(--ui-warning-border)] border border-[var(--ui-warning-border)] px-1.5 py-0.5 rounded-md">
-                                                                    Low Stock
+                                                                    {t("Low Stock")}
                                                                 </span>
                                                             )}
                                                         </div>
@@ -504,8 +504,8 @@ export const ProductTable = ({
                                                             onClick={() => canUpdate("product") && handleToggleProductStatus(product)}
                                                             title={
                                                                 !canUpdate("product")
-                                                                    ? "Permission required to change status"
-                                                                    : `Click to mark as ${active ? "Inactive" : "Active"}`
+                                                                    ? t("Permission required to change status")
+                                                                    : t("Click to toggle status")
                                                             }
                                                             className={`inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold border transition-colors ${
                                                                 !canUpdate("product")
@@ -515,7 +515,7 @@ export const ProductTable = ({
                                                                     : "bg-[var(--ui-danger-border)] text-[var(--ui-danger-dark)] border-[var(--ui-danger-border)] hover:bg-[var(--ui-danger-border)] cursor-pointer"
                                                             } ${togglingId === prodId ? "opacity-50 cursor-wait" : ""}`}
                                                         >
-                                                            {active ? "Active" : "Inactive"}
+                                                            {active ? t("Active") : t("Inactive")}
                                                         </button>
                                                     </td>
                                                 )}
@@ -528,7 +528,7 @@ export const ProductTable = ({
                                                             <button
                                                                 type="button"
                                                                 onClick={() => openQuickView(product)}
-                                                                title="Quick View Details"
+                                                                title={t("Quick View Details")}
                                                                 className="p-1 rounded-md hover:bg-[var(--primary-color-light)] text-[var(--primary-color)] transition-colors cursor-pointer"
                                                             >
                                                                 <FiEye size={14} />
@@ -539,7 +539,7 @@ export const ProductTable = ({
                                                                 <Link
                                                                     to={`/admin/edit-product/${product.id || product.pcode || ""}`}
                                                                     state={{ editData: product }}
-                                                                    title="Edit Product"
+                                                                    title={t("Edit Product")}
                                                                     className="p-1 rounded-md hover:bg-[var(--ui-warning-light)] text-[var(--ui-warning)] transition-colors cursor-pointer"
                                                                 >
                                                                     <FiEdit size={14} />
@@ -551,7 +551,7 @@ export const ProductTable = ({
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => openDeleteModal(product)}
-                                                                    title="Delete Product"
+                                                                    title={t("Delete Product")}
                                                                     className="p-1 rounded-md hover:bg-[var(--ui-danger-light)] text-[var(--ui-danger)] transition-colors cursor-pointer"
                                                                 >
                                                                     <FiTrash2 size={14} />
@@ -569,13 +569,13 @@ export const ProductTable = ({
                                             <EmptyState
                                                 title={
                                                     searchQuery || categoryFilter || statusFilter
-                                                        ? "No products matching your search/filters"
-                                                        : "No products available in inventory"
+                                                        ? t("No products matching your search/filters")
+                                                        : t("No products available in inventory")
                                                 }
                                                 description={
                                                     searchQuery || categoryFilter || statusFilter
-                                                        ? "Try clearing the search or filters to see all products."
-                                                        : "Click 'Add Product' above to create your first product."
+                                                        ? t("Try clearing the search or filters to see all products.")
+                                                        : t("Click 'Add Product' above to create your first product.")
                                                 }
                                             />
                                         </td>
@@ -606,7 +606,7 @@ export const ProductTable = ({
                 <Modal
                     isOpen={isDetailsModalOpen}
                     onClose={closeQuickView}
-                    title="Product Quick View"
+                    title={t("Product Quick View")}
                     maxWidth="w-full max-w-3xl"
                 >
                     <div className="space-y-3 text-[var(--ui-text)]">
@@ -621,7 +621,7 @@ export const ProductTable = ({
                                 </span>
                                 {getCode(selectedProduct) && (
                                     <span className="text-xs   text-[var(--ui-text)]">
-                                        (Code: {getCode(selectedProduct)})
+                                        ({t("Code", "Code")}: {getCode(selectedProduct)})
                                     </span>
                                 )}
                             </div>
@@ -633,7 +633,7 @@ export const ProductTable = ({
                                             : "bg-[var(--ui-danger-border)] text-[var(--ui-danger-dark)] border-[var(--ui-danger-border)]"
                                     }`}
                                 >
-                                    {isActive(selectedProduct) ? "Active" : "Inactive"}
+                                    {isActive(selectedProduct) ? t("Active") : t("Inactive")}
                                 </span>
                             </div>
                         </div>
@@ -641,11 +641,11 @@ export const ProductTable = ({
                         {/* Stock & Pricing */}
                         <div>
                             <h4 className="text-xs font-semibold tracking-wider text-[var(--ui-text)] mb-1.5">
-                                Stock & Pricing
+                                {t("Stock & Pricing")}
                             </h4>
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                                 <div className="px-3 py-2 bg-[var(--ui-surface-muted)] rounded-lg border border-[var(--ui-border)]">
-                                    <span className="text-xs text-[var(--ui-text)] block mb-0.5">Available Stock</span>
+                                    <span className="text-xs text-[var(--ui-text)] block mb-0.5">{t("Available Stock")}</span>
                                     <span className="text-sm font-semibold text-[var(--ui-text)]">
                                         {getProductStockDisplay(selectedProduct).displayStock}
                                     </span>
@@ -656,19 +656,19 @@ export const ProductTable = ({
                                     )}
                                 </div>
                                 <div className="px-3 py-2 bg-[var(--ui-surface-muted)] rounded-lg border border-[var(--ui-border)]">
-                                    <span className="text-xs text-[var(--ui-text)] block mb-0.5">Low Stock Alert</span>
+                                    <span className="text-xs text-[var(--ui-text)] block mb-0.5">{t("Low Stock Alert")}</span>
                                     <span className="text-sm font-medium text-[var(--ui-text)]">
                                         {getLowThreshold(selectedProduct)} {getUnit(selectedProduct)}
                                     </span>
                                 </div>
                                 <div className="px-3 py-2 bg-[var(--ui-surface-muted)] rounded-lg border border-[var(--ui-border)]">
-                                    <span className="text-xs text-[var(--ui-text)] block mb-0.5">Buy Price</span>
+                                    <span className="text-xs text-[var(--ui-text)] block mb-0.5">{t("Buy Price")}</span>
                                     <span className="text-sm font-semibold text-[var(--ui-text)]">
                                         ৳{getBuyPrice(selectedProduct).toLocaleString()}
                                     </span>
                                 </div>
                                 <div className="px-3 py-2 bg-[var(--ui-surface-muted)] rounded-lg border border-[var(--ui-border)]">
-                                    <span className="text-xs text-[var(--ui-text)] block mb-0.5">Sell Price</span>
+                                    <span className="text-xs text-[var(--ui-text)] block mb-0.5">{t("Sell Price")}</span>
                                     <span className="text-sm font-semibold text-[var(--ui-text)]">
                                         ৳{getSellPrice(selectedProduct).toLocaleString()}
                                     </span>
@@ -679,29 +679,29 @@ export const ProductTable = ({
                         {/* Identification & Units */}
                         <div>
                             <h4 className="text-xs font-semibold tracking-wider text-[var(--ui-text)] mb-1.5">
-                                Identification & Unit Details
+                                {t("Identification & Unit Details")}
                             </h4>
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                                 <div className="px-3 py-2 bg-[var(--ui-surface-muted)] rounded-lg border border-[var(--ui-border)]">
-                                    <span className="text-xs text-[var(--ui-text)] block mb-0.5">SKU</span>
+                                    <span className="text-xs text-[var(--ui-text)] block mb-0.5">{t("SKU", "SKU")}</span>
                                     <span className="text-xs   font-medium text-[var(--ui-text)]">
                                         {getSku(selectedProduct)}
                                     </span>
                                 </div>
                                 <div className="px-3 py-2 bg-[var(--ui-surface-muted)] rounded-lg border border-[var(--ui-border)]">
-                                    <span className="text-xs text-[var(--ui-text)] block mb-0.5">Barcode</span>
+                                    <span className="text-xs text-[var(--ui-text)] block mb-0.5">{t("Barcode", "Barcode")}</span>
                                     <span className="text-xs   font-medium text-[var(--ui-text)]">
                                         {getBarcode(selectedProduct) || "-"}
                                     </span>
                                 </div>
                                 <div className="px-3 py-2 bg-[var(--ui-surface-muted)] rounded-lg border border-[var(--ui-border)]">
-                                    <span className="text-xs text-[var(--ui-text)] block mb-0.5">Primary Unit</span>
+                                    <span className="text-xs text-[var(--ui-text)] block mb-0.5">{t("Primary Unit")}</span>
                                     <span className="text-xs font-medium text-[var(--ui-text)]">
                                         {getUnit(selectedProduct)}
                                     </span>
                                 </div>
                                 <div className="px-3 py-2 bg-[var(--ui-surface-muted)] rounded-lg border border-[var(--ui-border)]">
-                                    <span className="text-xs text-[var(--ui-text)] block mb-0.5">Secondary Unit</span>
+                                    <span className="text-xs text-[var(--ui-text)] block mb-0.5">{t("Secondary Unit")}</span>
                                     <span className="text-xs font-medium text-[var(--ui-text)]">
                                         {(selectedProduct as any).secondary_unit || (selectedProduct as any).secondaryUnit || "-"}
                                     </span>
@@ -712,17 +712,17 @@ export const ProductTable = ({
                         {/* Additional Configurations */}
                         <div>
                             <h4 className="text-xs font-semibold tracking-wider text-[var(--ui-text)] mb-1.5">
-                                Additional Details
+                                {t("Additional Details")}
                             </h4>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                 <div className="px-3 py-2 bg-[var(--ui-surface-muted)] rounded-lg border border-[var(--ui-border)]">
-                                    <span className="text-xs text-[var(--ui-text)] block mb-0.5">Decimal Quantity Sale</span>
+                                    <span className="text-xs text-[var(--ui-text)] block mb-0.5">{t("Decimal Quantity Sale")}</span>
                                     <span className="text-xs font-medium text-[var(--ui-text)]">
-                                        {(selectedProduct as any).isDecimal === "Yes" || (selectedProduct as any).isDecimal === true || (selectedProduct as any).is_decimal === "Yes" || (selectedProduct as any).is_decimal === true ? "Allowed (Fractional quantity supported)" : "Not Allowed (Whole numbers only)"}
+                                        {(selectedProduct as any).isDecimal === "Yes" || (selectedProduct as any).isDecimal === true || (selectedProduct as any).is_decimal === "Yes" || (selectedProduct as any).is_decimal === true ? t("Allowed (Fractional quantity supported)") : t("Not Allowed (Whole numbers only)")}
                                     </span>
                                 </div>
                                 <div className="px-3 py-2 bg-[var(--ui-surface-muted)] rounded-lg border border-[var(--ui-border)]">
-                                    <span className="text-xs text-[var(--ui-text)] block mb-0.5">Packing Levels</span>
+                                    <span className="text-xs text-[var(--ui-text)] block mb-0.5">{t("Packing Levels")}</span>
                                     <span className="text-xs font-medium text-[var(--ui-text)]">
                                         {selectedProduct.packingLevels || (selectedProduct as any).packing_levels || "-"}
                                     </span>
@@ -734,7 +734,7 @@ export const ProductTable = ({
                         {selectedProduct.description && (
                             <div>
                                 <h4 className="text-xs font-semibold tracking-wider text-[var(--ui-text)] mb-1.5">
-                                    Description / Note
+                                    {t("Description / Note")}
                                 </h4>
                                 <div className="px-3 py-2 bg-[var(--ui-surface-muted)] rounded-lg border border-[var(--ui-border)] text-xs font-medium text-[var(--ui-text)]">
                                     {selectedProduct.description}
@@ -749,7 +749,7 @@ export const ProductTable = ({
                                 onClick={closeQuickView}
                                 className="h-8 px-3 text-xs font-medium text-[var(--ui-text)] bg-[var(--ui-surface-sunken)] hover:bg-[var(--ui-border)] rounded-md transition-colors cursor-pointer"
                             >
-                                Close
+                                {t("Close")}
                             </button>
                             {canUpdate("product") && (
                                 <Link
@@ -758,7 +758,7 @@ export const ProductTable = ({
                                     className="h-8 px-3.5 text-xs font-medium text-white bg-[var(--primary-color)] hover:bg-[var(--primary-color-hover)] rounded-md transition-colors inline-flex items-center gap-1.5 cursor-pointer shadow-none"
                                 >
                                     <FiEdit className="w-3.5 h-3.5" />
-                                    <span>Edit Product</span>
+                                    <span>{t("Edit Product")}</span>
                                 </Link>
                             )}
                         </div>
@@ -770,7 +770,7 @@ export const ProductTable = ({
             {productToDelete && isDeleteModalOpen && (
                 <DeleteModal
                     isOpen={isDeleteModalOpen}
-                    title="Delete Product"
+                    title={t("Delete Product")}
                     message={
                         getQuantity(productToDelete) > 0
                             ? `Are you sure you want to delete "${getName(productToDelete)}"? Currently it has ${getProductStockDisplay(productToDelete).displayStock} in stock. Deleting will inactivate and remove it from your inventory.`

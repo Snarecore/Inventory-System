@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { FaPlus, FaMoneyBillWave } from "react-icons/fa";
 import { IoCubeOutline } from "react-icons/io5";
 import { FiCheckCircle, FiAlertTriangle, FiXCircle } from "react-icons/fi";
@@ -17,6 +18,7 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { usePermission } from "@/hooks/usePermission";
 
 const Products = () => {
+    const { t } = useTranslation();
     const { canCreate } = usePermission();
     const [dataLimit, setDataLimit] = useState(10);
     const navigate = useNavigate();
@@ -224,7 +226,7 @@ const Products = () => {
                             className="bg-[var(--primary-color)] hover:bg-[var(--primary-color-hover)] text-white text-xs font-medium cursor-pointer h-8 px-3 rounded-md flex justify-center items-center gap-1.5 transition-all ease-in duration-200 whitespace-nowrap shrink-0 shadow-none"
                         >
                             <FaPlus size={11} className="text-white" />
-                            <span>Add Product</span>
+                            <span>{t("Add Product")}</span>
                         </button>
                     )}
                 </div>
@@ -237,7 +239,7 @@ const Products = () => {
                     <div className="p-3 rounded-xl border bg-[var(--primary-color-light)]/60 border-[var(--primary-color-muted)] hover:border-[var(--primary-color-muted)] flex items-center justify-between gap-2.5 transition-all shadow-xs h-full">
                         <div className="flex flex-col min-w-0">
                             <span className="text-[11px] font-semibold text-[var(--ui-text)] tracking-wider truncate">
-                                Total Products
+                                {t("Total Products")}
                             </span>
                             <span className="text-base sm:text-lg font-bold truncate mt-0.5 text-[var(--primary-color)]">
                                 {metrics.total}
@@ -254,7 +256,7 @@ const Products = () => {
                     <div className="p-3 rounded-xl border bg-[var(--ui-success-light)]/60 border-[var(--ui-success-border)] hover:border-[var(--ui-success-border)] flex items-center justify-between gap-2.5 transition-all shadow-xs h-full">
                         <div className="flex flex-col min-w-0">
                             <span className="text-[11px] font-semibold text-[var(--ui-text)] tracking-wider truncate">
-                                Active Products
+                                {t("Active Products")}
                             </span>
                             <span className="text-base sm:text-lg font-bold truncate mt-0.5 text-[var(--ui-success)]">
                                 {metrics.activeCount}
@@ -271,7 +273,7 @@ const Products = () => {
                     <div className="p-3 rounded-xl border bg-[var(--ui-danger-light)]/60 border-[var(--ui-danger-border)] hover:border-[var(--ui-danger-border)] flex items-center justify-between gap-2.5 transition-all shadow-xs h-full">
                         <div className="flex flex-col min-w-0">
                             <span className="text-[11px] font-semibold text-[var(--ui-text)] tracking-wider truncate">
-                                Inactive Products
+                                {t("Inactive Products")}
                             </span>
                             <span className="text-base sm:text-lg font-bold truncate mt-0.5 text-[var(--ui-danger)]">
                                 {metrics.inactiveCount}
@@ -288,7 +290,7 @@ const Products = () => {
                     <div className="p-3 rounded-xl border bg-[var(--ui-warning-light)]/60 border-[var(--ui-warning-border)] hover:border-[var(--ui-warning-border)] flex items-center justify-between gap-2.5 transition-all shadow-xs h-full">
                         <div className="flex flex-col min-w-0">
                             <span className="text-[11px] font-semibold text-[var(--ui-text)] tracking-wider truncate">
-                                Low Stock Alert
+                                {t("Low Stock Alert")}
                             </span>
                             <span className="text-base sm:text-lg font-bold truncate mt-0.5 text-[var(--ui-warning)]">
                                 {metrics.lowStockCount}
@@ -305,7 +307,7 @@ const Products = () => {
                     <div className="p-3 rounded-xl border bg-[var(--ui-info-light)]/60 border-[var(--ui-info-border)] hover:border-[var(--ui-info-border)] flex items-center justify-between gap-2.5 transition-all shadow-xs h-full">
                         <div className="flex flex-col min-w-0">
                             <span className="text-[11px] font-semibold text-[var(--ui-text)] tracking-wider truncate">
-                                Stock Valuation
+                                {t("Stock Valuation")}
                             </span>
                             <span className="text-base sm:text-lg font-bold truncate mt-0.5 text-[var(--ui-info)]">
                                 ৳ {metrics.totalStockValue.toLocaleString('en-IN')}

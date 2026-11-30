@@ -1,9 +1,11 @@
 import PageHeader from "@/components/page-header/PageHeader";
 import { FaArrowLeft } from "react-icons/fa";
+import { useTranslation } from "react-i18next";
 import CreateProductForm from "./components/ProductForm";
 import { useNavigate, useParams, useSearchParams, useLocation } from "react-router-dom";
 
 const CreateProduct = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { id } = useParams();
   const [searchParams] = useSearchParams();
@@ -24,7 +26,7 @@ const CreateProduct = () => {
           className="bg-[var(--primary-color)] hover:bg-[var(--primary-color-hover)] text-white text-xs font-medium cursor-pointer h-8 px-3 rounded-md flex justify-center items-center gap-1.5 transition-all ease-in duration-200 whitespace-nowrap shrink-0 shadow-none"
         >
           <FaArrowLeft className="text-xs" />
-          <span>Back to Products</span>
+          <span>{t("Back to Products")}</span>
         </button>
       </div>
 

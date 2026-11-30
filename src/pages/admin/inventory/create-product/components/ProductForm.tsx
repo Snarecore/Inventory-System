@@ -1,6 +1,7 @@
 import React, { ChangeEvent, useState, useEffect, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams, useSearchParams, useLocation } from "react-router-dom";
+import { useTranslation } from 'react-i18next';
 import SelectInput from '@/components/form/SelectField';
 import InputField from '@/components/form/TextInput';
 import ToggleInput from '@/components/form/ToggleInput';
@@ -62,6 +63,7 @@ const initialFieldValues: ProductFormState = {
 };
 
 const CreateProductForm = () => {
+    const { t } = useTranslation();
     const { id: routeId } = useParams();
     const [searchParams] = useSearchParams();
     const location = useLocation();
@@ -537,7 +539,7 @@ const CreateProductForm = () => {
                     onClick={() => setIsOpen(!isOpen)}
                 >
                     <h2 className="text-xs sm:text-sm font-bold text-[var(--ui-text)] flex items-center gap-1.5">
-                        {isEditMode ? "Edit Product Information" : "Product Information"}
+                        {isEditMode ? t("Edit Product Information") : t("Product Information")}
                     </h2>
                     <RiArrowDropDownLine
                         className={`text-xl sm:text-2xl text-[var(--ui-text-muted)] transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
@@ -550,7 +552,7 @@ const CreateProductForm = () => {
                             {/* Row 1, Col 1: Product Name */}
                             <div>
                                 <div className="flex items-center justify-between min-h-[20px] mb-1 gap-1">
-                                    <label className="ui-label ui-label-required">Product Name</label>
+                                    <label className="ui-label ui-label-required">{t("Product Name")}</label>
                                 </div>
                                 <InputField
                                     label=""
@@ -559,7 +561,7 @@ const CreateProductForm = () => {
                                     required
                                     value={fieldValues.name}
                                     onChange={handleChange}
-                                    placeholder="e.g. Wireless Mouse"
+                                    placeholder={t("e.g. Wireless Mouse")}
                                 />
                             </div>
 
@@ -567,7 +569,7 @@ const CreateProductForm = () => {
                             <div className="relative z-30">
                                 <div className="flex items-center justify-between min-h-[20px] mb-1 gap-1">
                                     <label className="ui-label">
-                                        Category{isCategoriesLoading ? " (Loading...)" : ""}
+                                        {t("Category")}{isCategoriesLoading ? ` (${t("Loading...")})` : ""}
                                     </label>
                                 </div>
                                 <SelectInput
@@ -575,7 +577,7 @@ const CreateProductForm = () => {
                                     value={selectedCategory}
                                     options={categoryOptions}
                                     onChange={handleCategorySelect}
-                                    placeholder="Select Category"
+                                    placeholder={t("Select Category")}
                                 />
                             </div>
 
@@ -583,13 +585,13 @@ const CreateProductForm = () => {
                             <div className="relative z-20">
                                 <div className="flex items-center justify-between min-h-[20px] mb-1 gap-1">
                                     <label className="ui-label ui-label-required">
-                                        Unit{isUnitsLoading ? " (Loading...)" : ""}
+                                        {t("Unit")}{isUnitsLoading ? ` (${t("Loading...")})` : ""}
                                     </label>
                                     <label 
                                         className="flex items-center gap-1 cursor-pointer select-none"
-                                        title="Allow decimal numbers in quantity"
+                                        title={t("Allow decimal numbers in quantity")}
                                     >
-                                        <span className="text-[10px] font-medium text-[var(--ui-text-subtle)]">Allow Decimal</span>
+                                        <span className="text-[10px] font-medium text-[var(--ui-text-subtle)]">{t("Allow Decimal")}</span>
                                         <ToggleInput
                                             checked={isDecimalAllowed}
                                             onChange={(checked) => handleDecimalToggle(checked)}
@@ -602,7 +604,7 @@ const CreateProductForm = () => {
                                     value={selectedUnit}
                                     options={unitOptions}
                                     onChange={handleUnitSelect}
-                                    placeholder="Select Unit"
+                                    placeholder={t("Select Unit")}
                                 />
                             </div>
 
@@ -610,7 +612,7 @@ const CreateProductForm = () => {
                             <div className="relative z-20">
                                 <div className="flex items-center justify-between min-h-[20px] mb-1 gap-1">
                                     <label className="ui-label">
-                                        Secondary Unit (Optional)
+                                        {t("Secondary Unit (Optional)")}
                                     </label>
                                 </div>
                                 <SelectInput
@@ -618,7 +620,7 @@ const CreateProductForm = () => {
                                     value={selectedSecondaryUnit}
                                     options={secondaryUnitOptions}
                                     onChange={handleSecondaryUnitSelect}
-                                    placeholder={selectedUnit ? "Select Secondary Unit (Optional)" : "Select Unit First"}
+                                    placeholder={selectedUnit ? t("Select Secondary Unit (Optional)") : t("Select Unit First")}
                                     disabled={!selectedUnit || secondaryUnitOptions.length === 0}
                                 />
                             </div>
@@ -628,8 +630,8 @@ const CreateProductForm = () => {
                                 <div className="flex items-center justify-between min-h-[20px] mb-1 gap-1">
                                     <label htmlFor="packing_levels" className="ui-label truncate">
                                         {selectedUnit && selectedSecondaryUnit 
-                                            ? `Conversion Ratio (1 ${selectedUnit.label} = ?)` 
-                                            : "Packing Levels (Optional)"}
+                                            ? t("Conversion Ratio (1 {{unit}} = ?)", { unit: selectedUnit.label, defaultValue: `Conversion Ratio (1 ${selectedUnit.label} = ?)` })
+                                            : t("Packing Levels (Optional)")}
                                     </label>
                                     {selectedUnit && selectedSecondaryUnit && fieldValues.packing_levels ? (
                                         <span className="text-[10px] font-semibold text-[var(--primary-color)] bg-[var(--primary-color-light)] border border-[var(--primary-color-muted)] px-1.5 py-0.5 rounded whitespace-nowrap select-none leading-none shrink-0">
@@ -649,7 +651,7 @@ const CreateProductForm = () => {
                                     onChange={handleChange}
                                     placeholder={selectedUnit && selectedSecondaryUnit 
                                         ? `e.g. 10 (1 ${selectedUnit.label} = 10 ${selectedSecondaryUnit.label})` 
-                                        : "e.g. 10 pcs/box"}
+                                        : t("e.g. 10 pcs/box")}
                                 />
                             </div>
 
@@ -657,7 +659,7 @@ const CreateProductForm = () => {
                             <div>
                                 <div className="flex items-center justify-between min-h-[20px] mb-1 gap-1">
                                     <label htmlFor="buy_price" className="ui-label ui-label-required truncate">
-                                        Buy Price (৳)
+                                        {t("Buy Price (৳)")}
                                     </label>
                                     {conversionFactor && fieldValues.buy_price && Number(fieldValues.buy_price) > 0 ? (
                                         <span className="text-[10px] font-bold text-[var(--primary-color)] bg-[var(--primary-color-light)] border border-[var(--primary-color-muted)] px-1.5 py-0.5 rounded leading-none whitespace-nowrap shrink-0">
@@ -680,7 +682,7 @@ const CreateProductForm = () => {
                             <div>
                                 <div className="flex items-center justify-between min-h-[20px] mb-1 gap-1">
                                     <label htmlFor="sell_price" className="ui-label ui-label-required truncate">
-                                        Sell Price (৳)
+                                        {t("Sell Price (৳)")}
                                     </label>
                                     {conversionFactor && fieldValues.sell_price && Number(fieldValues.sell_price) > 0 ? (
                                         <span className="text-[10px] font-bold text-[var(--ui-success-dark)] bg-[var(--ui-success-light)] border border-[var(--ui-success-border)] px-1.5 py-0.5 rounded leading-none whitespace-nowrap shrink-0">
@@ -703,7 +705,7 @@ const CreateProductForm = () => {
                             <div>
                                 <div className="flex items-center justify-between min-h-[20px] mb-1 gap-1">
                                     <label className="ui-label">
-                                        {activePricingUnit ? `Quantity (${activePricingUnit})` : "Quantity"}
+                                        {activePricingUnit ? `${t("Quantity")} (${activePricingUnit})` : t("Quantity")}
                                     </label>
                                 </div>
                                 <InputField
@@ -725,7 +727,7 @@ const CreateProductForm = () => {
                             {/* Row 3, Col 1: Low Stock Alert */}
                             <div>
                                 <div className="flex items-center justify-between min-h-[20px] mb-1 gap-1">
-                                    <label className="ui-label">Low Stock Alert</label>
+                                    <label className="ui-label">{t("Low Stock Alert")}</label>
                                 </div>
                                 <InputField
                                     label=""
@@ -741,11 +743,11 @@ const CreateProductForm = () => {
                             <div>
                                 <div className="flex items-center justify-between min-h-[20px] mb-1 gap-1">
                                     <label htmlFor="pcode" className="ui-label flex items-center gap-1.5">
-                                        <span>Product Code</span>
+                                        <span>{t("Product Code")}</span>
                                         <FaLock size={10} className="text-[var(--ui-text-subtle)]" />
                                     </label>
                                     <span className="text-[9px] font-medium text-[var(--ui-text-subtle)] bg-[var(--ui-surface-sunken)] px-1.5 py-0.5 rounded border border-[var(--ui-border)]">
-                                        System Generated
+                                        {t("System Generated")}
                                     </span>
                                 </div>
                                 <InputField
@@ -764,11 +766,11 @@ const CreateProductForm = () => {
                             <div>
                                 <div className="flex items-center justify-between min-h-[20px] mb-1 gap-1">
                                     <label htmlFor="sku" className="ui-label flex items-center gap-1.5">
-                                        <span>SKU</span>
+                                        <span>{t("SKU")}</span>
                                         <FaLock size={10} className="text-[var(--ui-text-subtle)]" />
                                     </label>
                                     <span className="text-[9px] font-medium text-[var(--ui-text-subtle)] bg-[var(--ui-surface-sunken)] px-1.5 py-0.5 rounded border border-[var(--ui-border)]">
-                                        System Generated
+                                        {t("System Generated")}
                                     </span>
                                 </div>
                                 <InputField
@@ -787,11 +789,11 @@ const CreateProductForm = () => {
                             <div>
                                 <div className="flex items-center justify-between min-h-[20px] mb-1 gap-1">
                                     <label htmlFor="barcode" className="ui-label flex items-center gap-1.5">
-                                        <span>Barcode</span>
+                                        <span>{t("Barcode")}</span>
                                         <FaLock size={10} className="text-[var(--ui-text-subtle)]" />
                                     </label>
                                     <span className="text-[9px] font-medium text-[var(--ui-text-subtle)] bg-[var(--ui-surface-sunken)] px-1.5 py-0.5 rounded border border-[var(--ui-border)]">
-                                        System Generated
+                                        {t("System Generated")}
                                     </span>
                                 </div>
                                 <InputField
@@ -816,7 +818,7 @@ const CreateProductForm = () => {
                 {/* Status Toggle on Left */}
                 <div className="flex items-center gap-2.5">
                     <span className="text-xs font-semibold text-[var(--ui-text)]">
-                        Status
+                        {t("Status")}
                     </span>
                     <ToggleInput
                         name="status"
@@ -827,7 +829,7 @@ const CreateProductForm = () => {
                     <span className={`text-[11px] font-semibold px-2 py-0.5 rounded ${
                         fieldValues.status === "active" ? "bg-[var(--ui-success-light)] text-[var(--ui-success)]" : "bg-[var(--ui-surface-sunken)] text-[var(--ui-text-muted)]"
                     }`}>
-                        {fieldValues.status === "active" ? "Active" : "Inactive"}
+                        {fieldValues.status === "active" ? t("Active") : t("Inactive")}
                     </span>
                 </div>
 
@@ -839,7 +841,7 @@ const CreateProductForm = () => {
                         disabled={isLoading}
                         className="h-8 px-3.5 text-xs font-medium rounded-md border border-[var(--ui-border)] bg-[var(--ui-surface)] hover:bg-[var(--ui-surface-sunken)] text-[var(--ui-text)] transition-colors cursor-pointer disabled:opacity-50"
                     >
-                        Cancel
+                        {t("Cancel")}
                     </button>
                     <button
                         type="button"
@@ -850,10 +852,10 @@ const CreateProductForm = () => {
                         {isLoading ? (
                             <>
                                 <FaSpinner className="animate-spin -ml-0.5 text-white" size={13} />
-                                <span>Saving...</span>
+                                <span>{t("Saving...")}</span>
                             </>
                         ) : (
-                            <span>{isEditMode ? "Update Product" : "Save Product"}</span>
+                            <span>{isEditMode ? t("Update Product") : t("Save Product")}</span>
                         )}
                     </button>
                 </div>
