@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { FiLock, FiAlertCircle } from "react-icons/fi";
 import { usePinVerification } from "@/hooks/usePinVerification";
@@ -71,9 +72,9 @@ export const PinVerificationModal: React.FC<PinVerificationModalProps> = ({
     await verifyPin();
   };
 
-  return (
+  return createPortal(
     <div
-      className="ui-modal-backdrop fixed inset-0 flex items-center justify-center bg-[color-mix(in_srgb,var(--ui-text)_72%,transparent)] bg-opacity-50 z-[9999] p-2"
+      className="ui-modal-backdrop fixed inset-0 flex items-center justify-center bg-[color-mix(in_srgb,var(--ui-text)_72%,transparent)] bg-opacity-50 z-[99999] p-2"
       role="dialog"
       aria-modal="true"
       aria-labelledby="pin-modal-title"
@@ -159,7 +160,8 @@ export const PinVerificationModal: React.FC<PinVerificationModalProps> = ({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

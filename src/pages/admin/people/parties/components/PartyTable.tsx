@@ -20,6 +20,7 @@ import {
 import ColumnVisibilityDropdown, { type ColumnItem } from "@/components/table-components/ColumnVisibilityDropdown";
 import type { PartyItem } from "@/types";
 import { usePermission } from "@/hooks/usePermission";
+import { useTranslation } from "react-i18next";
 
 interface PartyTableProps {
   parties: PartyItem[];
@@ -71,19 +72,20 @@ export const PartyTable: React.FC<PartyTableProps> = ({
   onRefresh: _onRefresh,
   onToggleStatus,
 }) => {
+  const { t } = useTranslation();
   const { canUpdate } = usePermission();
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
 
   const typeOptions = [
-    { label: "All Parties", value: "" },
-    { label: "Customers", value: "CUSTOMER" },
-    { label: "Suppliers", value: "SUPPLIER" },
+    { label: t("All Parties"), value: "" },
+    { label: t("Customers"), value: "CUSTOMER" },
+    { label: t("Suppliers"), value: "SUPPLIER" },
   ];
 
   const statusOptions = [
-    { label: "All Status", value: "" },
-    { label: "Active", value: "active" },
-    { label: "Inactive", value: "inactive" },
+    { label: t("All Status"), value: "" },
+    { label: t("Active"), value: "active" },
+    { label: t("Inactive"), value: "inactive" },
   ];
 
   const renderSortHeader = (label: string, activeKey: "name" | "amount") => {
@@ -109,7 +111,7 @@ export const PartyTable: React.FC<PartyTableProps> = ({
           setSortBy ? "cursor-pointer" : ""
         }`}
       >
-        <span>{label}</span>
+        <span>{t(label)}</span>
         <FiChevronDown
           size={11}
           className={`text-current transition-transform duration-200 ${
@@ -127,20 +129,20 @@ export const PartyTable: React.FC<PartyTableProps> = ({
     align: string;
     width: string;
   }[] = [
-    { key: "sl", label: "SL", align: "text-left", width: "w-[4.285%]" },
+    { key: "sl", label: t("SL"), align: "text-left", width: "w-[4.285%]" },
     {
       key: "name",
-      label: "Names",
+      label: t("Names"),
       headerNode: renderSortHeader("Names", "name"),
       align: "text-left",
       width: "w-[10.285%]",
     },
-    { key: "type", label: "Type", align: "text-left", width: "w-[12.285%]" },
-    { key: "contact", label: "Contact Info", align: "text-left", width: "w-[14.285%]" },
-    { key: "address", label: "Address", align: "text-center", width: "w-[14.285%]" },
+    { key: "type", label: t("Type"), align: "text-left", width: "w-[12.285%]" },
+    { key: "contact", label: t("Contact Info"), align: "text-left", width: "w-[14.285%]" },
+    { key: "address", label: t("Address"), align: "text-center", width: "w-[14.285%]" },
     {
       key: "balance",
-      label: "Opening Balance",
+      label: t("Opening Balance"),
       headerNode: (
         <div className="flex justify-end">
           {renderSortHeader("Opening Balance", "amount")}
@@ -149,8 +151,8 @@ export const PartyTable: React.FC<PartyTableProps> = ({
       align: "text-right",
       width: "w-[14.285%]",
     },
-    { key: "status", label: "Status", align: "text-right", width: "w-[14.285%]" },
-    { key: "action", label: "Actions", align: "text-right", width: "w-[14.285%]" },
+    { key: "status", label: t("Status"), align: "text-right", width: "w-[14.285%]" },
+    { key: "action", label: t("Actions"), align: "text-right", width: "w-[14.285%]" },
   ];
 
   const availableColumns: ColumnItem[] = tableHeaders.map((h) => ({ key: h.key, label: h.label }));
@@ -232,7 +234,7 @@ export const PartyTable: React.FC<PartyTableProps> = ({
                   setSearchQuery(value);
                   setCurrentPageNumber(1);
                 }}
-                placeholder="Search parties..."
+                placeholder={t("Search parties...")}
               />
             </div>
           </div>
@@ -241,7 +243,7 @@ export const PartyTable: React.FC<PartyTableProps> = ({
           <div className="flex flex-wrap items-center gap-2">
             {/* Quick Type Pills / Dropdown */}
             <DropdownFilter
-              title="Party Type"
+              title={t("Party Type")}
               options={typeOptions}
               selectedOption={
                 typeFilter ? typeOptions.find((o) => o.value === typeFilter) || null : null
@@ -257,7 +259,7 @@ export const PartyTable: React.FC<PartyTableProps> = ({
 
             {/* Status Dropdown */}
             <DropdownFilter
-              title="Status"
+              title={t("Status")}
               options={statusOptions}
               selectedOption={
                 statusFilter ? statusOptions.find((o) => o.value === statusFilter) || null : null
@@ -345,7 +347,7 @@ export const PartyTable: React.FC<PartyTableProps> = ({
                                   : "bg-[var(--primary-color-muted)] text-[var(--primary-color-dark)] border-[var(--primary-color-muted)]"
                               }`}
                             >
-                              {type}
+                              {type === "SUPPLIER" ? t("Supplier") : t("Customer")}
                             </span>
                           </td>
                         )}
@@ -386,9 +388,9 @@ export const PartyTable: React.FC<PartyTableProps> = ({
                                     ? "bg-[var(--ui-success-border)] text-[var(--ui-success-dark)] border-[var(--ui-success-border)] hover:bg-[var(--ui-success-border)]"
                                     : "bg-[var(--ui-danger-border)] text-[var(--ui-danger-dark)] border-[var(--ui-danger-border)] hover:bg-[var(--ui-danger-border)]"
                                 }`}
-                                title="Click to toggle status"
+                                title={t("Click to toggle status")}
                               >
-                                {active ? "Active" : "Inactive"}
+                                {active ? t("Active") : t("Inactive")}
                               </button>
                             ) : (
                               <span
@@ -398,7 +400,7 @@ export const PartyTable: React.FC<PartyTableProps> = ({
                                     : "bg-[var(--ui-danger-border)] text-[var(--ui-danger-dark)] border-[var(--ui-danger-border)]"
                                 }`}
                               >
-                                {active ? "Active" : "Inactive"}
+                                {active ? t("Active") : t("Inactive")}
                               </span>
                             )}
                           </td>
@@ -409,11 +411,11 @@ export const PartyTable: React.FC<PartyTableProps> = ({
                           <td className="py-2 px-3 text-right">
                             <TableActionButtons
                               onView={() => onView(party)}
-                              viewTitle="Quick View Details"
+                              viewTitle={t("Quick View Details")}
                               onEdit={canUpdate("parties") ? () => onEdit(party) : undefined}
-                              editTitle="Edit Party"
+                              editTitle={t("Edit Party")}
                               onMessage={onMessage ? () => onMessage(party) : undefined}
-                              messageTitle="Send SMS / Message"
+                              messageTitle={t("Send SMS / Message")}
                               className="justify-end"
                             />
                           </td>
@@ -427,13 +429,13 @@ export const PartyTable: React.FC<PartyTableProps> = ({
                       <EmptyState
                         title={
                           searchQuery || typeFilter || statusFilter
-                            ? "No parties matching your search/filters"
-                            : "No parties available"
+                            ? t("No parties matching your search/filters")
+                            : t("No parties available")
                         }
                         description={
                           searchQuery || typeFilter || statusFilter
-                            ? "Try clearing the search or filters to see all parties."
-                            : "Click 'Add Party' above to create your first party."
+                            ? t("Try clearing the search or filters to see all parties.")
+                            : t("Click 'Add Party' above to create your first party.")
                         }
                       />
                     </td>
@@ -453,7 +455,7 @@ export const PartyTable: React.FC<PartyTableProps> = ({
               setDataLimit={setDataLimit}
               setCurrentPageNumber={setCurrentPageNumber}
               handlePagination={handlePagination}
-              entityLabel="parties"
+              entityLabel={t("parties")}
             />
           )}
         </>

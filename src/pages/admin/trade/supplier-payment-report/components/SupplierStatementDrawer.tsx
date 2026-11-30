@@ -174,7 +174,7 @@ export const SupplierStatementDrawer: React.FC<
     <DrawerModal
       isOpen={isOpen}
       onClose={onClose}
-      title="Supplier Ledger & Statement / সরবরাহকারী খতিয়ান"
+      title="Supplier Ledger & Statement / সাপ্লায়ার খতিয়ান"
       icon={<FaStore className="text-[var(--primary-color)]" />}
       maxWidth="max-w-4xl sm:max-w-5xl"
     >

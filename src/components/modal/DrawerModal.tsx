@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { FaTimesCircle } from "react-icons/fa";
 import { useFormKeyboardNavigation } from "@/hooks/useFormKeyboardNavigation";
@@ -34,7 +35,7 @@ const DrawerModal: React.FC<DrawerModalProps> = ({
   children,
   footerButtons,
   maxWidth = "max-w-[340px]",
-  zIndex = "z-50",
+  zIndex = "z-[99999]",
   className = "",
   headerClassName = "",
   bodyClassName = "",
@@ -82,7 +83,7 @@ const DrawerModal: React.FC<DrawerModalProps> = ({
     return <div className="flex flex-col flex-1 min-h-0 overflow-hidden">{content}</div>;
   };
 
-  return (
+  return createPortal(
     <AnimatePresence>
       {isOpen && (
         <div className={`fixed inset-0 ${zIndex} overflow-hidden`}>
@@ -155,7 +156,8 @@ const DrawerModal: React.FC<DrawerModalProps> = ({
           </div>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 };
 

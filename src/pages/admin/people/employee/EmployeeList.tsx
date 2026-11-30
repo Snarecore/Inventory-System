@@ -29,6 +29,7 @@ import EmployeeDetailsModal from "./components/EmployeeDetailsModal";
 import { isEmployeeActive } from "@/services/employee-service";
 import { getFileViewUrl } from "@/services/file-upload-service";
 import { usePermission } from "@/hooks/usePermission";
+import { useTranslation } from "react-i18next";
 import {
   FaCheckCircle,
   FaEdit,
@@ -42,6 +43,7 @@ import {
 import { FiAlertCircle, FiCheckCircle } from "react-icons/fi";
 
 export const EmployeeList: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { canCreate, canUpdate } = usePermission();
   const { data: employees = [], isLoading, refetch, isRefetching } = useEmployeeListQuery();
@@ -128,7 +130,7 @@ export const EmployeeList: React.FC = () => {
     () => [
       {
         key: "all" as const,
-        label: "All Employees",
+        label: t("All Employees"),
         count: employees.length,
         icon: null,
         activeText: "text-[var(--primary-color,#009fe3)]",
@@ -136,7 +138,7 @@ export const EmployeeList: React.FC = () => {
       },
       {
         key: "active" as const,
-        label: "Active",
+        label: t("Active"),
         count: activeCount,
         icon: FaCheckCircle,
         activeText: "text-emerald-600 dark:text-emerald-400",
@@ -144,7 +146,7 @@ export const EmployeeList: React.FC = () => {
       },
       {
         key: "inactive" as const,
-        label: "Inactive",
+        label: t("Inactive"),
         count: inactiveCount,
         icon: FaTimesCircle,
         activeText: "text-rose-600 dark:text-rose-400",
@@ -152,14 +154,14 @@ export const EmployeeList: React.FC = () => {
       },
       {
         key: "app" as const,
-        label: "App Access",
+        label: t("App Access"),
         count: appAccessCount,
         icon: FaMobileAlt,
         activeText: "text-[var(--primary-color,#009fe3)] dark:text-sky-400",
         activeBadge: "bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300",
       },
     ],
-    [employees.length, activeCount, inactiveCount, appAccessCount]
+    [employees.length, activeCount, inactiveCount, appAccessCount, t]
   );
 
   // Sort employees: latest / last entry always appears at the top (DESC)
@@ -312,7 +314,7 @@ export const EmployeeList: React.FC = () => {
           <RefreshButton onClick={() => refetch()} isLoading={isLoading || isRefetching} />
           {canCreate("employee") && (
             <Button
-              label="Add Employee"
+              label={t("Add Employee")}
               onClick={() => navigate("/admin/employee-entry")}
               color="var(--primary-color)"
               hoverColor="var(--primary-color-hover)"
@@ -336,7 +338,7 @@ export const EmployeeList: React.FC = () => {
                   setSearch(v);
                   setCurrentPage(1);
                 }}
-                placeholder="Search employee name, code, phone, role..."
+                placeholder={t("Search employee name, code, phone, role...")}
               />
             </div>
 
@@ -389,7 +391,7 @@ export const EmployeeList: React.FC = () => {
               <ExcelExportButton
                 onClick={handleExportExcel}
                 disabled={employees.length === 0}
-                title="Download Employees Excel Report"
+                title={t("Download Employees Excel Report")}
               />
             </div>
           </div>
@@ -404,15 +406,15 @@ export const EmployeeList: React.FC = () => {
           ) : (
             <Table minWidth={1000}>
               <TableHead>
-                <TableTh width={50} align="center">SL</TableTh>
-                <TableTh width={230}>Employee Name</TableTh>
-                <TableTh width={110} align="center">Code</TableTh>
-                <TableTh width={130}>Phone</TableTh>
-                <TableTh width={170}>Designation</TableTh>
-                <TableTh width={140}>Department</TableTh>
-                <TableTh width={110} align="center">App Access</TableTh>
-                <TableTh width={100} align="center">Status</TableTh>
-                <TableTh width={150} align="center">Actions</TableTh>
+                <TableTh width={50} align="center">{t("SL")}</TableTh>
+                <TableTh width={230}>{t("Employee Name")}</TableTh>
+                <TableTh width={110} align="center">{t("Code")}</TableTh>
+                <TableTh width={130}>{t("Phone")}</TableTh>
+                <TableTh width={170}>{t("Designation")}</TableTh>
+                <TableTh width={140}>{t("Department")}</TableTh>
+                <TableTh width={110} align="center">{t("App Access")}</TableTh>
+                <TableTh width={100} align="center">{t("Status")}</TableTh>
+                <TableTh width={150} align="center">{t("Actions")}</TableTh>
               </TableHead>
 
               <TableBody>
@@ -507,7 +509,7 @@ export const EmployeeList: React.FC = () => {
                                 title={`Username: ${item.appUsername || item.phoneNumber}`}
                               >
                                 <FaMobileAlt size={9} />
-                                <span>Active</span>
+                                <span>{t("Active")}</span>
                               </span>
                             ) : (
                               <span
@@ -515,7 +517,7 @@ export const EmployeeList: React.FC = () => {
                                 title="Account inactive - app access suspended"
                               >
                                 <FaMobileAlt size={9} />
-                                <span>Suspended</span>
+                                <span>{t("Suspended")}</span>
                               </span>
                             )
                           ) : (
@@ -532,7 +534,7 @@ export const EmployeeList: React.FC = () => {
                                 : "bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800"
                             }`}
                           >
-                            {empActive ? "Active" : "Inactive"}
+                            {empActive ? t("Active") : t("Inactive")}
                           </span>
                         </TableCell>
 
@@ -643,7 +645,7 @@ export const EmployeeList: React.FC = () => {
             setPageSize(sz);
             setCurrentPage(1);
           }}
-          entityLabel="employees"
+          entityLabel={t("employees")}
         />
       </TableContainer>
 

@@ -18,7 +18,7 @@ import type { FeatureItem } from '@/types'
 const features: FeatureItem[] = [
   {
     title: 'বিক্রয় ও ক্রয় ব্যবস্থাপনা',
-    description: 'ইনভয়েস তৈরি, ক্রয় ও সরবরাহকারীর তথ্য সংরক্ষণ।',
+    description: 'ইনভয়েস তৈরি, ক্রয় ও সাপ্লায়ারের তথ্য সংরক্ষণ।',
     icon: HiOutlineDocumentText,
   },
   {
@@ -33,7 +33,7 @@ const features: FeatureItem[] = [
   },
   {
     title: 'কাস্টমার ও সাপ্লায়ার ম্যানেজমেন্ট',
-    description: 'গ্রাহক ও সরবরাহকারীর তথ্য সংরক্ষণ ও পরিচালনা করুন।',
+    description: 'কাস্টমার ও সাপ্লায়ারের তথ্য সংরক্ষণ ও পরিচালনা করুন।',
     icon: HiOutlineUserGroup,
   },
   {

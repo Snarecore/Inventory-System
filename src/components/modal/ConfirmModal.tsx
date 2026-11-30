@@ -1,4 +1,5 @@
 import React, { useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { FiCheckCircle, FiSave, FiAlertCircle, FiHelpCircle } from "react-icons/fi";
 
@@ -46,8 +47,8 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
     onConfirm();
   };
 
-  return (
-    <div className="ui-modal-backdrop fixed inset-0 flex items-center justify-center bg-[color-mix(in_srgb,var(--ui-text)_72%,transparent)] bg-opacity-50 z-[9999] p-2">
+  return createPortal(
+    <div className="ui-modal-backdrop fixed inset-0 flex items-center justify-center bg-[color-mix(in_srgb,var(--ui-text)_72%,transparent)] bg-opacity-50 z-[99999] p-2">
       <div
         className="ui-modal-panel bg-[var(--ui-surface)] rounded-lg shadow-lg w-[400px] p-10 relative"
         role="dialog"
@@ -93,7 +94,8 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

@@ -22,6 +22,7 @@ import { formatMoney } from "@/utils/formatters";
 import { buildAndDownloadExcel } from "@/utils/excel-export";
 import { useDebounce } from "@/hooks/useDebounce";
 import type { ReportDateFilterProps } from "@/utils/trade-report-helpers";
+import { useTranslation } from "react-i18next";
 
 interface StockAdjustmentTableProps extends ReportDateFilterProps {
   items: StockAdjustmentReportItem[];
@@ -39,6 +40,7 @@ export const StockAdjustmentTable: React.FC<StockAdjustmentTableProps> = ({
   onDateChange,
   onViewDetails,
 }) => {
+  const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("");
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
@@ -49,9 +51,9 @@ export const StockAdjustmentTable: React.FC<StockAdjustmentTableProps> = ({
   const debouncedSearch = useDebounce(searchQuery, 300);
 
   const typeOptions = [
-    { label: "All Types", value: "" },
-    { label: "Stock In (+)", value: "IN" },
-    { label: "Stock Out (-)", value: "OUT" },
+    { label: t("All Types"), value: "" },
+    { label: t("Stock In (+)"), value: "IN" },
+    { label: t("Stock Out (-)"), value: "OUT" },
   ];
 
   // Filtering
@@ -163,7 +165,7 @@ export const StockAdjustmentTable: React.FC<StockAdjustmentTableProps> = ({
                   setSearchQuery(value);
                   setCurrentPage(1);
                 }}
-                placeholder="Search by product, P-code..."
+                placeholder={t("Search by product, P-code...")}
               />
             </div>
 
@@ -180,7 +182,7 @@ export const StockAdjustmentTable: React.FC<StockAdjustmentTableProps> = ({
           {/* Right: Type Filter & Excel Button */}
           <div className="flex flex-wrap items-center gap-2">
             <DropdownFilter
-              title="Adjustment Type"
+              title={t("Adjustment Type")}
               options={typeOptions}
               selectedOption={
                 typeFilter ? typeOptions.find((o) => o.value === typeFilter) || null : null
@@ -197,7 +199,7 @@ export const StockAdjustmentTable: React.FC<StockAdjustmentTableProps> = ({
             <ExcelExportButton
               onClick={handleExportExcel}
               disabled={filteredList.length === 0}
-              title="Download Stock Adjustments Excel Report"
+              title={t("Download Stock Adjustments Excel Report")}
             />
           </div>
         </div>
@@ -212,15 +214,15 @@ export const StockAdjustmentTable: React.FC<StockAdjustmentTableProps> = ({
         ) : (
           <Table className="table-fixed min-w-[950px]">
             <TableHead>
-              <TableTh width="5%">SL</TableTh>
-              <TableTh width="15%">P-Code</TableTh>
-              <TableTh width="23%">Product Name</TableTh>
-              <TableTh width="12%">Type</TableTh>
-              <TableTh width="10%" align="right">Prev Qty</TableTh>
-              <TableTh width="11%" align="right">Adjusted Qty</TableTh>
-              <TableTh width="9%" align="right">New Qty</TableTh>
-              <TableTh width="9%" align="right">Value (৳)</TableTh>
-              <TableTh width="6%" align="right">Actions</TableTh>
+              <TableTh width="5%">{t("SL")}</TableTh>
+              <TableTh width="15%">{t("P-Code")}</TableTh>
+              <TableTh width="23%">{t("Product Name")}</TableTh>
+              <TableTh width="12%">{t("Type")}</TableTh>
+              <TableTh width="10%" align="right">{t("Prev Qty")}</TableTh>
+              <TableTh width="11%" align="right">{t("Adjusted Qty")}</TableTh>
+              <TableTh width="9%" align="right">{t("New Qty")}</TableTh>
+              <TableTh width="9%" align="right">{t("Value (৳)")}</TableTh>
+              <TableTh width="6%" align="right">{t("Actions")}</TableTh>
             </TableHead>
 
             <TableBody>
@@ -230,13 +232,13 @@ export const StockAdjustmentTable: React.FC<StockAdjustmentTableProps> = ({
                     <EmptyState
                       title={
                         searchQuery || typeFilter || (startDate && endDate)
-                          ? "No adjustments matching your filters"
-                          : "No stock adjustments recorded yet"
+                          ? t("No adjustments matching your filters")
+                          : t("No stock adjustments recorded yet")
                       }
                       description={
                         searchQuery || typeFilter || (startDate && endDate)
-                          ? "Try adjusting your date range, search query, or type filter to see adjustment records."
-                          : "Click 'Record Adjustment' above to adjust product stock levels."
+                          ? t("Try adjusting your date range, search query, or type filter to see adjustment records.")
+                          : t("Click 'Record Adjustment' above to adjust product stock levels.")
                       }
                     />
                   </td>
@@ -283,7 +285,7 @@ export const StockAdjustmentTable: React.FC<StockAdjustmentTableProps> = ({
                               : "bg-[var(--ui-success-border)] text-[var(--ui-success-dark)] border-[var(--ui-success-border)]"
                           }`}
                         >
-                          {isOut ? "Stock Out (-)" : "Stock In (+)"}
+                          {isOut ? t("Stock Out (-)") : t("Stock In (+)")}
                         </span>
                       </td>
 
@@ -315,7 +317,7 @@ export const StockAdjustmentTable: React.FC<StockAdjustmentTableProps> = ({
                       <td className="py-2 px-3 text-right">
                         <TableActionButtons
                           onView={() => onViewDetails(item)}
-                          viewTitle="View Adjustment Details"
+                          viewTitle={t("View Adjustment Details")}
                           className="justify-end"
                         />
                       </td>
@@ -341,7 +343,7 @@ export const StockAdjustmentTable: React.FC<StockAdjustmentTableProps> = ({
           }}
           setCurrentPageNumber={setCurrentPage}
           handlePagination={(d) => setCurrentPage(d.selected + 1)}
-          entityLabel="adjustments"
+          entityLabel={t("adjustments")}
         />
       )}
     </TableContainer>

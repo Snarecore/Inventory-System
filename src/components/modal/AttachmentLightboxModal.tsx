@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { createPortal } from "react-dom";
 import { FiDownload, FiPrinter, FiZoomIn, FiZoomOut, FiRotateCw, FiX, FiMaximize2 } from "react-icons/fi";
 import { IoDocumentTextOutline } from "react-icons/io5";
 
@@ -105,7 +106,7 @@ export const AttachmentLightboxModal: React.FC<AttachmentLightboxModalProps> = (
     }
   };
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/80 backdrop-blur-xs p-2 sm:p-4 animate-in fade-in duration-200">
       <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[95vh] flex flex-col overflow-hidden border border-gray-200">
         {/* Header Bar */}
@@ -229,7 +230,8 @@ export const AttachmentLightboxModal: React.FC<AttachmentLightboxModalProps> = (
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

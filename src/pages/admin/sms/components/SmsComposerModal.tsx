@@ -17,6 +17,7 @@ import { useSendSms } from "@/hooks/useSms";
 import { useTradeParties } from "@/hooks/useTradeParties";
 import { getUserInfo } from "@/utils/auth-storage";
 import { showErrorToast } from "@/utils/toast-utils";
+import { useTranslation } from "react-i18next";
 
 interface TemplateItem {
   id: string;
@@ -94,6 +95,7 @@ export const SmsComposerModal: React.FC<SmsComposerModalProps> = ({
   initialMessage = "",
   initialRecipientName = "",
 }) => {
+  const { t } = useTranslation();
   const sendSmsMutation = useSendSms();
 
   const [recipientMode, setRecipientMode] = useState<RecipientMode>(
@@ -135,7 +137,7 @@ export const SmsComposerModal: React.FC<SmsComposerModalProps> = ({
   }, [isCustomer, isSupplier, customerParties, supplierParties]);
 
   const isPartyLoading = isCustomer ? isCustomersLoading : isSupplier ? isSuppliersLoading : false;
-  const partyLabel = isCustomer ? "Customer" : "Supplier";
+  const partyLabel = isCustomer ? t("Customer") : t("Supplier");
 
   const partyOptions = useMemo(() => {
     return activePartyList.map((p) => ({
@@ -226,13 +228,13 @@ export const SmsComposerModal: React.FC<SmsComposerModalProps> = ({
     <DrawerModal
       isOpen={isOpen}
       onClose={onClose}
-      title="Send SMS Message"
+      title={t("Send SMS Message")}
       icon={<FaPaperPlane size={13} className="text-[var(--primary-color)]" />}
       maxWidth="max-w-[360px] sm:max-w-[375px]"
       footerButtons={
         <div className="flex items-center justify-end gap-2 w-full">
           <Button
-            label="Cancel"
+            label={t("Cancel")}
             type="button"
             onClick={onClose}
             disabled={sendSmsMutation.isPending}
@@ -241,7 +243,7 @@ export const SmsComposerModal: React.FC<SmsComposerModalProps> = ({
             buttonClass="!text-xs !py-1.5 !px-3.5"
           />
           <Button
-            label={sendSmsMutation.isPending ? "Sending..." : "Send Message"}
+            label={sendSmsMutation.isPending ? t("Sending...") : t("Send Message")}
             type="button"
             onClick={handleSend}
             disabled={sendSmsMutation.isPending || !phoneNumber.trim() || !message.trim()}
@@ -259,10 +261,10 @@ export const SmsComposerModal: React.FC<SmsComposerModalProps> = ({
         {/* Recipient Mode Segmented Controller */}
         <div>
           <label className="text-xs font-semibold text-[var(--ui-text-muted)] block mb-0.5">
-            Recipient Type
+            {t("Recipient Type")}
           </label>
           <div className="bg-[var(--ui-surface-muted)] p-0.5 rounded-lg border border-[var(--ui-border)] grid grid-cols-3 gap-1">
-            {RECIPIENT_MODES.map(({ mode, label, icon: Icon }) => (
+            {RECIPIENT_MODES.map(({ mode, icon: Icon }) => (
               <button
                 key={mode}
                 type="button"
@@ -285,7 +287,7 @@ export const SmsComposerModal: React.FC<SmsComposerModalProps> = ({
                       : "text-[var(--ui-text-subtle)]"
                   }
                 />
-                {label}
+                {mode === "CUSTOMER" ? t("Customer") : mode === "SUPPLIER" ? t("Supplier") : t("Direct Number")}
               </button>
             ))}
           </div>
@@ -295,16 +297,16 @@ export const SmsComposerModal: React.FC<SmsComposerModalProps> = ({
         {recipientMode !== "DIRECT" ? (
           <div className="grid grid-cols-2 gap-2">
             <SelectInput
-              label={`Select ${partyLabel}`}
+              label={isCustomer ? t("Select Customer") : t("Select Supplier")}
               value={selectedPartyOption}
               options={partyOptions}
               onChange={(opt) => handleSelectParty(opt.value)}
-              placeholder={`-- Choose ${partyLabel} --`}
+              placeholder={`-- ${t("Choose")} ${partyLabel} --`}
               disabled={isPartyLoading}
             />
 
             <TextInput
-              label="Recipient Phone"
+              label={t("Recipient Phone")}
               placeholder="01XXXXXXXXX"
               value={phoneNumber}
               onChange={(e) => setPhoneNumber(e.target.value)}
@@ -312,7 +314,7 @@ export const SmsComposerModal: React.FC<SmsComposerModalProps> = ({
           </div>
         ) : (
           <TextInput
-            label="Recipient Phone Number"
+            label={t("Recipient Phone Number")}
             placeholder="01XXXXXXXXX"
             value={phoneNumber}
             onChange={(e) => setPhoneNumber(e.target.value)}
@@ -332,11 +334,11 @@ export const SmsComposerModal: React.FC<SmsComposerModalProps> = ({
             </div>
             {selectedParty.dueAmount && Number(selectedParty.dueAmount) > 0 ? (
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--ui-danger-light)] text-[var(--ui-danger-dark)] border border-[var(--ui-danger-border)] shrink-0">
-                Due: ৳{Number(selectedParty.dueAmount).toLocaleString("en-IN")}
+                {t("Due")}: ৳{Number(selectedParty.dueAmount).toLocaleString("en-IN")}
               </span>
             ) : (
               <span className="text-[10px] font-semibold text-[var(--ui-success-dark)] shrink-0">
-                Linked
+                {t("Linked")}
               </span>
             )}
           </div>
@@ -346,14 +348,14 @@ export const SmsComposerModal: React.FC<SmsComposerModalProps> = ({
         <div>
           <div className="flex items-center justify-between mb-0.5">
             <label className="text-xs font-semibold text-[var(--ui-text-muted)]">
-              Message Content
+              {t("Message Content")}
             </label>
             <div className="flex items-center gap-2 text-[11px]">
               <span className="px-1.5 py-0.2 rounded bg-[var(--ui-surface-muted)] text-[var(--ui-text-muted)] border border-[var(--ui-border)] font-medium text-[10px]">
-                {isUnicode ? "Unicode (Bangla)" : "GSM-7 (Standard)"}
+                {isUnicode ? t("Unicode (Bangla)") : t("GSM-7 (Standard)")}
               </span>
               <span className="font-semibold text-[var(--ui-text)] tabular-nums text-xs">
-                {charCount} chars • {partsCount} {partsCount === 1 ? "part" : "parts"}
+                {charCount} chars • {partsCount} {partsCount === 1 ? t("part") : t("parts")}
               </span>
             </div>
           </div>
@@ -361,7 +363,7 @@ export const SmsComposerModal: React.FC<SmsComposerModalProps> = ({
             rows={3}
             value={message}
             onChange={(e) => setMessage(e.target.value)}
-            placeholder="Write your SMS text..."
+            placeholder={t("Write your SMS text...")}
             className="w-full p-2.5 bg-[var(--ui-surface)] border border-[var(--ui-border)] rounded-lg text-xs text-[var(--ui-text)] focus:border-[var(--primary-color)] outline-none resize-y leading-normal"
           />
 
@@ -390,9 +392,9 @@ export const SmsComposerModal: React.FC<SmsComposerModalProps> = ({
           <div className="flex items-center justify-between text-xs font-semibold text-[var(--ui-text-muted)] mb-1.5">
             <span className="flex items-center gap-1.5">
               <FaMagic size={10} className="text-[var(--primary-color)]" />
-              Quick Templates
+              {t("Quick Templates")}
             </span>
-            <span className="text-[10px] text-[var(--ui-text-subtle)]">Click to auto-fill</span>
+            <span className="text-[10px] text-[var(--ui-text-subtle)]">{t("Click to auto-fill")}</span>
           </div>
           <div className="grid grid-cols-2 gap-1.5">
             {TEMPLATES.map((tpl) => {
@@ -410,7 +412,7 @@ export const SmsComposerModal: React.FC<SmsComposerModalProps> = ({
                     <TplIcon size={10} />
                   </div>
                   <span className="text-[11px] font-semibold text-[var(--ui-text)] truncate flex-1">
-                    {tpl.title}
+                    {t(tpl.title)}
                   </span>
                   {copiedId === tpl.id ? (
                     <FaCheck size={9} className="text-[var(--ui-success)] shrink-0" />
@@ -429,22 +431,22 @@ export const SmsComposerModal: React.FC<SmsComposerModalProps> = ({
         {/* Real-time Delivery & Cost Breakdown */}
         <div className="p-2.5 rounded-lg bg-[var(--ui-surface-muted)] border border-[var(--ui-border)] flex flex-col gap-1.5 text-xs">
           <div className="flex items-center justify-between">
-            <span className="text-[var(--ui-text-muted)] text-[11px]">Recipient:</span>
+            <span className="text-[var(--ui-text-muted)] text-[11px]">{t("Recipient")}:</span>
             <strong className="text-[var(--ui-text)] font-semibold truncate max-w-[200px]">
-              {phoneNumber.trim() ? phoneNumber.trim() : "None"}
+              {phoneNumber.trim() ? phoneNumber.trim() : t("None")}
             </strong>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-[var(--ui-text-muted)] text-[11px]">Message Cost:</span>
+            <span className="text-[var(--ui-text-muted)] text-[11px]">{t("Message Cost")}:</span>
             <strong className="text-[var(--ui-text)] font-bold tabular-nums">
-              {partsCount || 1} SMS {partsCount > 1 ? "Credits" : "Credit"}
+              {partsCount || 1} SMS {partsCount > 1 ? t("Credits") : t("Credit")}
             </strong>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-[var(--ui-text-muted)] text-[11px]">Balance After:</span>
+            <span className="text-[var(--ui-text-muted)] text-[11px]">{t("Balance After")}:</span>
             <strong className="text-[var(--ui-success-dark)] font-extrabold tabular-nums">
               {Math.max(0, currentBalance - (partsCount || 1)).toLocaleString("en-IN")}{" "}
-              Credits
+              {t("Credits")}
             </strong>
           </div>
         </div>

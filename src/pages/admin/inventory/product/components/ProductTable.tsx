@@ -4,22 +4,22 @@ import { useTranslation } from "react-i18next";
 import { FiEye, FiEdit, FiTrash2 } from "react-icons/fi";
 import { Link } from "react-router-dom";
 import {
-  TableContainer,
-  TableToolbar,
-  TableScroll,
-  Table,
-  TableHead,
-  TableTh,
-  TableBody,
-  TablePaginationFooter,
-  TableSkeleton,
-  EmptyState,
-  Modal,
-  DeleteModal,
-  Search,
-  DropdownFilter,
-  ColumnVisibilityDropdown,
-  type ColumnItem,
+    TableContainer,
+    TableToolbar,
+    TableScroll,
+    Table,
+    TableHead,
+    TableTh,
+    TableBody,
+    TablePaginationFooter,
+    TableSkeleton,
+    EmptyState,
+    Modal,
+    DeleteModal,
+    Search,
+    DropdownFilter,
+    ColumnVisibilityDropdown,
+    type ColumnItem,
 } from "@/components/common";
 import { showErrorToast } from "@/utils/toast-utils";
 import { useAPI } from "@/hooks/useApi";
@@ -307,8 +307,8 @@ export const ProductTable = ({
     };
 
     // Helper functions for safe field access
-    const getName = (p: ProductItem) => p.name || "Unnamed Product";
-    const getCode = (p: ProductItem) => p.pcode || "";
+    const getName = (p: ProductItem) => p.name;
+    const getCode = (p: ProductItem) => p.pcode;
     const getSku = (p: ProductItem) => p.sku || "-";
     const getBarcode = (p: ProductItem) => p.barcode || "";
     const getCategory = (p: ProductItem) => p.category || "General";
@@ -446,7 +446,7 @@ export const ProductTable = ({
                                                             </span>
                                                             {product.packing_levels && (
                                                                 <span className="text-[11px] text-[var(--ui-text-muted)] block truncate mt-0.5">
-                                                                    • {product.packing_levels}
+                                                                    {product.packing_levels}
                                                                 </span>
                                                             )}
                                                         </div>

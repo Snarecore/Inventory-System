@@ -11,6 +11,7 @@ import {
 import Modal from "@/components/modal/Modal";
 import Button from "@/components/button/Button";
 import type { SmsHistoryItem } from "@/types";
+import { useTranslation } from "react-i18next";
 
 interface SmsMessageDetailsModalProps {
   item: SmsHistoryItem | null;
@@ -25,6 +26,7 @@ export const SmsMessageDetailsModal: React.FC<SmsMessageDetailsModalProps> = ({
   onClose,
   onResend,
 }) => {
+  const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
 
   if (!item) return null;
@@ -45,7 +47,7 @@ export const SmsMessageDetailsModal: React.FC<SmsMessageDetailsModalProps> = ({
     : "—";
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="SMS Message Details" maxWidth="max-w-md">
+    <Modal isOpen={isOpen} onClose={onClose} title={t("SMS Message Details")} maxWidth="max-w-md">
       <div className="space-y-3.5 text-xs">
         {/* Recipient & Status Strip */}
         <div className="flex items-center justify-between p-3 rounded-xl bg-[var(--ui-surface-muted)] border border-[var(--ui-border)]">
@@ -58,7 +60,7 @@ export const SmsMessageDetailsModal: React.FC<SmsMessageDetailsModalProps> = ({
                 {item.recipientPhone}
               </div>
               <div className="text-[10px] text-[var(--ui-text-muted)]">
-                Recipient Number
+                {t("Recipient Number")}
               </div>
             </div>
           </div>
@@ -72,7 +74,7 @@ export const SmsMessageDetailsModal: React.FC<SmsMessageDetailsModalProps> = ({
         {/* Message Content Box */}
         <div>
           <div className="flex items-center justify-between text-xs font-semibold text-[var(--ui-text-muted)] mb-1">
-            <span>Message Content</span>
+            <span>{t("Message Content")}</span>
             <button
               type="button"
               onClick={handleCopy}
@@ -80,11 +82,11 @@ export const SmsMessageDetailsModal: React.FC<SmsMessageDetailsModalProps> = ({
             >
               {copied ? (
                 <>
-                  <FaCheck size={10} className="text-emerald-600" /> Copied
+                  <FaCheck size={10} className="text-emerald-600" /> {t("Copied")}
                 </>
               ) : (
                 <>
-                  <FaCopy size={10} /> Copy Text
+                  <FaCopy size={10} /> {t("Copy Text")}
                 </>
               )}
             </button>
@@ -97,7 +99,7 @@ export const SmsMessageDetailsModal: React.FC<SmsMessageDetailsModalProps> = ({
         {/* Transmission Meta Grid */}
         <div className="grid grid-cols-2 gap-2 text-xs">
           <div className="p-2.5 rounded-lg bg-[var(--ui-surface-muted)] border border-[var(--ui-border)]">
-            <span className="text-[10px] text-[var(--ui-text-muted)] block">Date & Time</span>
+            <span className="text-[10px] text-[var(--ui-text-muted)] block">{t("Date & Time")}</span>
             <span className="font-semibold text-[var(--ui-text)] flex items-center gap-1.5 mt-0.5">
               <FaCalendarAlt size={10} className="text-[var(--ui-text-subtle)]" />
               {formattedDate}
@@ -105,24 +107,24 @@ export const SmsMessageDetailsModal: React.FC<SmsMessageDetailsModalProps> = ({
           </div>
 
           <div className="p-2.5 rounded-lg bg-[var(--ui-surface-muted)] border border-[var(--ui-border)]">
-            <span className="text-[10px] text-[var(--ui-text-muted)] block">Credits Consumed</span>
+            <span className="text-[10px] text-[var(--ui-text-muted)] block">{t("Credits Consumed")}</span>
             <span className="font-semibold text-[var(--ui-text)] flex items-center gap-1.5 mt-0.5">
               <FaCoins size={10} className="text-amber-500" />
-              {item.creditsUsed} {item.creditsUsed === 1 ? "Credit" : "Credits"} ({item.partsCount} {item.partsCount === 1 ? "part" : "parts"})
+              {item.creditsUsed} {item.creditsUsed === 1 ? t("Credit") : t("Credits")} ({item.partsCount} {item.partsCount === 1 ? t("part") : t("parts")})
             </span>
           </div>
         </div>
 
         {/* Masking Route Info */}
         <div className="flex items-center justify-between p-2 rounded-lg bg-[var(--ui-surface-muted)] border border-[var(--ui-border)] text-[11px]">
-          <span className="text-[var(--ui-text-muted)]">Sender ID Masking:</span>
+          <span className="text-[var(--ui-text-muted)]">{t("Sender ID Masking:")}</span>
           <strong className="text-[var(--ui-text)]">Cash Boi</strong>
         </div>
 
         {/* Modal Action Buttons */}
         <div className="flex justify-end items-center gap-2 mt-1 pt-2.5 border-t border-[var(--ui-border)]">
           <Button
-            label="Close"
+            label={t("Close")}
             type="button"
             onClick={onClose}
             color="#6b7280"
@@ -131,7 +133,7 @@ export const SmsMessageDetailsModal: React.FC<SmsMessageDetailsModalProps> = ({
           />
           {onResend && (
             <Button
-              label="Resend Message"
+              label={t("Resend Message")}
               type="button"
               onClick={() => {
                 onClose();

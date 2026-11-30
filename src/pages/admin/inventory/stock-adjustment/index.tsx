@@ -19,8 +19,10 @@ import {
   FaExchangeAlt,
 } from "react-icons/fa";
 import { usePermission } from "@/hooks/usePermission";
+import { useTranslation } from "react-i18next";
 
 export const StockAdjustmentPage: React.FC = () => {
+  const { t } = useTranslation();
   const { canCreate } = usePermission();
   const { dateRange, setDateRange, startDate, endDate, handleDateChange } =
     useReportDateRange("all");
@@ -113,7 +115,7 @@ export const StockAdjustmentPage: React.FC = () => {
 
   const statCards: StatCardItem[] = [
     {
-      title: "Total Adjustments",
+      title: t("Total Adjustments"),
       value: kpi.totalAdjustments,
       icon: FaBoxes,
       color: "text-[var(--ui-info)]",
@@ -121,7 +123,7 @@ export const StockAdjustmentPage: React.FC = () => {
       iconBg: "bg-[var(--ui-info-border)] text-[var(--ui-info)]",
     },
     {
-      title: "Total Stock In (+)",
+      title: t("Total Stock In (+)"),
       value: `+${kpi.totalInQty}`,
       icon: FaArrowUp,
       color: "text-[var(--ui-success)]",
@@ -129,7 +131,7 @@ export const StockAdjustmentPage: React.FC = () => {
       iconBg: "bg-[var(--ui-success-border)] text-[var(--ui-success)]",
     },
     {
-      title: "Total Stock Out (-)",
+      title: t("Total Stock Out (-)"),
       value: `-${kpi.totalOutQty}`,
       icon: FaArrowDown,
       color: "text-[var(--ui-danger)]",
@@ -137,7 +139,7 @@ export const StockAdjustmentPage: React.FC = () => {
       iconBg: "bg-[var(--ui-danger-border)] text-[var(--ui-danger)]",
     },
     {
-      title: "Net Value Impact",
+      title: t("Net Value Impact"),
       value: `${kpi.totalValueImpact >= 0 ? "+" : "-"}৳ ${formatMoney(Math.abs(kpi.totalValueImpact))}`,
       icon: FaExchangeAlt,
       color: "text-[var(--primary-color)]",
@@ -190,7 +192,7 @@ export const StockAdjustmentPage: React.FC = () => {
               className="bg-[var(--primary-color)] hover:bg-[var(--primary-color-hover)] text-white text-xs sm:text-xs font-medium cursor-pointer h-8 px-3 rounded-md flex justify-center items-center gap-1.5 transition-all ease-in duration-200 whitespace-nowrap shrink-0"
             >
               <FaPlus size={11} className="text-white" />
-              <span>Stock Adjustment</span>
+              <span>{t("Stock Adjustment")}</span>
             </button>
           )}
         </div>

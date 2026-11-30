@@ -2,6 +2,7 @@ import React from "react";
 import { FiEdit } from "react-icons/fi";
 import Modal from "@/components/modal/Modal";
 import type { PartyItem } from "@/types";
+import { useTranslation } from "react-i18next";
 
 interface PartyDetailsModalProps {
   isOpen: boolean;
@@ -16,6 +17,7 @@ export const PartyDetailsModal: React.FC<PartyDetailsModalProps> = ({
   party,
   onEdit,
 }) => {
+  const { t } = useTranslation();
   if (!party) return null;
 
   const rawType = (party.type || "CUSTOMER").toUpperCase();
@@ -39,7 +41,7 @@ export const PartyDetailsModal: React.FC<PartyDetailsModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Party Quick View"
+      title={t("Party Quick View")}
       maxWidth="w-full max-w-2xl"
     >
       <div className="space-y-3.5 text-[var(--ui-text)]">
@@ -56,11 +58,11 @@ export const PartyDetailsModal: React.FC<PartyDetailsModalProps> = ({
                   : "bg-[var(--primary-color-muted)] text-[var(--primary-color-dark)] border-[var(--primary-color-muted)]"
               }`}
             >
-              {isSupplier ? "Supplier" : "Customer"}
+              {isSupplier ? t("Supplier") : t("Customer")}
             </span>
             {partyCode && (
               <span className="text-xs   text-[var(--ui-text-muted)]">
-                (Code: {partyCode})
+                ({t("Code")}: {partyCode})
               </span>
             )}
           </div>
@@ -72,7 +74,7 @@ export const PartyDetailsModal: React.FC<PartyDetailsModalProps> = ({
                   : "bg-[var(--ui-danger-border)] text-[var(--ui-danger-dark)] border-[var(--ui-danger-border)]"
               }`}
             >
-              {isActive ? "Active" : "Inactive"}
+              {isActive ? t("Active") : t("Inactive")}
             </span>
           </div>
         </div>
@@ -144,7 +146,7 @@ export const PartyDetailsModal: React.FC<PartyDetailsModalProps> = ({
             onClick={onClose}
             className="px-4 py-1.5 text-xs font-medium text-[var(--ui-text)] bg-[var(--ui-surface-sunken)] hover:bg-[var(--ui-border)] rounded-lg transition-colors cursor-pointer"
           >
-            Close
+            {t("Close")}
           </button>
           <button
             type="button"
@@ -155,7 +157,7 @@ export const PartyDetailsModal: React.FC<PartyDetailsModalProps> = ({
             className="px-4 py-1.5 text-xs font-medium text-white bg-[var(--color-primary,#009FE3)] hover:opacity-90 rounded-lg transition-opacity inline-flex items-center gap-1.5 cursor-pointer shadow-sm"
           >
             <FiEdit className="w-3.5 h-3.5" />
-            Edit Party
+            {t("Edit Party")}
           </button>
         </div>
       </div>

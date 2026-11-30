@@ -10,6 +10,7 @@ import type { PartyItem, PartyType } from "@/types";
 import { FaUserTie, FaTruck, FaPhone, FaEnvelope, FaMapMarkerAlt, FaMoneyBillWave } from "react-icons/fa";
 import { RiArrowDropDownLine } from "react-icons/ri";
 import { usePermission } from "@/hooks/usePermission";
+import { useTranslation } from "react-i18next";
 
 interface PartyModalProps {
   isOpen: boolean;
@@ -26,6 +27,7 @@ const PartyModal: React.FC<PartyModalProps> = ({
   onSuccess,
   defaultType = "CUSTOMER",
 }) => {
+  const { t } = useTranslation();
   const partyId = partyData?.id ?? partyData?.partyId;
   const isEdit = Boolean(partyData && partyId);
   const { canCreate, canUpdate } = usePermission();
@@ -149,7 +151,7 @@ const PartyModal: React.FC<PartyModalProps> = ({
   return (
     <Modal
       isOpen={isOpen}
-      title={isEdit ? (partyType === "CUSTOMER" ? "Edit Customer" : "Edit Supplier") : (partyType === "CUSTOMER" ? "Add New Customer" : "Add New Supplier")}
+      title={isEdit ? (partyType === "CUSTOMER" ? t("Edit Customer") : t("Edit Supplier")) : (partyType === "CUSTOMER" ? t("Add New Customer") : t("Add New Supplier"))}
       onClose={onClose}
       maxWidth="w-full max-w-[560px]"
       className="!py-3 !px-4 sm:!px-5"
@@ -158,7 +160,7 @@ const PartyModal: React.FC<PartyModalProps> = ({
         {/* Party Type Segmented Selector */}
         <div>
           <label className="text-xs font-semibold text-[var(--ui-text)] block mb-1">
-            Party Type <span className="text-[var(--ui-danger)]">*</span>
+            {t("Party Type")} <span className="text-[var(--ui-danger)]">*</span>
           </label>
           <div className="grid grid-cols-2 gap-1.5 p-1 bg-[var(--ui-surface-sunken)]/90 rounded-xl border border-[var(--ui-border)]">
             <button
@@ -171,7 +173,7 @@ const PartyModal: React.FC<PartyModalProps> = ({
               }`}
             >
               <FaUserTie className={partyType === "CUSTOMER" ? "text-[var(--primary-color)] text-xs" : "text-[var(--ui-text-subtle)] text-xs"} />
-              Customer
+              {t("Customer")}
             </button>
             <button
               type="button"
@@ -183,7 +185,7 @@ const PartyModal: React.FC<PartyModalProps> = ({
               }`}
             >
               <FaTruck className={partyType === "SUPPLIER" ? "text-[var(--ui-success)] text-xs" : "text-[var(--ui-text-subtle)] text-xs"} />
-              Supplier
+              {t("Supplier")}
             </button>
           </div>
         </div>
@@ -193,8 +195,8 @@ const PartyModal: React.FC<PartyModalProps> = ({
           {/* Row 1, Col 1: Party Name */}
           <div>
             <TextInput
-              label={`${partyType === "CUSTOMER" ? "Customer" : "Supplier"} Name`}
-              placeholder={`Enter ${partyType.toLowerCase()} name...`}
+              label={partyType === "CUSTOMER" ? t("Customer Name") : t("Supplier Name")}
+              placeholder={partyType === "CUSTOMER" ? t("Enter customer name...") : t("Enter supplier name...")}
               value={partyName}
               onChange={(val: any) => setPartyName(typeof val === "string" ? val : (val?.target?.value ?? ""))}
               required
@@ -206,7 +208,7 @@ const PartyModal: React.FC<PartyModalProps> = ({
           {/* Row 1, Col 2: Phone Number */}
           <div>
             <TextInput
-              label="Phone Number"
+              label={t("Phone Number")}
               placeholder="e.g. 017XXXXXXXX"
               value={partyPhone}
               onChange={(val: any) => setPartyPhone(typeof val === "string" ? val : (val?.target?.value ?? ""))}
@@ -219,7 +221,7 @@ const PartyModal: React.FC<PartyModalProps> = ({
           {/* Row 2, Col 1: Email (Optional) */}
           <div>
             <TextInput
-              label="Email (Optional)"
+              label={t("Email (Optional)")}
               type="email"
               placeholder="e.g. info@domain.com"
               value={partyEmail}
@@ -231,8 +233,8 @@ const PartyModal: React.FC<PartyModalProps> = ({
           {/* Row 2, Col 2: Address (Optional) */}
           <div>
             <TextInput
-              label="Address (Optional)"
-              placeholder="Street address, city, district..."
+              label={t("Address (Optional)")}
+              placeholder={t("Street address, city, district...")}
               value={partyAddress}
               onChange={(val: any) => setPartyAddress(typeof val === "string" ? val : (val?.target?.value ?? ""))}
               icon={<FaMapMarkerAlt className="text-[var(--ui-text-subtle)] text-xs" />}
@@ -242,7 +244,7 @@ const PartyModal: React.FC<PartyModalProps> = ({
           {/* Row 3, Col 1: Opening Balance */}
           <div>
             <TextInput
-              label="Opening Balance (৳)"
+              label={t("Opening Balance (৳)")}
               type="number"
               placeholder="0.00"
               value={openingBalance}
@@ -253,15 +255,15 @@ const PartyModal: React.FC<PartyModalProps> = ({
 
           {/* Row 3, Col 2: Status */}
           <div>
-            <label className="text-xs font-semibold text-[var(--ui-text)] block mb-1">Status</label>
+            <label className="text-xs font-semibold text-[var(--ui-text)] block mb-1">{t("Status")}</label>
             <div className="relative">
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as "active" | "inactive")}
                 className="w-full h-9 px-2.5 pr-8 text-xs bg-[var(--ui-surface)] border border-[var(--ui-border)] rounded-lg text-[var(--ui-text)] focus:outline-none focus:ring-1 focus:ring-[var(--primary-color,#009fe3)] focus:border-[var(--primary-color,#009fe3)] appearance-none cursor-pointer"
               >
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
+                <option value="active">{t("Active")}</option>
+                <option value="inactive">{t("Inactive")}</option>
               </select>
               <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-[var(--ui-text-muted)]">
                 <RiArrowDropDownLine className="text-xl" />
@@ -273,7 +275,7 @@ const PartyModal: React.FC<PartyModalProps> = ({
         {/* Action Buttons */}
         <div className="flex justify-end items-center gap-2 mt-1 pt-2.5 border-t border-[var(--ui-border)]">
           <Button
-            label="Cancel"
+            label={t("Cancel")}
             onClick={onClose}
             type="button"
             disabled={isSubmitting}
@@ -282,7 +284,7 @@ const PartyModal: React.FC<PartyModalProps> = ({
             buttonClass="!text-xs !py-1.5 !px-3.5"
           />
           <Button
-            label={isSubmitting ? "Saving..." : isEdit ? "Update Party" : `Create ${partyType === "CUSTOMER" ? "Customer" : "Supplier"}`}
+            label={isSubmitting ? t("Saving...") : isEdit ? t("Update Party") : (partyType === "CUSTOMER" ? t("Create Customer") : t("Create Supplier"))}
             type="submit"
             onClick={() => handleSubmit()}
             disabled={!hasPermission || isSubmitting}

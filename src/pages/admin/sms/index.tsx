@@ -27,13 +27,14 @@ import {
   TableCell,
   TableActionButtons,
   TableSkeleton,
+  TablePaginationFooter,
 } from "@/components/common";
-import Pagination from "@/components/pagination";
 import { useSmsBalance, useSmsSendList } from "@/hooks/useSms";
 import { showSuccessToast } from "@/utils/toast-utils";
 import type { SmsHistoryItem } from "@/types";
 import SmsComposerModal from "./components/SmsComposerModal";
 import SmsMessageDetailsModal from "./components/SmsMessageDetailsModal";
+import { useTranslation } from "react-i18next";
 
 const formatDateDisplay = (dateStr?: string | null): string => {
   if (!dateStr) return "—";
@@ -46,6 +47,7 @@ const formatDateDisplay = (dateStr?: string | null): string => {
 };
 
 export const SendSmsPage: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { data: balanceData, isLoading: isBalanceLoading, refetch: refetchBalance } = useSmsBalance();
   const { data: serverLogs = [], isLoading: isLogsLoading, refetch: refetchLogs } = useSmsSendList();
@@ -62,10 +64,10 @@ export const SendSmsPage: React.FC = () => {
   const [viewingItem, setViewingItem] = useState<SmsHistoryItem | null>(null);
 
   const typeOptions = [
-    { label: "All Types", value: "" },
-    { label: "Customers", value: "Customer" },
-    { label: "Suppliers", value: "Supplier" },
-    { label: "Direct Numbers", value: "Direct" },
+    { label: t("All Types"), value: "" },
+    { label: t("Customers"), value: "Customer" },
+    { label: t("Suppliers"), value: "Supplier" },
+    { label: t("Direct Numbers"), value: "Direct" },
   ];
 
   // Sync with server
@@ -134,14 +136,14 @@ export const SendSmsPage: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2">
           <RefreshButton onClick={refreshLogs} isLoading={isBalanceLoading || isLogsLoading} />
           <Button
-            label="Recharge Bundles"
+            label={t("Recharge Bundles")}
             onClick={() => navigate("/admin/settings/sms")}
             color="#f59e0b"
             hoverColor="#d97706"
             icon={<FaCoins className="text-white text-xs" />}
           />
           <Button
-            label="Send SMS"
+            label={t("Send SMS")}
             onClick={() => {
               setResendData(null);
               setIsComposeOpen(true);
@@ -160,7 +162,7 @@ export const SendSmsPage: React.FC = () => {
           <div className="p-3 rounded-xl border bg-[var(--ui-success-light)]/60 border-[var(--ui-success-border)] hover:border-[var(--ui-success-border)] flex items-center justify-between gap-2.5 transition-all shadow-xs h-full">
             <div className="flex flex-col min-w-0">
               <span className="text-[11px] font-semibold text-[var(--ui-text)] tracking-wider truncate">
-                Remaining SMS Balance
+                {t("Remaining SMS Balance")}
               </span>
               <span className="text-base sm:text-lg font-bold truncate mt-0.5 text-[var(--ui-success)]">
                 {balanceData ? balanceData.smsBalance.toLocaleString("en-IN") : "0"}
@@ -177,7 +179,7 @@ export const SendSmsPage: React.FC = () => {
           <div className="p-3 rounded-xl border bg-[var(--primary-color-light)]/60 border-[var(--primary-color-muted)] hover:border-[var(--primary-color-muted)] flex items-center justify-between gap-2.5 transition-all shadow-xs h-full">
             <div className="flex flex-col min-w-0">
               <span className="text-[11px] font-semibold text-[var(--ui-text)] tracking-wider truncate">
-                Total Messages Sent
+                {t("Total Messages Sent")}
               </span>
               <span className="text-base sm:text-lg font-bold truncate mt-0.5 text-[var(--primary-color)]">
                 {serverLogs.length.toLocaleString("en-IN")}
@@ -194,7 +196,7 @@ export const SendSmsPage: React.FC = () => {
           <div className="p-3 rounded-xl border bg-[var(--ui-info-light)]/60 border-[var(--ui-info-border)] hover:border-[var(--ui-info-border)] flex items-center justify-between gap-2.5 transition-all shadow-xs h-full">
             <div className="flex flex-col min-w-0">
               <span className="text-[11px] font-semibold text-[var(--ui-text)] tracking-wider truncate">
-                Credits Consumed
+                {t("Credits Consumed")}
               </span>
               <span className="text-base sm:text-lg font-bold truncate mt-0.5 text-[var(--ui-info)]">
                 {balanceData ? balanceData.smsConsumed.toLocaleString("en-IN") : "0"}
@@ -211,7 +213,7 @@ export const SendSmsPage: React.FC = () => {
           <div className="p-3 rounded-xl border bg-[var(--ui-warning-light)]/60 border-[var(--ui-warning-border)] hover:border-[var(--ui-warning-border)] flex items-center justify-between gap-2.5 transition-all shadow-xs h-full">
             <div className="flex flex-col min-w-0">
               <span className="text-[11px] font-semibold text-[var(--ui-text)] tracking-wider truncate">
-                Sender ID Masking
+                {t("Sender ID Masking")}
               </span>
               <span className="text-base sm:text-lg font-bold truncate mt-0.5 text-[var(--ui-warning)]">
                 Cash Boi
@@ -238,7 +240,7 @@ export const SendSmsPage: React.FC = () => {
                     setSearchQuery(value);
                     setCurrentPage(1);
                   }}
-                  placeholder="Search messages..."
+                  placeholder={t("Search messages...")}
                 />
               </div>
             </div>
@@ -246,7 +248,7 @@ export const SendSmsPage: React.FC = () => {
             {/* Right: DropdownFilter */}
             <div className="flex flex-wrap items-center gap-2">
               <DropdownFilter
-                title="Recipient Type"
+                title={t("Recipient Type")}
                 options={typeOptions}
                 selectedOption={typeFilter ? typeOptions.find((o) => o.value === typeFilter) || null : null}
                 isOpen={isTypeFilterOpen}
@@ -268,12 +270,12 @@ export const SendSmsPage: React.FC = () => {
           ) : (
             <Table className="table-fixed min-w-[850px]">
               <TableHead>
-                <TableTh className="w-[5%] text-left">SL</TableTh>
-                <TableTh className="w-[18%] text-left">Date & Time</TableTh>
-                <TableTh className="w-[18%] text-left">Phone Number</TableTh>
-                <TableTh className="w-[12%] text-left">Type</TableTh>
-                <TableTh className="w-[39%] text-left">Message Content</TableTh>
-                <TableTh className="w-[8%] text-right">Actions</TableTh>
+                <TableTh className="w-[5%] text-left">{t("SL")}</TableTh>
+                <TableTh className="w-[18%] text-left">{t("Date & Time")}</TableTh>
+                <TableTh className="w-[18%] text-left">{t("Phone Number")}</TableTh>
+                <TableTh className="w-[12%] text-left">{t("Type")}</TableTh>
+                <TableTh className="w-[39%] text-left">{t("Message Content")}</TableTh>
+                <TableTh className="w-[8%] text-right">{t("Actions")}</TableTh>
               </TableHead>
 
               <TableBody>
@@ -283,15 +285,15 @@ export const SendSmsPage: React.FC = () => {
                       <EmptyState
                         title={
                           searchQuery || typeFilter
-                            ? "No messages matching your search/filters"
-                            : "No SMS messages sent yet"
+                            ? t("No messages matching your search/filters")
+                            : t("No SMS messages sent yet")
                         }
                         description={
                           searchQuery || typeFilter
-                            ? "Try clearing the search or filters to see all messages."
-                            : "Click 'Send SMS' above to deliver your first branded message."
+                            ? t("Try clearing the search or filters to see all messages.")
+                            : t("Click 'Send SMS' above to deliver your first branded message.")
                         }
-                        buttonText={searchQuery || typeFilter ? undefined : "Send SMS"}
+                        buttonText={searchQuery || typeFilter ? undefined : t("Send SMS")}
                         onButtonClick={
                           searchQuery || typeFilter
                             ? undefined
@@ -336,7 +338,11 @@ export const SendSmsPage: React.FC = () => {
                                 : "bg-[var(--ui-success-border)] text-[var(--ui-success-dark)] border-[var(--ui-success-border)]"
                             }`}
                           >
-                            {item.recipientType}
+                            {item.recipientType === "Customer"
+                              ? t("Customer")
+                              : item.recipientType === "Supplier"
+                              ? t("Supplier")
+                              : t("Direct")}
                           </span>
                         </TableCell>
 
@@ -345,7 +351,7 @@ export const SendSmsPage: React.FC = () => {
                           <div
                             onClick={() => setViewingItem(item)}
                             className="line-clamp-2 text-xs text-[var(--ui-text)] hover:text-[var(--primary-color)] cursor-pointer select-text leading-relaxed"
-                            title="Click to view full message"
+                            title={t("Click to view full message")}
                           >
                             {item.message}
                           </div>
@@ -355,14 +361,14 @@ export const SendSmsPage: React.FC = () => {
                         <TableCell className="text-right py-2 px-3">
                           <TableActionButtons
                             onView={() => setViewingItem(item)}
-                            viewTitle="View Message Details"
+                            viewTitle={t("View Message Details")}
                             className="justify-end"
                             extraActions={
                               <>
                                 <button
                                   type="button"
                                   onClick={() => handleCopyText(item.message)}
-                                  title="Copy Message Text"
+                                  title={t("Copy Message Text")}
                                   className="p-1 rounded text-[var(--ui-text-muted)] hover:bg-[var(--ui-surface-sunken)] hover:text-[var(--primary-color)] transition-colors cursor-pointer"
                                 >
                                   <FaCopy size={12} />
@@ -370,7 +376,7 @@ export const SendSmsPage: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => handleResend(item)}
-                                  title="Resend to Recipient"
+                                  title={t("Resend to Recipient")}
                                   className="p-1 rounded text-[var(--ui-info)] hover:bg-[var(--ui-info-border)] transition-colors cursor-pointer"
                                 >
                                   <FaRedo size={11} />
@@ -390,32 +396,15 @@ export const SendSmsPage: React.FC = () => {
 
         {/* Table Pagination Footer */}
         {!isLogsLoading && filteredLogs.length > 0 && (
-          <div className="p-2.5 sm:p-3 border-t border-[var(--ui-border)] bg-[var(--ui-surface-muted)]/50 flex flex-col sm:flex-row items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2 text-xs text-[var(--ui-text-muted)]">
-              <span>Show</span>
-              <select
-                value={dataLimit}
-                onChange={(e) => {
-                  setDataLimit(Number(e.target.value));
-                  setCurrentPage(1);
-                }}
-                className="border border-[var(--ui-border-strong)] rounded px-1.5 py-0.5 text-xs bg-[var(--ui-surface)] text-[var(--ui-text)] focus:outline-none focus:border-[var(--primary-color)] cursor-pointer"
-              >
-                {[10, 20, 50, 100].map((opt) => (
-                  <option key={opt} value={opt}>
-                    {opt}
-                  </option>
-                ))}
-              </select>
-              <span>entries per page (Total {totalCount} messages)</span>
-            </div>
-
-            <Pagination
-              pageCount={pageCount}
-              currentPageNumber={currentPage}
-              handlePagination={({ selected }) => setCurrentPage(selected + 1)}
-            />
-          </div>
+          <TablePaginationFooter
+            totalCount={totalCount}
+            pageCount={pageCount}
+            currentPageNumber={currentPage}
+            dataLimit={dataLimit}
+            setDataLimit={setDataLimit}
+            setCurrentPageNumber={setCurrentPage}
+            entityLabel={t("messages")}
+          />
         )}
       </TableContainer>
 
