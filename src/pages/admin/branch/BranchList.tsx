@@ -26,6 +26,8 @@ import {
 import { getActiveBranchId } from "@/utils/auth-storage";
 import { switchBranch, isUserAdmin, filterBranchesByPermission } from "@/utils/branch-storage";
 import type { BranchItem } from "@/types/branch.types";
+import { useSubscription } from "@/hooks/useSubscription";
+import { PlanLimitModal } from "@/components/common";
 import {
   FaCheckCircle,
   FaTimesCircle,
@@ -40,6 +42,22 @@ export const BranchList: React.FC = () => {
   const isAdmin = isUserAdmin();
   const { data: rawBranches = [], isLoading, refetch, isRefetching } = useBranchListQuery();
   const toggleMutation = useToggleBranchStatusMutation();
+  const { checkLimit } = useSubscription();
+
+  const [isLimitModalOpen, setIsLimitModalOpen] = useState(false);
+
+  // Dynamic limit check based on user's active package (Business, Custom, Trial, etc.)
+  const branchLimitInfo = useMemo(() => {
+    return checkLimit("Branch Integration", rawBranches.length);
+  }, [checkLimit, rawBranches.length]);
+
+  const handleAddBranchClick = () => {
+    if (branchLimitInfo.isExceeded) {
+      setIsLimitModalOpen(true);
+      return;
+    }
+    navigate("/admin/branches/add");
+  };
 
   // Strictly filter branches by permission: Non-admin employees see ONLY their assigned branch
   const branches = useMemo(() => filterBranchesByPermission(rawBranches), [rawBranches]);
@@ -126,15 +144,35 @@ export const BranchList: React.FC = () => {
           headerDescription="Manage all organization branches, locations, active status and switch active workspace"
         />
         <div className="flex items-center gap-2">
+          {/* Dynamic Branch Limit Badge based on user's active package */}
+          {!branchLimitInfo.isUnlimited && branchLimitInfo.limit !== null && (
+            <div
+              className={`text-xs px-2.5 py-1 rounded-md font-semibold border flex items-center gap-1.5 ${
+                branchLimitInfo.isExceeded
+                  ? "bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-800"
+                  : "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800"
+              }`}
+            >
+              <span>Branches:</span>
+              <span className="font-bold">{rawBranches.length} / {branchLimitInfo.limit}</span>
+              {branchLimitInfo.isExceeded && (
+                <span className="text-[10px] bg-rose-200 dark:bg-rose-900 text-rose-800 dark:text-rose-200 px-1.5 py-0.2 rounded font-bold">
+                  Limit Reached
+                </span>
+              )}
+            </div>
+          )}
           <RefreshButton onClick={() => refetch()} isLoading={isLoading || isRefetching} />
           {isAdmin && (
             <Button
               label="Add Branch"
-              onClick={() => navigate("/admin/branches/add")}
+              onClick={handleAddBranchClick}
               color="var(--primary-color)"
               hoverColor="var(--primary-color-hover)"
               icon={<FaPlus className="text-white text-xs" />}
-              buttonClass="!text-xs !py-1.5 !w-auto justify-center font-medium !text-white cursor-pointer"
+              buttonClass={`!text-xs !py-1.5 !w-auto justify-center font-medium !text-white cursor-pointer ${
+                branchLimitInfo.isExceeded ? "!opacity-80" : ""
+              }`}
             />
           )}
         </div>
@@ -388,6 +426,14 @@ export const BranchList: React.FC = () => {
           />
         )}
       </TableContainer>
+
+      <PlanLimitModal
+        isOpen={isLimitModalOpen}
+        onClose={() => setIsLimitModalOpen(false)}
+        featureName="Branch Integration"
+        currentCount={rawBranches.length}
+        limit={branchLimitInfo.limit}
+      />
     </div>
   );
 };

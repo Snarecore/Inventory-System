@@ -27,6 +27,7 @@ import logoImg from "@/assets/logo.jpeg";
 import BranchSwitcher from "@/components/admin/BranchSwitcher";
 import NoticeBell from "@/components/admin/NoticeBell";
 import { usePermission } from "@/hooks/usePermission";
+import { useSubscription } from "@/hooks/useSubscription";
 import { canAccessMenuItem } from "@/utils/permission-utils";
 import { useTranslation } from "react-i18next";
 
@@ -69,6 +70,7 @@ const Header = ({ sidebarClick }: { sidebarClick: boolean }) => {
     };
 
     const { permissions, isAdmin } = usePermission();
+    const { packageName: subPackageName, packageStatus: subPackageStatus, isActive: isSubActive } = useSubscription();
     const { t } = useTranslation();
 
     const filteredMenu = useMemo(() => {
@@ -463,21 +465,39 @@ const Header = ({ sidebarClick }: { sidebarClick: boolean }) => {
                                 : "opacity-0 translate-y-1 scale-95 pointer-events-none",
                         ].join(" ")}
                     >
-                        <div className="flex items-center gap-2 bg-gray-50 dark:bg-[var(--ui-surface-muted)] border border-gray-100 dark:border-[var(--ui-border)] p-1.5 rounded mb-1">
-                            <UserAvatar
-                                name={displayName}
-                                photoUrl={effectiveAvatarUrl}
-                                size="xs"
-                                shape="rounded"
-                            />
-                            <div className="flex items-center gap-1.5 min-w-0">
-                                <span className="text-xs font-semibold text-gray-800 dark:text-[var(--ui-text)] truncate">
-                                    {displayName}
-                                </span>
-                                <span className="text-[9px] font-bold text-white bg-[#009fe3] px-2 py-0.5 rounded-full uppercase tracking-wider shrink-0 shadow-2xs">
-                                    {displayRole}
-                                </span>
+                        <div className="bg-gray-50 dark:bg-[var(--ui-surface-muted)] border border-gray-100 dark:border-[var(--ui-border)] p-1.5 rounded mb-1">
+                            <div className="flex items-center gap-2">
+                                <UserAvatar
+                                    name={displayName}
+                                    photoUrl={effectiveAvatarUrl}
+                                    size="xs"
+                                    shape="rounded"
+                                />
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                    <span className="text-xs font-semibold text-gray-800 dark:text-[var(--ui-text)] truncate">
+                                        {displayName}
+                                    </span>
+                                    <span className="text-[9px] font-bold text-white bg-[#009fe3] px-2 py-0.5 rounded-full uppercase tracking-wider shrink-0 shadow-2xs">
+                                        {displayRole}
+                                    </span>
+                                </div>
                             </div>
+                            {subPackageName && (
+                                <div className="flex items-center justify-between mt-1 pt-1 border-t border-gray-200/50 dark:border-[var(--ui-border)] text-[10px]">
+                                    <span className="text-gray-500 dark:text-[var(--ui-text-muted)] truncate max-w-[90px] font-medium">
+                                        {subPackageName}
+                                    </span>
+                                    <span
+                                        className={`px-1.5 py-0.2 rounded font-bold uppercase text-[9px] shrink-0 ${
+                                            isSubActive
+                                                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                                                : "bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                                        }`}
+                                    >
+                                        {subPackageStatus}
+                                    </span>
+                                </div>
+                            )}
                         </div>
 
                         <div className="space-y-0.5">

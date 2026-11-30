@@ -1193,5 +1193,19 @@
   "part": "অংশ",
   "parts": "অংশ",
   "Credits": "ক্রেডিট",
-  "Choose": "বাছাই করুন"
+  "Choose": "বাছাই করুন",
+  "Premium Feature": "প্রিমিয়াম ফিচার",
+  "Feature Locked": "ফিচারটি লক করা",
+  "This feature is not included in your current plan.": "এই ফিচারটি আপনার বর্তমান প্যাকেজে অন্তর্ভুক্ত নেই।",
+  "Upgrade to Premium": "প্রিমিয়াম প্যাকেজে আপগ্রেড করুন",
+  "To use this feature, please upgrade to the {{packageName}} package.": "এই ফিচারটি ব্যবহার করতে অনুগ্রহ করে {{packageName}} প্যাকেজটি গ্রহণ করুন।",
+  "Upgrade to {{packageName}}": "আপগ্রেড করুন ({{packageName}})",
+  "Plan Limit Reached": "প্ল্যানের সীমা অতিক্রান্ত",
+  "Current Plan": "বর্তমান প্ল্যান",
+  "Active Plan": "সক্রিয় প্ল্যান",
+  "Upgrade Package": "প্যাকেজ আপগ্রেড করুন",
+  "Your plan allows up to {{limit}} {{featureName}} (you currently have {{currentCount}}). To add more, please upgrade your subscription package.": "আপনার বর্তমান প্ল্যানে সর্বোচ্চ {{limit}}টি {{featureName}} যোগ করা যাবে (বর্তমানে আছে {{currentCount}}টি)। আরও যোগ করতে প্যাকেজ আপগ্রেড করুন।",
+  "HR - Human Resource Management": "এইচআর - মানব সম্পদ ব্যবস্থাপনা",
+  "Customer Order Management": "কাস্টমার অর্ডার ম্যানেজমেন্ট",
+  "Upgrade required": "আপগ্রেড প্রয়োজন"
 }

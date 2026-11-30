@@ -16,6 +16,8 @@ import {
 } from "@/utils/branch-storage";
 import { syncCurrentEmployeePermissions } from "@/services/employee-service";
 
+import { SubscriptionBanner } from "@/components/admin/SubscriptionBanner";
+
 export default function AdminLayout() {
 	const location = useLocation();
 	const mainRef = useRef<HTMLElement>(null);
@@ -80,19 +82,22 @@ export default function AdminLayout() {
 			<div className="flex flex-col flex-1 min-w-0">
 				<Header sidebarClick={sidebarClick} />
 
-				<main
-					ref={mainRef}
-					className={`flex-1 ${
-						isFinancialBook ? "overflow-hidden" : "overflow-auto"
-					} bg-[var(--ui-surface-sunken,#F6F6F6)] mt-12 flex flex-col justify-between`}
-				>
-					<div className={`flex-1 ${isFinancialBook ? "min-h-0 flex flex-col overflow-hidden" : ""}`}>
-						<ErrorBoundary resetKeys={[location.pathname]}>
-							<Outlet />
-						</ErrorBoundary>
-					</div>
-					{!isFinancialBook && <Footer />}
-				</main>
+				<div className="mt-12 flex flex-col flex-1 min-h-0 overflow-hidden">
+					<SubscriptionBanner />
+					<main
+						ref={mainRef}
+						className={`flex-1 ${
+							isFinancialBook ? "overflow-hidden" : "overflow-auto"
+						} bg-[var(--ui-surface-sunken,#F6F6F6)] flex flex-col justify-between`}
+					>
+						<div className={`flex-1 ${isFinancialBook ? "min-h-0 flex flex-col overflow-hidden" : ""}`}>
+							<ErrorBoundary resetKeys={[location.pathname]}>
+								<Outlet />
+							</ErrorBoundary>
+						</div>
+						{!isFinancialBook && <Footer />}
+					</main>
+				</div>
 			</div>
 		</div>
 	);

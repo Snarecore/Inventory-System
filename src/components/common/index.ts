@@ -75,5 +75,11 @@ export {
 export { default as StatsCards, default as TradeStatsCards } from "./StatsCards";
 export * from "./StatsCards";
 
+// Subscription & Feature Gating
+export * from "./FeatureGate";
+export * from "./PlanLimitModal";
+export * from "./FeatureUpgradeModal";
+
+
 
 

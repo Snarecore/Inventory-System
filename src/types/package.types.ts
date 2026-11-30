@@ -44,6 +44,7 @@ export interface PricedPackage extends PricingPackage {
 }
 
 export interface PackageFeatureItem {
+  id?: number;
   feature: string;
   featureBn?: string;
   values: string[];
@@ -53,6 +54,20 @@ export interface FeatureGroup {
   category: string;
   categoryBn?: string;
   items: PackageFeatureItem[];
+}
+
+export interface UserSubscriptionRecord {
+  id: number;
+  packageId: number;
+  packageCode: string;
+  packageName: string;
+  billingCycle: string;
+  startDate: string;
+  endDate: string;
+  status: string;
+  amountPaid: number;
+  paymentRef: string;
+  autoRenew: boolean;
 }
 
 export interface PricingResponse {
@@ -83,6 +98,7 @@ export interface UserSubscription {
   cycles?: BillingCycle[];
   packages?: PricingPackage[];
   featureGroups?: FeatureGroup[];
+  subscriptions?: UserSubscriptionRecord[];
 }
 
 export interface PaymentInitiatePayload {

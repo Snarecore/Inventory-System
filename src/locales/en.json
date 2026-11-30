@@ -1160,5 +1160,19 @@
   "part": "part",
   "parts": "parts",
   "Credits": "Credits",
-  "Choose": "Choose"
+  "Choose": "Choose",
+  "Premium Feature": "Premium Feature",
+  "Feature Locked": "Feature Locked",
+  "This feature is not included in your current plan.": "This feature is not included in your current plan.",
+  "Upgrade to Premium": "Upgrade to Premium",
+  "To use this feature, please upgrade to the {{packageName}} package.": "To use this feature, please upgrade to the {{packageName}} package.",
+  "Upgrade to {{packageName}}": "Upgrade to {{packageName}}",
+  "Plan Limit Reached": "Plan Limit Reached",
+  "Current Plan": "Current Plan",
+  "Active Plan": "Active Plan",
+  "Upgrade Package": "Upgrade Package",
+  "Your plan allows up to {{limit}} {{featureName}} (you currently have {{currentCount}}). To add more, please upgrade your subscription package.": "Your plan allows up to {{limit}} {{featureName}} (you currently have {{currentCount}}). To add more, please upgrade your subscription package.",
+  "HR - Human Resource Management": "HR - Human Resource Management",
+  "Customer Order Management": "Customer Order Management",
+  "Upgrade required": "Upgrade required"
 }

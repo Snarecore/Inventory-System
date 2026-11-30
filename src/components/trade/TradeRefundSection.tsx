@@ -90,7 +90,7 @@ export const TradeRefundSection: React.FC<TradeRefundSectionProps> = ({
   );
 
   return (
-    <>
+    <div className="flex flex-col gap-2.5">
       {/* Header & Status */}
       <div className="flex items-center justify-between flex-wrap gap-1">
         <span className="text-[11px] font-bold text-[var(--ui-text)] tracking-wider flex items-center gap-1.5">
@@ -109,7 +109,7 @@ export const TradeRefundSection: React.FC<TradeRefundSectionProps> = ({
         <button
           type="button"
           onClick={() => onSelectAdjustmentTarget?.("due")}
-          className={`p-2 rounded-md border text-left transition-all cursor-pointer flex flex-col justify-between relative group ${
+          className={`p-2.5 rounded-md border text-left transition-all cursor-pointer flex flex-col justify-between relative group min-h-[58px] ${
             adjustmentTarget === "due"
               ? "border-[#e11d48] bg-[#e11d48]/10 shadow-xs ring-2 ring-[#e11d48]"
               : "border-[var(--ui-border)] bg-[var(--ui-surface)] hover:bg-[var(--ui-surface-muted)] hover:border-[#e11d48]/50 opacity-90"
@@ -138,7 +138,7 @@ export const TradeRefundSection: React.FC<TradeRefundSectionProps> = ({
           onClick={() => {
             if (!isFullCredit) onSelectAdjustmentTarget?.("cash");
           }}
-          className={`p-2 rounded-md border text-left transition-all flex flex-col justify-between relative group ${
+          className={`p-2.5 rounded-md border text-left transition-all flex flex-col justify-between relative group min-h-[58px] ${
             isFullCredit
               ? "border-[var(--ui-border)] bg-[var(--ui-surface-sunken)] opacity-50 cursor-not-allowed"
               : adjustmentTarget === "cash"
@@ -444,7 +444,7 @@ export const TradeRefundSection: React.FC<TradeRefundSectionProps> = ({
           </span>
         </div>
       </div>
-    </>
+    </div>
   );
 };
 

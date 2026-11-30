@@ -7,8 +7,11 @@ import { MotionDiv } from "@/utils/framer.motion";
 import logoImg from "@/assets/logo.jpeg";
 
 import { usePermission } from "@/hooks/usePermission";
+import { useSubscription } from "@/hooks/useSubscription";
 import { canAccessMenuItem } from "@/utils/permission-utils";
 import { useTranslation } from "react-i18next";
+import { FaBan } from "react-icons/fa";
+import { FeatureUpgradeModal } from "@/components/common";
 
 type SidebarProps = {
   sidebarClick: boolean;
@@ -23,6 +26,25 @@ const Sidebar = ({ sidebarClick }: SidebarProps) => {
 
   const [openSubMenu, setOpenSubMenu] = useState<number | null>(null);
   const { permissions, isAdmin } = usePermission();
+  const { hasFeature } = useSubscription();
+
+  const [lockedModal, setLockedModal] = useState<{
+    isOpen: boolean;
+    featureName: string;
+    featureTitle?: string;
+  }>({
+    isOpen: false,
+    featureName: "",
+    featureTitle: "",
+  });
+
+  const handleLockedClick = (featureName: string, featureTitle?: string) => {
+    setLockedModal({
+      isOpen: true,
+      featureName,
+      featureTitle,
+    });
+  };
 
   // Strictly filter menu: Non-admin employees only see modules they have explicit permission for
   const filteredMenu = useMemo(() => {
@@ -48,19 +70,31 @@ const Sidebar = ({ sidebarClick }: SidebarProps) => {
               return null;
             }
 
-            // Strict check: if user cannot access this module, hide it completely
-            if (!canAccessMenuItem(item, permissions, isAdmin)) {
+            // Subscription entitlement check: if item is unpurchased in active package, mark as locked
+            const isItemLocked = (item as any).requiredFeature ? !hasFeature((item as any).requiredFeature) : false;
+
+            // Strict check: if user cannot access this module and it's not a subscription-locked feature, hide it
+            if (!isItemLocked && !canAccessMenuItem(item, permissions, isAdmin)) {
               return null;
             }
 
             // Filter subItems to only allowed ones
             if (item.subItems && item.subItems.length > 0) {
-              const sub = item.subItems.filter((s) => canAccessMenuItem(s, permissions, isAdmin));
-              if (sub.length === 0) return null;
-              return { ...item, subItems: sub };
+              const sub = item.subItems
+                .filter((s) => isItemLocked || canAccessMenuItem(s, permissions, isAdmin))
+                .map((s) => {
+                  const isSubLocked = isItemLocked || ((s as any).requiredFeature ? !hasFeature((s as any).requiredFeature) : false);
+                  return {
+                    ...s,
+                    isLocked: isSubLocked,
+                    requiredFeature: (s as any).requiredFeature || (item as any).requiredFeature,
+                  };
+                });
+              if (sub.length === 0 && !isItemLocked) return null;
+              return { ...item, subItems: sub, isLocked: isItemLocked };
             }
 
-            return item;
+            return { ...item, isLocked: isItemLocked };
           })
           .filter(Boolean);
 
@@ -68,7 +102,7 @@ const Sidebar = ({ sidebarClick }: SidebarProps) => {
         return { ...section, items: items as any[] };
       })
       .filter(Boolean) as typeof menu;
-  }, [isAdmin, permissions]);
+  }, [isAdmin, permissions, hasFeature]);
 
   useEffect(() => {
     if (!sidebarClick) {
@@ -104,7 +138,12 @@ const Sidebar = ({ sidebarClick }: SidebarProps) => {
       (item.subItems && item.subItems.length > 0
         ? item.subItems[0].path
         : null);
-    if (target) navigate(target);
+    if (target && !item.isLocked) {
+      const firstSub = item.subItems?.[0];
+      if (!firstSub || !(firstSub as any).isLocked) {
+        navigate(target);
+      }
+    }
   };
 
   return (
@@ -158,7 +197,7 @@ const Sidebar = ({ sidebarClick }: SidebarProps) => {
 
               return (
                 <div key={item.id} className="mb-0.5">
-                  {item.subItems && item.subItems.length > 0 ? (
+                  {item.subItems && item.subItems.length > 0 && !(item as any).isLocked ? (
                     <div
                       onClick={() => handleParentItemClick(item)}
                       className={`w-full group py-1.5 flex items-center cursor-pointer rounded-md transition-all ${
@@ -208,49 +247,100 @@ const Sidebar = ({ sidebarClick }: SidebarProps) => {
                       )}
                     </div>
                   ) : (
-                    <Link
-                      to={item.path}
-                      className={`w-full group py-1.5 flex items-center rounded-md transition-all ${
-                        sidebarClick
-                          ? "justify-center px-0"
-                          : "gap-2 px-2.5"
-                      } ${
-                        shouldShowActive
-                          ? "bg-[var(--color-primary-light)] text-[var(--color-primary)]"
-                          : "hover:bg-gray-100"
-                      }`}
-                      title={sidebarClick ? t(item.name) : undefined}
-                    >
-                      <span
-                        className={`text-base transition-all ${
-                          shouldShowActive
-                            ? "text-[var(--color-primary)]"
-                            : "text-[#5b6670] group-hover:text-[var(--color-primary)]"
+                    (item as any).isLocked ? (
+                      <div
+                        onClick={() => handleLockedClick((item as any).requiredFeature || item.name, item.name)}
+                        className={`w-full group py-1.5 flex items-center rounded-md transition-all cursor-not-allowed opacity-80 hover:bg-rose-50/80 dark:hover:bg-rose-950/40 select-none ${
+                          sidebarClick
+                            ? "justify-center px-0"
+                            : "justify-between px-2.5"
                         }`}
+                        title={sidebarClick ? `${t(item.name)} (${t("Upgrade required")})` : undefined}
                       >
-                        <Icon title={t(item.name)} size={15} />
-                      </span>
-                      {!sidebarClick && (
+                        <div className={`flex items-center gap-2 ${sidebarClick ? "justify-center" : ""}`}>
+                          <span className="text-base text-gray-400 group-hover:text-rose-500 transition-colors">
+                            <Icon title={t(item.name)} size={15} />
+                          </span>
+                          {!sidebarClick && (
+                            <span className="text-xs font-semibold text-gray-500 dark:text-gray-400 group-hover:text-rose-600 dark:group-hover:text-rose-400 transition-colors">
+                              {t(item.name)}
+                            </span>
+                          )}
+                        </div>
+                        {!sidebarClick && (
+                          <span className="flex items-center justify-center w-4 h-4 rounded-full bg-rose-100 dark:bg-rose-900/60 text-rose-500 shrink-0">
+                            <FaBan size={11} className="text-rose-600 dark:text-rose-400" />
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <Link
+                        to={item.path}
+                        className={`w-full group py-1.5 flex items-center rounded-md transition-all ${
+                          sidebarClick
+                            ? "justify-center px-0"
+                            : "gap-2 px-2.5"
+                        } ${
+                          shouldShowActive
+                            ? "bg-[var(--color-primary-light)] text-[var(--color-primary)]"
+                            : "hover:bg-gray-100"
+                        }`}
+                        title={sidebarClick ? t(item.name) : undefined}
+                      >
                         <span
-                          className={`text-xs font-semibold transition-all ${
+                          className={`text-base transition-all ${
                             shouldShowActive
                               ? "text-[var(--color-primary)]"
-                              : "text-[#212b36] group-hover:text-[var(--color-primary)]"
+                              : "text-[#5b6670] group-hover:text-[var(--color-primary)]"
                           }`}
                         >
-                          {t(item.name)}
+                          <Icon title={t(item.name)} size={15} />
                         </span>
-                      )}
-                    </Link>
+                        {!sidebarClick && (
+                          <span
+                            className={`text-xs font-semibold transition-all ${
+                              shouldShowActive
+                                ? "text-[var(--color-primary)]"
+                                : "text-[#212b36] group-hover:text-[var(--color-primary)]"
+                            }`}
+                          >
+                            {t(item.name)}
+                          </span>
+                        )}
+                      </Link>
+                    )
                   )}
 
                   {item.subItems &&
                     item.subItems.length > 0 &&
+                    !(item as any).isLocked &&
                     !sidebarClick &&
                     isOpen && (
                       <ul className="mt-0.5 space-y-0.5">
                         {item.subItems.map((subItem) => {
                           const isActive = pathname === subItem.path;
+                          const isSubLocked = (subItem as any).isLocked;
+
+                          if (isSubLocked) {
+                            return (
+                              <li key={subItem.id}>
+                                <div
+                                  onClick={() => handleLockedClick((subItem as any).requiredFeature || subItem.name, subItem.name)}
+                                  className="flex items-center justify-between w-full rounded-md pl-5 pr-2.5 py-1 cursor-not-allowed text-xs text-gray-400 dark:text-gray-500 hover:bg-rose-50/80 dark:hover:bg-rose-950/40 select-none group/sublock transition-all"
+                                  title={`${t(subItem.name)} (${t("Upgrade required")})`}
+                                >
+                                  <span className="flex items-center gap-2 group-hover/sublock:text-rose-600 dark:group-hover/sublock:text-rose-400 transition-colors">
+                                    <div className="w-1 h-1 shrink-0 rounded-full bg-gray-300 dark:bg-gray-600 group-hover/sublock:bg-rose-500 transition-colors" />
+                                    {t(subItem.name)}
+                                  </span>
+                                  <span className="flex items-center justify-center w-3.5 h-3.5 rounded-full bg-rose-100 dark:bg-rose-900/60 text-rose-500 shrink-0">
+                                    <FaBan size={9} className="text-rose-600 dark:text-rose-400" />
+                                  </span>
+                                </div>
+                              </li>
+                            );
+                          }
+
                           return (
                             <li key={subItem.id}>
                               <Link
@@ -284,6 +374,12 @@ const Sidebar = ({ sidebarClick }: SidebarProps) => {
         ))}
       </div>
 
+      <FeatureUpgradeModal
+        isOpen={lockedModal.isOpen}
+        onClose={() => setLockedModal((prev) => ({ ...prev, isOpen: false }))}
+        featureName={lockedModal.featureName}
+        featureTitle={lockedModal.featureTitle}
+      />
     </div>
   );
 };

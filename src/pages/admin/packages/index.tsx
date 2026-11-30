@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { FaRedo, FaExclamationTriangle } from "react-icons/fa";
 import PageHeader from "@/components/page-header/PageHeader";
-import { usePricingQuery, useUserSubscriptionQuery } from "@/hooks/usePackageQueries";
-import { getUserInfo, getStoredUser } from "@/utils/auth-storage";
+import { usePricingQuery } from "@/hooks/usePackageQueries";
+import { useSubscription } from "@/hooks/useSubscription";
 import type { PricedPackage } from "@/types";
 import { BillingCycleSelector } from "./components/BillingCycleSelector";
 import { PackageCard } from "./components/PackageCard";
@@ -12,12 +12,8 @@ import { SubscribeCheckoutModal } from "./components/SubscribeCheckoutModal";
 const EMPTY_PACKAGES: PricedPackage[] = [];
 
 const PackagesPage: React.FC = () => {
-  const userInfo = getUserInfo();
-  const storedUser = getStoredUser();
-  const userId = (userInfo as any)?.userId ?? storedUser?.id ?? userInfo?.businessCode ?? "";
-
   const { data: pricingData, isLoading, isError, refetch } = usePricingQuery("BUSINESS");
-  const { data: subscription } = useUserSubscriptionQuery(userId);
+  const { subscription, userId } = useSubscription();
 
   const cycles = pricingData?.cycles;
   const rawPackages = pricingData?.packages;

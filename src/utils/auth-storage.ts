@@ -60,6 +60,10 @@ export function getUserInfo(): UserInfo | null {
     }
 }
 
+export function getStoredUserId(): number | undefined {
+    return getUserInfo()?.userId;
+}
+
 export function setUserInfo(info: UserInfo, rememberMe = true): void {
     if (typeof window === "undefined") return;
     try {

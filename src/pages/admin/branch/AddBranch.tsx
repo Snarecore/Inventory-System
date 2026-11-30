@@ -14,6 +14,8 @@ import {
 } from "@/hooks/useBranchQueries";
 import type { BranchFormData, BranchItem } from "@/types/branch.types";
 import { showErrorToast } from "@/utils/toast-utils";
+import { useSubscription } from "@/hooks/useSubscription";
+import { PlanLimitModal } from "@/components/common";
 import {
   FaBuilding,
   FaCopy,
@@ -126,6 +128,16 @@ export const AddBranch: React.FC = () => {
   const { data: branches = [] } = useBranchListQuery();
   const insertMutation = useInsertBranchMutation();
   const updateMutation = useUpdateBranchMutation();
+  const { checkLimit, packageName } = useSubscription();
+
+  const [isLimitModalOpen, setIsLimitModalOpen] = useState(false);
+
+  // Dynamic limit check based on user's active package (Business, Custom, Trial, etc.)
+  const branchLimitInfo = useMemo(() => {
+    return checkLimit("Branch Integration", branches.length);
+  }, [checkLimit, branches.length]);
+
+  const isLimitExceeded = !isEdit && branchLimitInfo.isExceeded;
 
   const [form, setForm] = useState<BranchFormData>(() => {
     const passed = (location.state as any)?.branch as BranchItem | undefined;
@@ -218,6 +230,10 @@ export const AddBranch: React.FC = () => {
   const handleSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (isSaving) return;
+    if (isLimitExceeded) {
+      setIsLimitModalOpen(true);
+      return;
+    }
     if (!validate()) return;
 
     if (isEdit) {
@@ -293,11 +309,37 @@ export const AddBranch: React.FC = () => {
             label={isSaving ? "Saving..." : isEdit ? "Update Branch" : "Save Branch"}
             onClick={() => handleSubmit()}
             color="var(--primary-color)"
-            disabled={isSaving}
-            buttonClass="!text-xs !py-1.5 !w-auto justify-center font-medium !text-white cursor-pointer"
+            disabled={isSaving || isLimitExceeded}
+            buttonClass={`!text-xs !py-1.5 !w-auto justify-center font-medium !text-white cursor-pointer ${
+              isLimitExceeded ? "!opacity-60 cursor-not-allowed" : ""
+            }`}
           />
         </div>
       </div>
+
+      {/* Branch Limit Warning Banner */}
+      {isLimitExceeded && (
+        <div className="bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 p-3 sm:p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-rose-900 dark:text-rose-200 text-xs sm:text-sm shadow-xs">
+          <div className="flex items-center gap-2.5">
+            <FaBuilding className="text-rose-600 dark:text-rose-400 text-lg shrink-0" />
+            <div>
+              <p className="font-bold text-rose-800 dark:text-rose-100">
+                Branch Creation Limit Reached ({branches.length} / {branchLimitInfo.limit})
+              </p>
+              <p className="text-rose-700 dark:text-rose-300 text-xs mt-0.5">
+                Your current {packageName || "Active"} plan allows a maximum of {branchLimitInfo.limit} branches. You cannot create additional branches without upgrading.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsLimitModalOpen(true)}
+            className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold shrink-0 cursor-pointer transition-colors shadow-xs"
+          >
+            Upgrade Plan
+          </button>
+        </div>
+      )}
 
       {/* Main Form Cards */}
       <div className="flex flex-col gap-3.5 items-stretch">
@@ -496,6 +538,14 @@ export const AddBranch: React.FC = () => {
           </div>
         )}
       </div>
+
+      <PlanLimitModal
+        isOpen={isLimitModalOpen}
+        onClose={() => setIsLimitModalOpen(false)}
+        featureName="Branch Integration"
+        currentCount={branches.length}
+        limit={branchLimitInfo.limit}
+      />
     </FormKeyboardNav>
   );
 };
