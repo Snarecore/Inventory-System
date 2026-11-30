@@ -251,32 +251,46 @@ export const useTradeLineItems = ({
     setItemIndexToDelete(null);
   }, []);
 
-  // Sync live stock from allProducts
+  // Sync live stock from allProducts with O(1) lookup and pre-check to prevent cascading renders
   useEffect(() => {
-    if (allProducts.length > 0 && lineItems.length > 0) {
-      setLineItems((prev) => {
-        let hasChanges = false;
-        const nextLines = prev.map((item) => {
-          const pId = String(item.productId || "").trim();
-          const pCode = String(item.productCode || "").trim();
-          const matched = allProducts.find(
-            (p) =>
-              (pId && String(p.id ?? p.productId ?? "").trim() === pId) ||
-              (pCode && String(p.pcode ?? p.productCode ?? "").trim().toLowerCase() === pCode.toLowerCase())
-          );
-          if (matched) {
-            const liveStock = Number(matched.quantity ?? matched.stock ?? 0);
-            if (item.stock !== liveStock) {
-              hasChanges = true;
-              return { ...item, stock: liveStock };
-            }
-          }
-          return item;
-        });
-        return hasChanges ? nextLines : prev;
-      });
+    if (allProducts.length === 0 || lineItems.length === 0) return;
+
+    const stockMap = new Map<string, number>();
+    for (const p of allProducts) {
+      const liveStock = Number(p.quantity ?? p.stock ?? 0);
+      if (p.id != null) stockMap.set(String(p.id).trim(), liveStock);
+      if (p.productId != null) stockMap.set(String(p.productId).trim(), liveStock);
+      if (p.pcode) stockMap.set(`code_${String(p.pcode).trim().toLowerCase()}`, liveStock);
+      if (p.productCode) stockMap.set(`code_${String(p.productCode).trim().toLowerCase()}`, liveStock);
     }
-  }, [allProducts, lineItems.length]);
+
+    const needsUpdate = lineItems.some((item) => {
+      const pId = String(item.productId || "").trim();
+      const pCode = String(item.productCode || "").trim().toLowerCase();
+      const liveStock =
+        (pId && stockMap.has(pId) ? stockMap.get(pId) : undefined) ??
+        (pCode && stockMap.has(`code_${pCode}`) ? stockMap.get(`code_${pCode}`) : undefined);
+
+      return liveStock !== undefined && item.stock !== liveStock;
+    });
+
+    if (!needsUpdate) return;
+
+    setLineItems((prev) =>
+      prev.map((item) => {
+        const pId = String(item.productId || "").trim();
+        const pCode = String(item.productCode || "").trim().toLowerCase();
+        const liveStock =
+          (pId && stockMap.has(pId) ? stockMap.get(pId) : undefined) ??
+          (pCode && stockMap.has(`code_${pCode}`) ? stockMap.get(`code_${pCode}`) : undefined);
+
+        if (liveStock !== undefined && item.stock !== liveStock) {
+          return { ...item, stock: liveStock };
+        }
+        return item;
+      })
+    );
+  }, [allProducts, lineItems]);
 
   const rawSubtotal = useMemo(() => {
     if (mode === "purchase") {

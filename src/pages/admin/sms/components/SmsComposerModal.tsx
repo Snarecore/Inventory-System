@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useRef, useEffect } from "react";
 import {
   FaPaperPlane,
   FaCoins,
@@ -105,6 +105,26 @@ export const SmsComposerModal: React.FC<SmsComposerModalProps> = ({
   const [message, setMessage] = useState<string>(initialMessage);
   const [selectedParty, setSelectedParty] = useState<{ id: string | number; name: string; phone?: string; dueAmount?: string | number } | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Sync state whenever modal opens or new initial phone/message props are supplied
+  useEffect(() => {
+    if (isOpen) {
+      setPhoneNumber(initialPhone || "");
+      setMessage(initialMessage || "");
+      setRecipientMode(initialPhone ? "DIRECT" : "CUSTOMER");
+      setSelectedParty(null);
+    }
+  }, [isOpen, initialPhone, initialMessage]);
+
+  // Clean up any pending copy feedback timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (copyTimeoutRef.current) {
+        clearTimeout(copyTimeoutRef.current);
+      }
+    };
+  }, []);
 
   // Fetch party lists using useTradeParties
   const { partyList: customerParties, isLoading: isCustomersLoading } = useTradeParties("CUSTOMER");
@@ -174,7 +194,13 @@ export const SmsComposerModal: React.FC<SmsComposerModalProps> = ({
 
     setMessage(resolved);
     setCopiedId(tpl.id);
-    setTimeout(() => setCopiedId(null), 1200);
+    if (copyTimeoutRef.current) {
+      clearTimeout(copyTimeoutRef.current);
+    }
+    copyTimeoutRef.current = setTimeout(() => {
+      setCopiedId(null);
+      copyTimeoutRef.current = null;
+    }, 1200);
   };
 
   const isUnicode = Array.from(message).some((char) => char.charCodeAt(0) > 127);

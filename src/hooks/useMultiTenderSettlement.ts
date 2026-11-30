@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, ChangeEvent } from "react";
+import { useState, useMemo, useEffect, useRef, ChangeEvent } from "react";
 import moment from "moment";
 import { useFinancialAccounts } from "@/hooks/useFinancialAccounts";
 import {
@@ -52,11 +52,13 @@ export const useMultiTenderSettlement = <TInvoice extends GenericDueInvoice>({
   const [remark, setRemark] = useState<string>("");
   const [isManualMode, setIsManualMode] = useState<boolean>(false);
   const [selectedInvoiceNos, setSelectedInvoiceNos] = useState<Set<string>>(() => new Set());
+  const hasInitializedDueRef = useRef(false);
 
   // Reset and sync state on modal open or entity change
   useEffect(() => {
     if (isOpen) {
-      setCashAmountInput(totalDue != null && totalDue > 0 ? String(totalDue) : "");
+      const hasDue = totalDue != null && totalDue > 0;
+      setCashAmountInput(hasDue ? String(totalDue) : "");
       setBankAmountInput("");
       setMfsAmountInput("");
       setDiscountInput("");
@@ -67,8 +69,21 @@ export const useMultiTenderSettlement = <TInvoice extends GenericDueInvoice>({
       setRemark("");
       setIsManualMode(false);
       setSelectedInvoiceNos(new Set());
+      hasInitializedDueRef.current = hasDue;
+    } else {
+      hasInitializedDueRef.current = false;
     }
   }, [isOpen, entityId]);
+
+  // If totalDue arrives asynchronously after modal open, populate cash tender once if user has not entered anything
+  useEffect(() => {
+    if (isOpen && !hasInitializedDueRef.current && totalDue != null && totalDue > 0) {
+      if (!cashAmountInput && !bankAmountInput && !mfsAmountInput && !discountInput) {
+        setCashAmountInput(String(totalDue));
+        hasInitializedDueRef.current = true;
+      }
+    }
+  }, [isOpen, totalDue, cashAmountInput, bankAmountInput, mfsAmountInput, discountInput]);
 
   // Auto-select first bank account
   useEffect(() => {
@@ -307,21 +322,47 @@ export const useMultiTenderSettlement = <TInvoice extends GenericDueInvoice>({
     setDiscountInput(rawValue);
   };
 
-  // Auto-clamp entered amounts and discount if effectiveMaxDue drops below totalSettleAmount
+  const latestTendersRef = useRef({
+    numericDiscount,
+    numericCash,
+    numericBank,
+    numericMfs,
+    totalSettleAmount,
+  });
+
   useEffect(() => {
-    if (effectiveMaxDue >= 0 && totalSettleAmount > effectiveMaxDue) {
-      const disc = Math.min(effectiveMaxDue, numericDiscount);
+    latestTendersRef.current = {
+      numericDiscount,
+      numericCash,
+      numericBank,
+      numericMfs,
+      totalSettleAmount,
+    };
+  });
+
+  // Auto-clamp entered amounts and discount if effectiveMaxDue drops below totalSettleAmount (e.g. when an invoice is unselected)
+  useEffect(() => {
+    const {
+      numericDiscount: currDisc,
+      numericCash: currCash,
+      numericBank: currBank,
+      numericMfs: currMfs,
+      totalSettleAmount: currTotal,
+    } = latestTendersRef.current;
+
+    if (effectiveMaxDue >= 0 && currTotal > effectiveMaxDue) {
+      const disc = Math.min(effectiveMaxDue, currDisc);
       let remainingForPay = Math.max(0, Number((effectiveMaxDue - disc).toFixed(2)));
 
       setDiscountInput(disc > 0 ? String(disc) : "");
 
-      const newCash = Math.min(numericCash, remainingForPay);
+      const newCash = Math.min(currCash, remainingForPay);
       remainingForPay = Math.max(0, Number((remainingForPay - newCash).toFixed(2)));
 
-      const newBank = Math.min(numericBank, remainingForPay);
+      const newBank = Math.min(currBank, remainingForPay);
       remainingForPay = Math.max(0, Number((remainingForPay - newBank).toFixed(2)));
 
-      const newMfs = Math.min(numericMfs, remainingForPay);
+      const newMfs = Math.min(currMfs, remainingForPay);
 
       setCashAmountInput(newCash > 0 ? String(newCash) : "");
       setBankAmountInput(newBank > 0 ? String(newBank) : "");

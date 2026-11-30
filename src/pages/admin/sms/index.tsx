@@ -30,7 +30,7 @@ import {
   TablePaginationFooter,
 } from "@/components/common";
 import { useSmsBalance, useSmsSendList } from "@/hooks/useSms";
-import { showSuccessToast } from "@/utils/toast-utils";
+import { showSuccessToast, showErrorToast } from "@/utils/toast-utils";
 import type { SmsHistoryItem } from "@/types";
 import SmsComposerModal from "./components/SmsComposerModal";
 import SmsMessageDetailsModal from "./components/SmsMessageDetailsModal";
@@ -119,9 +119,27 @@ export const SendSmsPage: React.FC = () => {
     setIsComposeOpen(true);
   };
 
-  const handleCopyText = (text: string) => {
-    navigator.clipboard.writeText(text);
-    showSuccessToast("Message copied to clipboard!");
+  const handleCopyText = async (text: string) => {
+    if (!text) return;
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textarea);
+      }
+      showSuccessToast(t("Message copied to clipboard!"));
+    } catch (err) {
+      console.error("Clipboard copy error:", err);
+      showErrorToast(t("Failed to copy message to clipboard"));
+    }
   };
 
   return (
@@ -369,6 +387,7 @@ export const SendSmsPage: React.FC = () => {
                                   type="button"
                                   onClick={() => handleCopyText(item.message)}
                                   title={t("Copy Message Text")}
+                                  aria-label={t("Copy Message Text")}
                                   className="p-1 rounded text-[var(--ui-text-muted)] hover:bg-[var(--ui-surface-sunken)] hover:text-[var(--primary-color)] transition-colors cursor-pointer"
                                 >
                                   <FaCopy size={12} />
@@ -377,6 +396,7 @@ export const SendSmsPage: React.FC = () => {
                                   type="button"
                                   onClick={() => handleResend(item)}
                                   title={t("Resend to Recipient")}
+                                  aria-label={t("Resend to Recipient")}
                                   className="p-1 rounded text-[var(--ui-info)] hover:bg-[var(--ui-info-border)] transition-colors cursor-pointer"
                                 >
                                   <FaRedo size={11} />
@@ -411,6 +431,7 @@ export const SendSmsPage: React.FC = () => {
       {/* 4. Compose SMS Modal */}
       {isComposeOpen && (
         <SmsComposerModal
+          key={resendData ? `resend-${resendData.phone}-${resendData.name}` : "compose-new"}
           isOpen={isComposeOpen}
           onClose={() => {
             setIsComposeOpen(false);

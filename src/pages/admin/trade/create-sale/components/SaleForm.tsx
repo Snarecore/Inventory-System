@@ -157,9 +157,11 @@ export const CreateSaleForm: React.FC = () => {
     mfsId: string;
   }>({ cash: 0, bank: 0, bankId: "", mfs: 0, mfsId: "" });
   const isPaymentHydratedRef = useRef(false);
+  const hydratedInvoiceKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     isPaymentHydratedRef.current = false;
+    hydratedInvoiceKeyRef.current = null;
   }, [routeId]);
 
   // 3. Fetch Registered Bank and MFS Accounts (Shared cache with 5-minute staleTime)
@@ -242,11 +244,19 @@ export const CreateSaleForm: React.FC = () => {
     }
   }, [isEditMode, invoiceNo]);
 
-  // Hydrate edit data directly from backend response
+  // Hydrate edit data directly from backend response (guarded to only hydrate once per target invoice)
   useEffect(() => {
-    if (isEditMode && effectiveEditData) {
-      const data = effectiveEditData;
-      setInvoiceNo(data.invoiceNo || "");
+    if (!isEditMode || !effectiveEditData) return;
+
+    const currentTargetKey = String(
+      routeId || effectiveEditData.id || effectiveEditData.invoiceNo || ""
+    ).trim();
+
+    if (!currentTargetKey || hydratedInvoiceKeyRef.current === currentTargetKey) return;
+    hydratedInvoiceKeyRef.current = currentTargetKey;
+
+    const data = effectiveEditData;
+    setInvoiceNo(data.invoiceNo || "");
       if (data.salesDate) {
         setSalesDate(String(data.salesDate).substring(0, 10));
       }
@@ -452,7 +462,6 @@ export const CreateSaleForm: React.FC = () => {
 
         setLineItems(loaded);
       }
-    }
   }, [isEditMode, effectiveEditData, customerList, allProducts, apiSalesData]);
 
   // Financial Calculations

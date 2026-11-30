@@ -258,6 +258,10 @@ const CreatePurchaseForm: React.FC = () => {
 
   const initializedEditIdRef = useRef<string | null>(null);
 
+  useEffect(() => {
+    initializedEditIdRef.current = null;
+  }, [routeId]);
+
   // Prefill in Edit Mode
   useEffect(() => {
     if (effectiveEditData) {
@@ -265,8 +269,8 @@ const CreatePurchaseForm: React.FC = () => {
         effectiveEditData.id ?? effectiveEditData.purchaseId ?? effectiveEditData.invoiceNo ?? routeId ?? ""
       );
 
-      // Only initialize once per purchase ID unless line items are completely empty
-      if (initializedEditIdRef.current === currentEditId && lineItems.length > 0) {
+      // Only initialize once per purchase ID
+      if (initializedEditIdRef.current === currentEditId) {
         return;
       }
       initializedEditIdRef.current = currentEditId;
