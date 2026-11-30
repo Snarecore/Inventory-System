@@ -179,26 +179,26 @@ export const SaleAnalysisChart: React.FC<SaleAnalysisChartProps> = ({ data: prop
           </div>
         </div>
 
-        <div className="border-b border-gray-200 mb-3"></div>
+        <div className="border-b border-gray-200 mb-2"></div>
 
         {/* Existing Stat Boxes style */}
-        <div className="flex gap-4 mb-3">
-          <div className="text-sm border border-gray-200 rounded-lg p-2.5 min-w-44">
-            <div className="flex items-center gap-2">
+        <div className="flex flex-wrap gap-2 mb-2">
+          <div className="text-sm border border-gray-200 rounded-lg px-2.5 py-1 min-w-36">
+            <div className="flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-[#009fe3]"></span>
               <span className="text-xs text-gray-600">
                 {timeframeStatLabel}
               </span>
             </div>
-            <p className="font-bold text-lg ml-4 mt-0.5">৳{totalSales.toLocaleString('en-IN')}</p>
+            <p className="font-bold text-lg ml-3.5 mt-0.5 leading-tight">৳{totalSales.toLocaleString('en-IN')}</p>
           </div>
 
-          <div className="text-sm border border-gray-200 rounded-lg p-2.5 min-w-44">
-            <div className="flex items-center gap-2">
+          <div className="text-sm border border-gray-200 rounded-lg px-2.5 py-1 min-w-36">
+            <div className="flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-[#bfe7f7]"></span>
               <span className="text-xs text-gray-600">{t('Total Orders', 'Total Orders')}</span>
             </div>
-            <p className="font-bold text-lg ml-4 mt-0.5">{totalOrders}</p>
+            <p className="font-bold text-lg ml-3.5 mt-0.5 leading-tight">{totalOrders}</p>
           </div>
         </div>
       </div>
