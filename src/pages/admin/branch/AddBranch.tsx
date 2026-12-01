@@ -435,7 +435,7 @@ export const AddBranch: React.FC = () => {
                 value={selectedSourceOption}
                 options={copySourceOptions}
                 onChange={(opt) => setField("copybranchId", opt.value)}
-                placeholder="-- Choose active branch to copy from --"
+                placeholder="Choose active branch to copy from"
                 error={errors.copybranchId}
               />
             </div>
