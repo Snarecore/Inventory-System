@@ -35,7 +35,7 @@ import { makeInvoiceNo } from "@/utils/invoiceNo";
 import { useSavePurchaseMutation } from "@/hooks/useTradeSaveMutations";
 import { usePurchaseChallanSettingsQuery } from "@/hooks/usePurchaseChallanSettings";
 import { showErrorToast, showDeleteToast } from "@/utils/toast-utils";
-import { useFinancialAccounts } from "@/hooks/useFinancialAccounts";
+import { useFinancialAccounts, resolveSelectedMfsAccount, resolveSelectedBankAccount } from "@/hooks/useFinancialAccounts";
 import { useTradePayment } from "@/hooks/useTradePayment";
 import TradePaymentSection from "@/components/trade/TradePaymentSection";
 import { useTradeProductSearch } from "@/hooks/useTradeProductSearch";
@@ -624,17 +624,19 @@ const CreatePurchaseForm: React.FC = () => {
 
       const supplierId = selectedSupplier.id ?? selectedSupplier.partyId ?? "";
 
-      const selectedBankObj = numBank > 0
-        ? registeredBankAccounts.find(
-            (b) => String(b.id ?? "").trim() === String(selectedBankId).trim()
-          ) ?? null
-        : null;
+      const selectedMfsObj =
+        numMfs > 0
+          ? resolveSelectedMfsAccount(registeredMfsAccounts, selectedMfsId, {
+              method: mfsName,
+              name: mfsName,
+              phone: mfsPhone,
+            })
+          : null;
 
-      const selectedMfsObj = numMfs > 0
-        ? registeredMfsAccounts.find(
-            (m) => String(m.id ?? "").trim() === String(selectedMfsId).trim()
-          ) ?? null
-        : null;
+      const selectedBankObj =
+        numBank > 0
+          ? resolveSelectedBankAccount(registeredBankAccounts, selectedBankId)
+          : null;
 
       const purchasePayload: any = {
         accessUser,
