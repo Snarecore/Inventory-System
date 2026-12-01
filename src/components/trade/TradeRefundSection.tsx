@@ -68,6 +68,7 @@ export const TradeRefundSection: React.FC<TradeRefundSectionProps> = ({
   const origPaidAmount = Number(refund?.origPaidAmount ?? flatProps.origPaidAmount ?? origCashPaid);
   const origTotalPaid = Number(refund?.origTotalPaid ?? origPaidAmount);
   const isFullCredit = refund?.isFullCredit ?? (origTotalPaid <= 0 && origDueAmount > 0);
+  const hasNoDue = refund?.hasNoDue ?? origDueAmount <= 0;
   const maxCashRefund =
     refund?.maxCashRefund ??
     (isFullCredit ? 0 : origDueAmount > 0 ? (origCashPaid > 0 ? origCashPaid : origTotalPaid) : undefined);
@@ -106,11 +107,17 @@ export const TradeRefundSection: React.FC<TradeRefundSectionProps> = ({
         {/* Option 1: Adjust Outstanding */}
         <button
           type="button"
-          onClick={() => onSelectAdjustmentTarget?.("due")}
-          className={`p-2 rounded-md border text-left transition-all cursor-pointer flex flex-col justify-between relative group ${
-            adjustmentTarget === "due"
-              ? "border-[#e11d48] bg-[#e11d48]/10 shadow-xs ring-2 ring-[#e11d48]"
-              : "border-[var(--ui-border)] bg-[var(--ui-surface)] hover:bg-[var(--ui-surface-muted)] hover:border-[#e11d48]/50 opacity-90"
+          disabled={hasNoDue}
+          title={hasNoDue ? "No outstanding due — cannot adjust against due" : undefined}
+          onClick={() => {
+            if (!hasNoDue) onSelectAdjustmentTarget?.("due");
+          }}
+          className={`p-2 rounded-md border text-left transition-all flex flex-col justify-between relative group ${
+            hasNoDue
+              ? "border-[var(--ui-border)] bg-[var(--ui-surface-sunken)] opacity-50 cursor-not-allowed"
+              : adjustmentTarget === "due"
+              ? "border-[#e11d48] bg-[#e11d48]/10 shadow-xs ring-2 ring-[#e11d48] cursor-pointer"
+              : "border-[var(--ui-border)] bg-[var(--ui-surface)] hover:bg-[var(--ui-surface-muted)] hover:border-[#e11d48]/50 opacity-90 cursor-pointer"
           }`}
         >
           <div className="flex items-center justify-between gap-1 w-full">
@@ -118,7 +125,7 @@ export const TradeRefundSection: React.FC<TradeRefundSectionProps> = ({
               <FaFileInvoiceDollar size={13} />
               Adjust Outstanding
             </span>
-            {adjustmentTarget === "due" && (
+            {adjustmentTarget === "due" && !hasNoDue && (
               <FaCheckCircle size={13} className="text-[#e11d48] shrink-0" />
             )}
           </div>

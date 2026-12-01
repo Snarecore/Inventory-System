@@ -421,7 +421,10 @@ export async function buildTradeInvoicePdfDoc(params: {
             item.productCode || "-",
             item.productName || "",
             String(qty),
-            item.unit || "Pcs",
+            (() => {
+              const u = (item.unit || "Pcs").trim();
+              return u.charAt(0).toUpperCase() + u.slice(1).toLowerCase();
+            })(),
             formatMoney(price),
             formatMoney(itemDisc),
             formatMoney(itemVat),
@@ -504,12 +507,12 @@ export async function buildTradeInvoicePdfDoc(params: {
       valign: "middle",
       lineWidth: 0.25,
       lineColor: [100, 116, 139],
-      cellPadding: { top: 1.5, right: 1.6, bottom: 1.5, left: 1.6 },
+      cellPadding: { top: 2.2, right: 1.6, bottom: 2.2, left: 1.6 },
     },
     columnStyles: {
       0: { cellWidth: 11, halign: "center" },
-      1: { cellWidth: 17, halign: "center" },
-      2: { cellWidth: 61, halign: "left" },
+      1: { cellWidth: 31, halign: "center" },
+      2: { cellWidth: 47, halign: "left" },
       3: { cellWidth: 13, halign: "center" },
       4: { cellWidth: 14, halign: "center" },
       5: { cellWidth: 20, halign: "right" },
