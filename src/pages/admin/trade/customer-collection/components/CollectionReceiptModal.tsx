@@ -6,7 +6,7 @@ import { formatMoney } from "@/utils/formatters";
 import { getUserInfo } from "@/utils/auth-storage";
 
 export interface CollectionReceiptData {
-  receiptNo: string;
+  receiptNo?: string;
   collectionDate: string;
   customerName: string;
   customerPhone: string;
@@ -66,30 +66,9 @@ export const CollectionReceiptModal: React.FC<CollectionReceiptModalProps> = ({
   return (
     <Modal
       isOpen={isOpen}
-      title="Money Receipt (কালেকশন রসিদ)"
+      title="Money Receipt"
       onClose={onClose}
       width="w-full max-w-lg"
-      footerButtons={
-        <div className="flex items-center gap-2 print:hidden">
-          <Button
-            label="Close"
-            onClick={onClose}
-            type="button"
-            color="#6b7280"
-            hoverColor="#4b5563"
-            buttonClass="!text-xs !py-1.5 !px-3.5"
-          />
-          <Button
-            label="Print Receipt"
-            onClick={handlePrint}
-            type="button"
-            color="var(--primary-color)"
-            hoverColor="var(--primary-color-hover)"
-            icon={<FaPrint className="text-white text-xs" />}
-            buttonClass="!text-xs !py-1.5 !px-3.5 font-semibold"
-          />
-        </div>
-      }
     >
       <div className="space-y-4 text-xs text-black py-1 print:p-0">
         {/* Receipt Header */}
@@ -118,7 +97,6 @@ export const CollectionReceiptModal: React.FC<CollectionReceiptModalProps> = ({
 
           <div className="text-right">
             <span className="text-gray-500 text-[10px] block">Receipt Info</span>
-            <span className="font-semibold text-black block">#{receiptData.receiptNo}</span>
             <span className="text-gray-600 text-[11px] block">
               Date: {receiptData.collectionDate ? String(receiptData.collectionDate).replace("T", " ").split(" ")[0] : "-"}
             </span>
@@ -193,12 +171,12 @@ export const CollectionReceiptModal: React.FC<CollectionReceiptModalProps> = ({
             <table className="w-full text-left text-xs">
               <thead className="bg-[var(--table-header-bg,var(--primary-color))] text-[var(--table-header-text,var(--ui-on-accent,#ffffff))] font-semibold">
                 <tr>
-                  <th className="py-2 px-2.5">Invoice No</th>
-                  <th className="py-2 px-2.5 text-right">Amount Paid (৳)</th>
+                  <th className="py-2 px-2 whitespace-nowrap">Invoice No</th>
+                  <th className="py-2 px-2 text-right whitespace-nowrap">Amount Paid (৳)</th>
                   {receiptData.allocations.some((a) => Number(a.discountAmount || 0) > 0) && (
-                    <th className="py-2 px-2.5 text-right">Discount (৳)</th>
+                    <th className="py-2 px-2 text-right whitespace-nowrap">Discount (৳)</th>
                   )}
-                  <th className="py-2 px-2.5 text-right">Remaining Due (৳)</th>
+                  <th className="py-2 px-2 text-right whitespace-nowrap">Remaining Due (৳)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -208,20 +186,20 @@ export const CollectionReceiptModal: React.FC<CollectionReceiptModalProps> = ({
                   );
                   return (
                     <tr key={a.invoiceNo} className="hover:bg-sky-50/20">
-                      <td className="py-1.5 px-2.5 text-black font-medium">
+                      <td className="py-1.5 px-2 text-black font-medium whitespace-nowrap">
                         {a.invoiceNo}
                       </td>
-                      <td className="py-1.5 px-2.5 text-right font-semibold text-emerald-700">
+                      <td className="py-1.5 px-2 text-right font-semibold text-emerald-700 whitespace-nowrap">
                         {formatMoney(a.paidAmount)}
                       </td>
                       {hasDiscountCol && (
-                        <td className="py-1.5 px-2.5 text-right font-semibold text-amber-700">
+                        <td className="py-1.5 px-2 text-right font-semibold text-amber-700 whitespace-nowrap">
                           {Number(a.discountAmount || 0) > 0
                             ? formatMoney(a.discountAmount || 0)
                             : "-"}
                         </td>
                       )}
-                      <td className="py-1.5 px-2.5 text-right text-gray-600">
+                      <td className="py-1.5 px-2 text-right text-gray-600 whitespace-nowrap">
                         {formatMoney(a.dueAmount)}
                       </td>
                     </tr>
@@ -252,6 +230,27 @@ export const CollectionReceiptModal: React.FC<CollectionReceiptModalProps> = ({
               Authorized Signature
             </div>
           </div>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex items-center justify-end gap-2 pt-3 print:hidden">
+          <Button
+            label="Close"
+            onClick={onClose}
+            type="button"
+            color="#6b7280"
+            hoverColor="#4b5563"
+            buttonClass="!text-xs !py-1.5 !px-3.5"
+          />
+          <Button
+            label="Print Receipt"
+            onClick={handlePrint}
+            type="button"
+            color="var(--primary-color)"
+            hoverColor="var(--primary-color-hover)"
+            icon={<FaPrint className="text-white text-xs" />}
+            buttonClass="!text-xs !py-1.5 !px-3.5 font-semibold"
+          />
         </div>
       </div>
     </Modal>

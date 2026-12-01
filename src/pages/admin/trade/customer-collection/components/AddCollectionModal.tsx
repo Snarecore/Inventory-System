@@ -68,29 +68,13 @@ export const AddCollectionModal: React.FC<AddCollectionModalProps> = ({
     if (isOpen && customer) {
       setAmountInput("");
       setPaymentMode("Cash");
+      setSelectedBankId("");
+      setSelectedMfsId("");
       setCollectionDate(moment().format("YYYY-MM-DD"));
       setRemark("");
       setSelectedInvoiceNos(new Set());
     }
   }, [isOpen, customer?.customerId]);
-
-  // Set default bank if not selected
-  useEffect(() => {
-    if (!selectedBankId && registeredBankAccounts.length > 0) {
-      setSelectedBankId(
-        String(registeredBankAccounts[0].id || registeredBankAccounts[0].bankId || "")
-      );
-    }
-  }, [registeredBankAccounts, selectedBankId]);
-
-  // Set default MFS if not selected
-  useEffect(() => {
-    if (!selectedMfsId && registeredMfsAccounts.length > 0) {
-      setSelectedMfsId(
-        String(registeredMfsAccounts[0].id || "")
-      );
-    }
-  }, [registeredMfsAccounts, selectedMfsId]);
 
   // Derived Account Objects
   const selectedBankObj =
@@ -228,7 +212,6 @@ export const AddCollectionModal: React.FC<AddCollectionModalProps> = ({
       if (result.success) {
         if (onSuccess) {
           const receiptData: CollectionReceiptData = {
-            receiptNo: `REC-${Date.now().toString().slice(-6)}`,
             collectionDate,
             customerName: customer.customerName || "Customer",
             customerPhone: customer.customerPhone || "",
@@ -239,19 +222,21 @@ export const AddCollectionModal: React.FC<AddCollectionModalProps> = ({
             cashAmount: numCash,
             bankAmount: numBank,
             mfsAmount: numMfs,
-            bankDetails: selectedBankObj
-              ? {
-                  bankName: selectedBankObj.bankName,
-                  accountNumber: selectedBankObj.accountNo,
-                  accountHolderName: selectedBankObj.bankAccountName,
-                }
-              : null,
-            mfsDetails: selectedMfsObj
-              ? {
-                  mfsName: selectedMfsObj.mfsName,
-                  mfsPhone: selectedMfsObj.mfsPhone,
-                }
-              : null,
+            bankDetails:
+              numBank > 0 && selectedBankObj
+                ? {
+                    bankName: selectedBankObj.bankName,
+                    accountNumber: selectedBankObj.accountNo,
+                    accountHolderName: selectedBankObj.bankAccountName,
+                  }
+                : null,
+            mfsDetails:
+              numMfs > 0 && selectedMfsObj
+                ? {
+                    mfsName: selectedMfsObj.mfsName,
+                    mfsPhone: selectedMfsObj.mfsPhone,
+                  }
+                : null,
             remark: remark.trim(),
             allocations: activeAllocations.map((a) => ({
               invoiceNo: a.invoiceNo,
