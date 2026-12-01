@@ -488,7 +488,6 @@ export const BranchPermissionManager: React.FC<BranchPermissionManagerProps> = (
 
   const updateMutation = useUpdateEmployeeBranchPermissionMutation({
     onSuccess: () => {
-      resetForm();
       refetch();
     },
   });
@@ -978,20 +977,39 @@ export const BranchPermissionManager: React.FC<BranchPermissionManagerProps> = (
               </span>
               <select
                 value={selectedBranchId}
-                onChange={(e) => setSelectedBranchId(e.target.value ? Number(e.target.value) : "")}
-                disabled={isSaving || Boolean(editingPermissionId)}
-                className="px-2.5 py-1 text-xs bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-1 focus:ring-[var(--primary-color,#009fe3)] focus:border-[var(--primary-color,#009fe3)] font-medium text-gray-800 dark:text-gray-200 disabled:opacity-60 max-w-[210px] truncate transition-colors shadow-2xs"
+                onChange={(e) => {
+                  const val = e.target.value ? Number(e.target.value) : "";
+                  if (!val) {
+                    resetForm();
+                    return;
+                  }
+                  const existingPerm = permissions.find(
+                    (p: any) => Number(p.branchId || p.branch_id) === val
+                  );
+                  if (existingPerm) {
+                    handleEditExisting(existingPerm);
+                  } else {
+                    setSelectedBranchId(val);
+                    setEditingPermissionId(null);
+                    setSelectedPermissions([]);
+                    setIsPrimary(false);
+                  }
+                }}
+                disabled={isSaving}
+                className="px-2.5 py-1 text-xs bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-1 focus:ring-[var(--primary-color,#009fe3)] focus:border-[var(--primary-color,#009fe3)] font-medium text-gray-800 dark:text-gray-200 disabled:opacity-60 max-w-[210px] truncate transition-colors shadow-2xs cursor-pointer"
               >
                 <option value="">
-                  {availableBranches.length === 0
-                    ? "All branches assigned"
+                  {branches.length === 0
+                    ? "No branches available"
                     : "Select branch..."}
                 </option>
-                {availableBranches.map((b) => (
-                  <option key={b.branchId} value={b.branchId}>
-                    {b.name} ({b.code})
-                  </option>
-                ))}
+                {branches
+                  .filter((b) => b.active || Number(b.branchId) === Number(selectedBranchId))
+                  .map((b) => (
+                    <option key={b.branchId} value={b.branchId}>
+                      {b.name} ({b.code})
+                    </option>
+                  ))}
               </select>
             </div>
 

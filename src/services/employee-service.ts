@@ -432,8 +432,7 @@ export async function updateEmployeeBranchPermission(
     }
   }
 
-  const grantedBy =
-    payload.grantedBy !== undefined ? payload.grantedBy : (getUserInfo()?.userId || null);
+  const grantedBy = payload.grantedBy !== undefined ? payload.grantedBy : null;
 
   const employeeId = Number(payload.employeeId);
   const branchId = Number(payload.branchId);
@@ -452,7 +451,7 @@ export async function updateEmployeeBranchPermission(
           permissionsJson: JSON.stringify(perms),
         }
       : {}),
-    grantedBy,
+    ...(payload.grantedBy !== undefined ? { grantedBy: payload.grantedBy } : {}),
     accessUser,
   };
 
