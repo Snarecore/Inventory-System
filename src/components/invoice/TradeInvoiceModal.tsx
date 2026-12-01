@@ -638,7 +638,7 @@ export const TradeInvoiceModal: React.FC<TradeInvoiceModalProps> = ({
                 <th style={{ border: "1px solid #64748b", padding: "5px 6px", textAlign: "center", width: "42px", fontWeight: 400, whiteSpace: "nowrap" }}>
                     SL
                   </th>
-                  <th style={{ border: "1px solid #64748b", padding: "5px 6px", textAlign: "center", width: "68px", fontWeight: 400 }}>
+                  <th style={{ border: "1px solid #64748b", padding: "5px 6px", textAlign: "center", width: "125px", fontWeight: 400 }}>
                     Code
                   </th>
                   <th style={{ border: "1px solid #64748b", padding: "5px 8px", textAlign: "left", fontWeight: 400 }}>
@@ -688,7 +688,10 @@ export const TradeInvoiceModal: React.FC<TradeInvoiceModalProps> = ({
                           {qty}
                         </td>
                         <td style={{ border: "1px solid #64748b", padding: "4px 6px", textAlign: "center" }}>
-                          {item.unit || "Pcs"}
+                          {(() => {
+                            const u = (item.unit || "Pcs").trim();
+                            return u.charAt(0).toUpperCase() + u.slice(1).toLowerCase();
+                          })()}
                         </td>
                         <td style={{ border: "1px solid #64748b", padding: "4px 6px", textAlign: "right", fontFamily: "monospace", fontVariantNumeric: "tabular-nums" }}>
                           {formatMoney(price)}
