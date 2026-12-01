@@ -207,26 +207,25 @@ export const StockAdjustmentTable: React.FC<StockAdjustmentTableProps> = ({
       <TableScroll>
         {isLoading ? (
           <div className="p-4">
-            <TableSkeleton columnCount={9} />
+            <TableSkeleton columnCount={8} />
           </div>
         ) : (
           <Table className="table-fixed min-w-[950px]">
             <TableHead>
               <TableTh width="5%">SL</TableTh>
               <TableTh width="15%">P-Code</TableTh>
-              <TableTh width="23%">Product Name</TableTh>
+              <TableTh width="28%">Product Name</TableTh>
               <TableTh width="12%">Type</TableTh>
               <TableTh width="10%" align="right">Prev Qty</TableTh>
               <TableTh width="11%" align="right">Adjusted Qty</TableTh>
-              <TableTh width="9%" align="right">New Qty</TableTh>
-              <TableTh width="9%" align="right">Value (৳)</TableTh>
-              <TableTh width="6%" align="right">Actions</TableTh>
+              <TableTh width="11%" align="right">New Qty</TableTh>
+              <TableTh width="8%" align="right">Actions</TableTh>
             </TableHead>
 
             <TableBody>
               {paginatedList.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-12 text-center">
+                  <td colSpan={8} className="py-12 text-center">
                     <EmptyState
                       title={
                         searchQuery || typeFilter || (startDate && endDate)
@@ -245,7 +244,6 @@ export const StockAdjustmentTable: React.FC<StockAdjustmentTableProps> = ({
                 paginatedList.map((item, index) => {
                   const sl = (safeCurrentPage - 1) * pageSize + (index + 1);
                   const isOut = item.adjustmentType === "OUT";
-                  const valueImpact = item.adjustmentQty * item.price;
 
                   return (
                     <tr
@@ -302,13 +300,6 @@ export const StockAdjustmentTable: React.FC<StockAdjustmentTableProps> = ({
                       {/* New Stock */}
                       <td className="py-2.5 px-3 text-right font-bold text-xs text-[var(--primary-color)] whitespace-nowrap">
                         {item.newQty} {formatUnit(item.packSize)}
-                      </td>
-
-                      {/* Value Impact */}
-                      <td className="py-2.5 px-3 text-right font-semibold text-xs whitespace-nowrap">
-                        <span className={isOut ? "text-[var(--ui-danger)]" : "text-[var(--ui-success)]"}>
-                          {isOut ? "-" : "+"} ৳ {formatMoney(valueImpact)}
-                        </span>
                       </td>
 
                       {/* Actions */}
