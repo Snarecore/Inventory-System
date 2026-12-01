@@ -130,8 +130,8 @@ export const PartyTable: React.FC<PartyTableProps> = ({
     { key: "sl", label: "SL", align: "text-left", width: "w-[4.285%]" },
     {
       key: "name",
-      label: "Names",
-      headerNode: renderSortHeader("Names", "name"),
+      label: t("Names"),
+      headerNode: renderSortHeader(t("Names"), "name"),
       align: "text-left",
       width: "w-[10.285%]",
     },
@@ -140,10 +140,10 @@ export const PartyTable: React.FC<PartyTableProps> = ({
     { key: "address", label: "Address", align: "text-center", width: "w-[14.285%]" },
     {
       key: "balance",
-      label: "Opening Balance",
+      label: t("Opening Balance"),
       headerNode: (
         <div className="flex justify-end">
-          {renderSortHeader("Opening Balance", "amount")}
+          {renderSortHeader(t("Opening Balance"), "amount")}
         </div>
       ),
       align: "text-right",
@@ -345,7 +345,7 @@ export const PartyTable: React.FC<PartyTableProps> = ({
                                   : "bg-[var(--primary-color-muted)] text-[var(--primary-color-dark)] border-[var(--primary-color-muted)]"
                               }`}
                             >
-                              {type}
+                              {type === "SUPPLIER" ? t("Supplier") : t("Customer")}
                             </span>
                           </td>
                         )}
@@ -386,9 +386,9 @@ export const PartyTable: React.FC<PartyTableProps> = ({
                                     ? "bg-[var(--ui-success-border)] text-[var(--ui-success-dark)] border-[var(--ui-success-border)] hover:bg-[var(--ui-success-border)]"
                                     : "bg-[var(--ui-danger-border)] text-[var(--ui-danger-dark)] border-[var(--ui-danger-border)] hover:bg-[var(--ui-danger-border)]"
                                 }`}
-                                title="Click to toggle status"
+                                title={t("Click to toggle status")}
                               >
-                                {active ? "Active" : "Inactive"}
+                                {active ? t("Active") : t("Inactive")}
                               </button>
                             ) : (
                               <span
@@ -398,7 +398,7 @@ export const PartyTable: React.FC<PartyTableProps> = ({
                                     : "bg-[var(--ui-danger-border)] text-[var(--ui-danger-dark)] border-[var(--ui-danger-border)]"
                                 }`}
                               >
-                                {active ? "Active" : "Inactive"}
+                                {active ? t("Active") : t("Inactive")}
                               </span>
                             )}
                           </td>

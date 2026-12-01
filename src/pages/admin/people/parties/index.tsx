@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { FaPlus, FaUsers, FaUserTie, FaTruck, FaMoneyBillWave } from "react-icons/fa";
 import { MotionDiv } from "@/utils/framer.motion";
 import PageHeader from "@/components/page-header/PageHeader";
@@ -19,6 +20,7 @@ import { usePermission } from "@/hooks/usePermission";
 import { usePartyListQuery, useUpdatePartyMutation } from "@/hooks/usePartyQueries";
 
 const Parties: React.FC = () => {
+  const { t } = useTranslation();
   const { canCreate } = usePermission();
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
@@ -373,14 +375,14 @@ const Parties: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <PageHeader
-          headerTitle="Parties Management"
-          headerDescription="Manage all customers and suppliers in a single unified system"
+          headerTitle={t("Parties Management")}
+          headerDescription={t("Manage all customers and suppliers in a single unified system")}
         />
         <div className="flex items-center gap-2">
           <RefreshButton onClick={handleRefresh} />
           {canCreate("parties") && (
             <Button
-              label="Add Party"
+              label={t("Add Party")}
               onClick={() => openCreateModal(typeFilter === "SUPPLIER" ? "SUPPLIER" : "CUSTOMER")}
               color="#009fe3"
               hoverColor="#0085be"
@@ -397,7 +399,7 @@ const Parties: React.FC = () => {
           <div className="p-3 rounded-xl border bg-[var(--primary-color-light)]/60 border-[var(--primary-color-muted)] hover:border-[var(--primary-color-muted)] flex items-center justify-between gap-2.5 transition-all shadow-xs h-full">
             <div className="flex flex-col min-w-0">
               <span className="text-[11px] font-semibold text-[var(--ui-text)] tracking-wider truncate">
-                Total Parties
+                {t("Total Parties")}
               </span>
               <span className="text-base sm:text-lg font-bold truncate mt-0.5 text-[var(--primary-color)]">
                 {metrics.total}
@@ -414,7 +416,7 @@ const Parties: React.FC = () => {
           <div className="p-3 rounded-xl border bg-[var(--ui-success-light)]/60 border-[var(--ui-success-border)] hover:border-[var(--ui-success-border)] flex items-center justify-between gap-2.5 transition-all shadow-xs h-full">
             <div className="flex flex-col min-w-0">
               <span className="text-[11px] font-semibold text-[var(--ui-text)] tracking-wider truncate">
-                Customers
+                {t("Customers")}
               </span>
               <span className="text-base sm:text-lg font-bold truncate mt-0.5 text-[var(--ui-success)]">
                 {metrics.customerCount}
@@ -431,7 +433,7 @@ const Parties: React.FC = () => {
           <div className="p-3 rounded-xl border bg-[var(--ui-info-light)]/60 border-[var(--ui-info-border)] hover:border-[var(--ui-info-border)] flex items-center justify-between gap-2.5 transition-all shadow-xs h-full">
             <div className="flex flex-col min-w-0">
               <span className="text-[11px] font-semibold text-[var(--ui-text)] tracking-wider truncate">
-                Suppliers
+                {t("Suppliers")}
               </span>
               <span className="text-base sm:text-lg font-bold truncate mt-0.5 text-[var(--ui-info)]">
                 {metrics.supplierCount}
@@ -448,7 +450,7 @@ const Parties: React.FC = () => {
           <div className="p-3 rounded-xl border bg-[var(--ui-warning-light)]/60 border-[var(--ui-warning-border)] hover:border-[var(--ui-warning-border)] flex items-center justify-between gap-2.5 transition-all shadow-xs h-full">
             <div className="flex flex-col min-w-0">
               <span className="text-[11px] font-semibold text-[var(--ui-text)] tracking-wider truncate">
-                Total Balance
+                {t("Total Balance")}
               </span>
               <span className="text-base sm:text-lg font-bold truncate mt-0.5 text-[var(--ui-warning)]">
                 ৳ {metrics.totalOpeningBalance.toLocaleString("en-IN", { minimumFractionDigits: 2 })}

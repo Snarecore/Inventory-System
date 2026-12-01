@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import PageHeader from "@/components/page-header/PageHeader";
 import {
   Button,
@@ -42,6 +43,7 @@ import {
 import { FiAlertCircle, FiCheckCircle } from "react-icons/fi";
 
 export const EmployeeList: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { canCreate, canUpdate } = usePermission();
   const { data: employees = [], isLoading, refetch, isRefetching } = useEmployeeListQuery();
@@ -128,7 +130,7 @@ export const EmployeeList: React.FC = () => {
     () => [
       {
         key: "all" as const,
-        label: "All Employees",
+        label: t("All Employees"),
         count: employees.length,
         icon: null,
         activeText: "text-[var(--primary-color,#009fe3)]",
@@ -136,7 +138,7 @@ export const EmployeeList: React.FC = () => {
       },
       {
         key: "active" as const,
-        label: "Active",
+        label: t("Active"),
         count: activeCount,
         icon: FaCheckCircle,
         activeText: "text-emerald-600 dark:text-emerald-400",
@@ -144,7 +146,7 @@ export const EmployeeList: React.FC = () => {
       },
       {
         key: "inactive" as const,
-        label: "Inactive",
+        label: t("Inactive"),
         count: inactiveCount,
         icon: FaTimesCircle,
         activeText: "text-rose-600 dark:text-rose-400",
@@ -152,14 +154,14 @@ export const EmployeeList: React.FC = () => {
       },
       {
         key: "app" as const,
-        label: "App Access",
+        label: t("App Access"),
         count: appAccessCount,
         icon: FaMobileAlt,
         activeText: "text-[var(--primary-color,#009fe3)] dark:text-sky-400",
         activeBadge: "bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300",
       },
     ],
-    [employees.length, activeCount, inactiveCount, appAccessCount]
+    [employees.length, activeCount, inactiveCount, appAccessCount, t]
   );
 
   // Sort employees: latest / last entry always appears at the top (DESC)
@@ -226,11 +228,11 @@ export const EmployeeList: React.FC = () => {
   // Request toggle active/inactive status (opens confirm modal with guard checks)
   const handleRequestToggleStatus = (item: EmployeeItem) => {
     if (isCurrentUser(item)) {
-      showErrorToast("You cannot deactivate your own account.");
+      showErrorToast(t("You cannot deactivate your own account"));
       return;
     }
     if (isProtectedAdmin(item) && isEmployeeActive(item)) {
-      showErrorToast("Primary organization administrator cannot be deactivated.");
+      showErrorToast(t("Primary organization administrator cannot be deactivated"));
       return;
     }
     setPendingStatusToggle(item);
@@ -244,12 +246,12 @@ export const EmployeeList: React.FC = () => {
     if (!empId) return;
 
     if (isCurrentUser(item)) {
-      showErrorToast("You cannot deactivate your own account.");
+      showErrorToast(t("You cannot deactivate your own account"));
       setPendingStatusToggle(null);
       return;
     }
     if (isProtectedAdmin(item) && isEmployeeActive(item)) {
-      showErrorToast("Primary organization administrator cannot be deactivated.");
+      showErrorToast(t("Primary organization administrator cannot be deactivated"));
       setPendingStatusToggle(null);
       return;
     }
@@ -272,12 +274,15 @@ export const EmployeeList: React.FC = () => {
       {
         onSuccess: () => {
           showSuccessToast(
-            `Staff member "${item.fullName}" marked as ${nextStatus ? "Active" : "Inactive"} successfully!`
+            t('Staff member "{{name}}" marked as {{status}} successfully!', {
+              name: item.fullName,
+              status: nextStatus ? t("Active") : t("Inactive"),
+            })
           );
           setPendingStatusToggle(null);
         },
         onError: (err: any) => {
-          showErrorToast(err?.message || "Failed to update employee status");
+          showErrorToast(err?.message || t("Failed to update employee status"));
           setPendingStatusToggle(null);
         },
         onSettled: () => setBusyId(null),
@@ -290,13 +295,13 @@ export const EmployeeList: React.FC = () => {
     try {
       const dataToExport = filteredEmployees.length > 0 ? filteredEmployees : sortedEmployees;
       if (dataToExport.length === 0) {
-        showErrorToast("No employee records to export.");
+        showErrorToast(t("No employee records to export."));
         return;
       }
       exportEmployeesToExcel(dataToExport);
-      showSuccessToast(`Exported ${dataToExport.length} employee records to Excel!`);
+      showSuccessToast(t("Exported {{count}} employee records to Excel!", { count: dataToExport.length }));
     } catch (err: any) {
-      showErrorToast(err?.message || "Failed to export employees to Excel");
+      showErrorToast(err?.message || t("Failed to export employees to Excel"));
     }
   };
 
@@ -305,14 +310,14 @@ export const EmployeeList: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <PageHeader
-          headerTitle="Employee Management"
-          headerDescription="Manage all staff profiles, branch assignments, payroll and mobile app access"
+          headerTitle={t("Employee Management")}
+          headerDescription={t("Manage all staff profiles, branch assignments, payroll and mobile app access")}
         />
         <div className="flex items-center gap-2">
           <RefreshButton onClick={() => refetch()} isLoading={isLoading || isRefetching} />
           {canCreate("employee") && (
             <Button
-              label="Add Employee"
+              label={t("Add Employee")}
               onClick={() => navigate("/admin/employee-entry")}
               color="var(--primary-color)"
               hoverColor="var(--primary-color-hover)"
@@ -336,7 +341,7 @@ export const EmployeeList: React.FC = () => {
                   setSearch(v);
                   setCurrentPage(1);
                 }}
-                placeholder="Search employee name, code, phone, role..."
+                placeholder={t("Search employee name, code, phone, role...")}
               />
             </div>
 
@@ -389,7 +394,7 @@ export const EmployeeList: React.FC = () => {
               <ExcelExportButton
                 onClick={handleExportExcel}
                 disabled={employees.length === 0}
-                title="Download Employees Excel Report"
+                title={t("Download Employees Excel Report")}
               />
             </div>
           </div>
@@ -404,15 +409,15 @@ export const EmployeeList: React.FC = () => {
           ) : (
             <Table minWidth={1000}>
               <TableHead>
-                <TableTh width={50} align="center">SL</TableTh>
-                <TableTh width={230}>Employee Name</TableTh>
-                <TableTh width={110} align="center">Code</TableTh>
-                <TableTh width={130}>Phone</TableTh>
-                <TableTh width={170}>Designation</TableTh>
-                <TableTh width={140}>Department</TableTh>
-                <TableTh width={110} align="center">App Access</TableTh>
-                <TableTh width={100} align="center">Status</TableTh>
-                <TableTh width={150} align="center">Actions</TableTh>
+                <TableTh width={50} align="center">{t("SL")}</TableTh>
+                <TableTh width={230}>{t("Employee Name")}</TableTh>
+                <TableTh width={110} align="center">{t("Code")}</TableTh>
+                <TableTh width={130}>{t("Phone")}</TableTh>
+                <TableTh width={170}>{t("Designation")}</TableTh>
+                <TableTh width={140}>{t("Department")}</TableTh>
+                <TableTh width={110} align="center">{t("App Access")}</TableTh>
+                <TableTh width={100} align="center">{t("Status")}</TableTh>
+                <TableTh width={150} align="center">{t("Actions")}</TableTh>
               </TableHead>
 
               <TableBody>
@@ -457,9 +462,9 @@ export const EmployeeList: React.FC = () => {
                               {isCurrent && (
                                 <span
                                   className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300 border border-sky-200 dark:border-sky-800 shrink-0"
-                                  title="This is your currently logged-in account"
+                                  title={t("This is your currently logged-in account")}
                                 >
-                                  You
+                                  {t("You")}
                                 </span>
                               )}
                             </div>
@@ -504,18 +509,18 @@ export const EmployeeList: React.FC = () => {
                             empActive ? (
                               <span
                                 className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-[var(--primary-color,#009fe3)] dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800"
-                                title={`Username: ${item.appUsername || item.phoneNumber}`}
+                                title={t("Username: {{username}}", { username: item.appUsername || item.phoneNumber })}
                               >
                                 <FaMobileAlt size={9} />
-                                <span>Active</span>
+                                <span>{t("Active")}</span>
                               </span>
                             ) : (
                               <span
                                 className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400 border border-gray-200 dark:border-gray-700"
-                                title="Account inactive - app access suspended"
+                                title={t("Account inactive - app access suspended")}
                               >
                                 <FaMobileAlt size={9} />
-                                <span>Suspended</span>
+                                <span>{t("Suspended")}</span>
                               </span>
                             )
                           ) : (
@@ -532,7 +537,7 @@ export const EmployeeList: React.FC = () => {
                                 : "bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800"
                             }`}
                           >
-                            {empActive ? "Active" : "Inactive"}
+                            {empActive ? t("Active") : t("Inactive")}
                           </span>
                         </TableCell>
 
@@ -543,7 +548,7 @@ export const EmployeeList: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setSelectedEmployee(item)}
-                              title="View Complete Profile"
+                              title={t("View Complete Profile")}
                               className="p-1 rounded text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors cursor-pointer"
                             >
                               <FaEye size={13} />
@@ -557,7 +562,7 @@ export const EmployeeList: React.FC = () => {
                                   const empId = item.id || (item as any)?.employeeId;
                                   navigate(`/admin/settings/roles?employeeId=${empId}`);
                                 }}
-                                title="Manage Role & Branch Permissions"
+                                title={t("Manage Role & Branch Permissions")}
                                 className="p-1 rounded text-[var(--primary-color)] hover:bg-[var(--primary-color-muted,#e0f2fe)] transition-colors cursor-pointer"
                               >
                                 <FaShieldAlt size={13} />
@@ -573,7 +578,7 @@ export const EmployeeList: React.FC = () => {
                                     state: { employee: item },
                                   })
                                 }
-                                title="Edit Employee"
+                                title={t("Edit Employee")}
                                 className="p-1 rounded text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-colors cursor-pointer"
                               >
                                 <FaEdit size={13} />
@@ -588,12 +593,12 @@ export const EmployeeList: React.FC = () => {
                                 onClick={() => handleRequestToggleStatus(item)}
                                 title={
                                   isCurrent && empActive
-                                    ? "You cannot deactivate your own account"
+                                    ? t("You cannot deactivate your own account")
                                     : isProtected && empActive
-                                    ? "Primary organization administrator cannot be deactivated"
+                                    ? t("Primary organization administrator cannot be deactivated")
                                     : empActive
-                                    ? "Deactivate Staff Member"
-                                    : "Activate Staff Member"
+                                    ? t("Deactivate Staff Member")
+                                    : t("Activate Staff Member")
                                 }
                                 className={`p-1 rounded transition-colors ${
                                   cannotDeactivate
@@ -615,13 +620,13 @@ export const EmployeeList: React.FC = () => {
                   <TableRow>
                     <TableCell colSpan={9}>
                       <EmptyState
-                        title="No employees found"
+                        title={t("No employees found")}
                         description={
                           search
-                            ? `No employee matching "${search}"`
-                            : "No employee records exist for this organization yet."
+                            ? t('No employee matching "{{search}}"', { search })
+                            : t("No employee records exist for this organization yet.")
                         }
-                        actionText={canCreate("employee") ? "Add Employee" : undefined}
+                        actionText={canCreate("employee") ? t("Add Employee") : undefined}
                         onAction={canCreate("employee") ? () => navigate("/admin/employee-entry") : undefined}
                       />
                     </TableCell>
@@ -643,7 +648,7 @@ export const EmployeeList: React.FC = () => {
             setPageSize(sz);
             setCurrentPage(1);
           }}
-          entityLabel="employees"
+          entityLabel={t("employees")}
         />
       </TableContainer>
 
@@ -670,18 +675,18 @@ export const EmployeeList: React.FC = () => {
             isLoading={busyId !== null}
             title={
               isPendingActive
-                ? "Deactivate Staff Member"
-                : "Reactivate Staff Member"
+                ? t("Deactivate Staff Member")
+                : t("Reactivate Staff Member")
             }
             message={
               isPendingActive
-                ? `Are you sure you want to deactivate "${pendingStatusToggle.fullName}"? They will immediately lose access to the system, POS, and all assigned branch workspaces.`
-                : `Are you sure you want to activate "${pendingStatusToggle.fullName}"? They will regain access to their assigned branch workspaces.`
+                ? t('Are you sure you want to deactivate "{{name}}"? They will immediately lose access to the system, POS, and all assigned branch workspaces.', { name: pendingStatusToggle.fullName })
+                : t('Are you sure you want to activate "{{name}}"? They will regain access to their assigned branch workspaces.', { name: pendingStatusToggle.fullName })
             }
             confirmText={
-              isPendingActive ? "Deactivate Staff" : "Activate Staff"
+              isPendingActive ? t("Deactivate Staff") : t("Activate Staff")
             }
-            cancelText="Cancel"
+            cancelText={t("Cancel")}
             confirmButtonColor={
               isPendingActive
                 ? "bg-rose-600 hover:bg-rose-700 text-white"
