@@ -507,7 +507,7 @@ export async function buildTradeInvoicePdfDoc(params: {
       valign: "middle",
       lineWidth: 0.25,
       lineColor: [100, 116, 139],
-      cellPadding: { top: 1.5, right: 1.6, bottom: 1.5, left: 1.6 },
+      cellPadding: { top: 2.2, right: 1.6, bottom: 2.2, left: 1.6 },
     },
     columnStyles: {
       0: { cellWidth: 11, halign: "center" },

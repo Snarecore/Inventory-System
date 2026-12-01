@@ -1,4 +1,5 @@
 import React, { useRef } from "react";
+import { createPortal } from "react-dom";
 import { FaTimesCircle } from "react-icons/fa";
 import { useFormKeyboardNavigation } from "@/hooks/useFormKeyboardNavigation";
 import { useTranslation } from "react-i18next";
@@ -32,7 +33,7 @@ const Modal: React.FC<ModalProps> = ({
 	maxWidth,
 	width,
 	size,
-	zIndex = "z-50",
+	zIndex = "z-[9999]",
 	className = "",
 	headerClassName = "",
 	bodyClassName = "",
@@ -62,7 +63,7 @@ const Modal: React.FC<ModalProps> = ({
 			? "w-full max-w-xl"
 			: "w-full max-w-[450px]");
 
-	return (
+	return createPortal(
 		<div className={`ui-modal-backdrop fixed inset-0 flex items-center justify-center bg-[var(--ui-text)]/60 ${zIndex} p-2 sm:p-4 overflow-y-auto`}>
 			<div ref={panelRef} className={`ui-modal-panel bg-[var(--ui-surface)] rounded-xl shadow-2xl ${resolvedWidth} px-3.5 sm:px-5 py-3 sm:py-3.5 flex flex-col relative max-h-[92vh] overflow-y-auto ${className}`}>
 				<div className={`flex justify-between items-center pb-2 border-b border-[var(--ui-border)] ${headerClassName}`}>
@@ -82,7 +83,8 @@ const Modal: React.FC<ModalProps> = ({
 				<div className={`mt-2.5 flex-1 ${bodyClassName}`}>{children}</div>
 				{footerButtons && <div className="flex justify-end gap-3 mt-auto pt-2.5 border-t border-[var(--ui-border)]">{footerButtons}</div>}
 			</div>
-		</div>
+		</div>,
+		document.body
 	);
 };
 
