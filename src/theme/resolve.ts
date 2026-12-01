@@ -19,7 +19,7 @@ import type {
   ThemeRef,
 } from './types'
 
-export const DEFAULT_FONT_FAMILY = 'plus-jakarta' as const
+export const DEFAULT_FONT_FAMILY = 'helvetica' as const
 export const DEFAULT_FONT_SCALE = 'md' as const
 
 export const DEFAULT_APPEARANCE: AppearanceState = {
