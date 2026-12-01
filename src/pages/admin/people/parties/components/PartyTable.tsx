@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { FiChevronDown } from "react-icons/fi";
 import Search from "@/components/table-components/Search";
 import DropdownFilter from "@/components/table-components/DropdownFilter";
@@ -71,6 +72,7 @@ export const PartyTable: React.FC<PartyTableProps> = ({
   onRefresh: _onRefresh,
   onToggleStatus,
 }) => {
+  const { t } = useTranslation();
   const { canUpdate } = usePermission();
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
 
