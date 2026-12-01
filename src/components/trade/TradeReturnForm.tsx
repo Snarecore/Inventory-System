@@ -719,6 +719,7 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
     origPaidAmount,
     origTotalPaid,
     isFullCredit,
+    isDueAdjustInvalid,
     maxCashRefund,
     isCashRefundExceeded,
     totalCashBankMfsRefund,
@@ -848,6 +849,13 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
     if (isFullCredit && totalCashBankMfsRefund > 0.001) {
       showErrorToast(
         `This ${isSale ? "sale" : "purchase"} was made on full credit, so it cannot be refunded in cash. Please adjust against outstanding due.`
+      );
+      return;
+    }
+
+    if (isDueAdjustInvalid) {
+      showErrorToast(
+        `This ${isSale ? "sale" : "purchase"} has no outstanding due (৳0). Please select "Adjust Cash" instead.`
       );
       return;
     }
@@ -1238,7 +1246,7 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
             size="sm"
             color="var(--primary-color)"
             onClick={() => handlePreSubmit(false)}
-            disabled={!selectedOrder || lines.filter((l) => l.isSelected && l.quantity > 0).length === 0 || isCashRefundExceeded}
+            disabled={!selectedOrder || lines.filter((l) => l.isSelected && l.quantity > 0).length === 0 || isCashRefundExceeded || isDueAdjustInvalid}
           />
           <Button
             label="Save & Print"
@@ -1246,7 +1254,7 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
             color="var(--primary-color)"
             icon={<FaPrint size={12} />}
             onClick={() => handlePreSubmit(true)}
-            disabled={!selectedOrder || lines.filter((l) => l.isSelected && l.quantity > 0).length === 0 || isCashRefundExceeded}
+            disabled={!selectedOrder || lines.filter((l) => l.isSelected && l.quantity > 0).length === 0 || isCashRefundExceeded || isDueAdjustInvalid}
           />
         </div>
       </div>
@@ -1577,7 +1585,7 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
               className="w-full justify-center !px-2 text-xs font-semibold whitespace-nowrap truncate"
               title={`Confirm & Save ${isSale ? "Sales" : "Purchase"} Return`}
               onClick={() => handlePreSubmit(false)}
-              disabled={!canCreateReturn || !selectedOrder || lines.filter((l) => l.isSelected && l.quantity > 0).length === 0 || isCashRefundExceeded}
+              disabled={!canCreateReturn || !selectedOrder || lines.filter((l) => l.isSelected && l.quantity > 0).length === 0 || isCashRefundExceeded || isDueAdjustInvalid}
             />
             <Button
               label="Save & Print"
@@ -1587,7 +1595,7 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
               className="w-full justify-center !px-2 text-xs font-semibold whitespace-nowrap truncate"
               title="Save & Print Receipt"
               onClick={() => handlePreSubmit(true)}
-              disabled={!canCreateReturn || !selectedOrder || lines.filter((l) => l.isSelected && l.quantity > 0).length === 0 || isCashRefundExceeded}
+              disabled={!canCreateReturn || !selectedOrder || lines.filter((l) => l.isSelected && l.quantity > 0).length === 0 || isCashRefundExceeded || isDueAdjustInvalid}
             />
           </div>
         </div>

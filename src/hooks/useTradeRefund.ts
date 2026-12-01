@@ -88,6 +88,7 @@ export const useTradeRefund = ({
   }, [origPaidAmount, origCashPaid, origBankPaid, origMfsPaid]);
 
   const isFullCredit = Boolean(selectedRecord) && origTotalPaid <= 0 && origDueAmount > 0;
+  const hasNoDue = Boolean(selectedRecord) && origDueAmount <= 0;
   const hasDueAndCash = origDueAmount > 0 && origTotalPaid > 0;
 
   const maxCashRefund = useMemo(() => {
@@ -117,9 +118,12 @@ export const useTradeRefund = ({
 
     if (prevRecordIdRef.current !== currentId) {
       prevRecordIdRef.current = currentId;
-      // Full credit orders must always adjust against outstanding due
+      // Full credit orders must always adjust against outstanding due;
+      // orders with no due must adjust against cash.
       if (isFullCredit) {
         setAdjustmentTarget("due");
+      } else if (hasNoDue) {
+        setAdjustmentTarget("cash");
       } else if (defaultAdjustmentTarget) {
         setAdjustmentTarget(defaultAdjustmentTarget);
       } else if (priority === "due_first" || origDueAmount > 0) {
@@ -129,8 +133,10 @@ export const useTradeRefund = ({
       }
     } else if (isFullCredit && adjustmentTarget === "cash") {
       setAdjustmentTarget("due");
+    } else if (hasNoDue && adjustmentTarget === "due") {
+      setAdjustmentTarget("cash");
     }
-  }, [selectedRecord, origDueAmount, priority, defaultAdjustmentTarget, isFullCredit, adjustmentTarget]);
+  }, [selectedRecord, origDueAmount, priority, defaultAdjustmentTarget, isFullCredit, hasNoDue, adjustmentTarget]);
 
   // Auto-distribute refund
   useEffect(() => {
@@ -292,8 +298,13 @@ export const useTradeRefund = ({
     if (target === "cash" && isFullCredit) {
       return;
     }
+    if (target === "due" && hasNoDue) {
+      return;
+    }
     setAdjustmentTarget(target);
   };
+
+  const isDueAdjustInvalid = hasNoDue && (adjustmentTarget === "due" || numRefundDue > 0.001);
 
   const resetRefund = () => {
     setRefundCashAmount("");
@@ -332,6 +343,8 @@ export const useTradeRefund = ({
     handleSelectAdjustmentTarget,
     hasDueAndCash,
     isFullCredit,
+    hasNoDue,
+    isDueAdjustInvalid,
     maxCashRefund,
     isCashRefundExceeded,
     origTotalPaid,
