@@ -624,6 +624,18 @@ const CreatePurchaseForm: React.FC = () => {
 
       const supplierId = selectedSupplier.id ?? selectedSupplier.partyId ?? "";
 
+      const selectedBankObj = numBank > 0
+        ? registeredBankAccounts.find(
+            (b) => String(b.id ?? "").trim() === String(selectedBankId).trim()
+          ) ?? null
+        : null;
+
+      const selectedMfsObj = numMfs > 0
+        ? registeredMfsAccounts.find(
+            (m) => String(m.id ?? "").trim() === String(selectedMfsId).trim()
+          ) ?? null
+        : null;
+
       const purchasePayload: any = {
         accessUser,
         invoiceNo: invoiceNo.trim(),
