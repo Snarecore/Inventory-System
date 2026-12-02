@@ -304,7 +304,7 @@ export const AddBranch: React.FC = () => {
         {/* Card 1: Branch Information */}
         <div className="bg-white dark:bg-gray-800 p-3.5 sm:p-4 rounded-xl border border-gray-200 dark:border-gray-700 shadow-xs flex flex-col gap-3.5">
           <div className="border-b border-gray-100 dark:border-gray-700 pb-2 flex items-center justify-between">
-            <h2 className="text-xs sm:text-sm font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
+            <h2 className="text-xs sm:text-sm font-bold text-black dark:text-gray-100 flex items-center gap-2">
               <FaBuilding className="text-[var(--primary-color,#009fe3)]" size={14} />
               <span>Branch Information</span>
             </h2>
@@ -356,7 +356,7 @@ export const AddBranch: React.FC = () => {
         {/* Card 2: Initial Data Cloning / Copy Options */}
         <div className="bg-white dark:bg-gray-800 p-3 sm:p-3.5 rounded-xl border border-gray-200 dark:border-gray-700 shadow-xs flex flex-col gap-2.5">
           <div className="border-b border-gray-100 dark:border-gray-700 pb-1.5 flex items-center justify-between">
-            <h2 className="text-xs sm:text-sm font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
+            <h2 className="text-xs sm:text-sm font-bold text-black dark:text-gray-100 flex items-center gap-2">
               <FaCopy className="text-[var(--primary-color,#009fe3)]" size={13} />
               <span>{isEdit ? "Copy Data from Another Branch (Optional)" : "Start from an Existing Branch (Optional)"}</span>
             </h2>
@@ -397,7 +397,7 @@ export const AddBranch: React.FC = () => {
                     </div>
 
                     {/* Content */}
-                    <span className="block text-xs font-bold text-gray-800 dark:text-gray-100 leading-snug">
+                    <span className="block text-xs font-bold text-black dark:text-gray-100 leading-snug">
                       {item.label}
                     </span>
                     <span className="block text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 leading-snug line-clamp-2">
@@ -445,7 +445,7 @@ export const AddBranch: React.FC = () => {
         {/* Card 3: Branch Status (Edit mode only) */}
         {isEdit && (
           <div className="bg-white dark:bg-gray-800 p-3 sm:p-3.5 rounded-xl border border-gray-200 dark:border-gray-700 shadow-xs flex flex-col gap-2.5">
-            <h2 className="text-xs sm:text-sm font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
+            <h2 className="text-xs sm:text-sm font-bold text-black dark:text-gray-100 flex items-center gap-2">
               <FaPowerOff className="text-[var(--primary-color,#009fe3)]" size={13} />
               <span>Branch Lifecycle Status</span>
             </h2>
