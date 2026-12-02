@@ -30,6 +30,11 @@ interface LogoDimensions {
   heightMm: number;
 }
 
+function formatUnitLabel(unit?: string): string {
+  const value = (unit || "Pcs").trim();
+  return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
+}
+
 async function getInvoiceLogo(url?: string): Promise<LogoDimensions | null> {
   const logo = await fetchLogoBase64(url);
   if (!logo) return null;
@@ -1682,8 +1687,8 @@ export async function buildQuotationPdfDoc(params: {
       String(idx + 1),
       item.productCode || "-",
       item.productName || "Product",
+      formatUnitLabel(item.unit),
       String(qty),
-      item.unit || "Pcs",
       formatMoney(Number(item.unitPrice || 0)),
       formatMoney(Number(item.total || 0)),
     ];
@@ -1691,8 +1696,8 @@ export async function buildQuotationPdfDoc(params: {
 
   itemBodyRows.push([
     { content: "Total", colSpan: 3, styles: { halign: "center", fontStyle: "bold" } },
-    { content: String(totalQty), styles: { halign: "center", fontStyle: "bold" } },
     "",
+    { content: String(totalQty), styles: { halign: "center", fontStyle: "bold" } },
     "",
     { content: formatMoney(q.subtotal), styles: { halign: "right", fontStyle: "bold" } },
   ]);
@@ -1700,7 +1705,7 @@ export async function buildQuotationPdfDoc(params: {
   const itemsTableHooks = attachBengaliAutoTableHooks(8.5);
 
   autoTable(doc, {
-    head: [["SL", "Code", "Product Name", "Qty", "Unit", "Unit Price", "Total (Tk.)"]],
+    head: [["SL", "Code", "Product Name", "Unit", "Qty", "Unit Price", "Total (Tk.)"]],
     body: itemBodyRows,
     startY: cursorY,
     margin: { top: 10, right: marginX, bottom: 14, left: marginX },
@@ -1725,10 +1730,10 @@ export async function buildQuotationPdfDoc(params: {
     },
     columnStyles: {
       0: { cellWidth: 12, halign: "center" },
-      1: { cellWidth: 22, halign: "center" },
-      2: { cellWidth: 80, halign: "left" },
-      3: { cellWidth: 16, halign: "center" },
-      4: { cellWidth: 18, halign: "center" },
+      1: { cellWidth: 32, halign: "center" },
+      2: { cellWidth: 70, halign: "left" },
+      3: { cellWidth: 18, halign: "center" },
+      4: { cellWidth: 16, halign: "center" },
       5: { cellWidth: 22, halign: "right" },
       6: { cellWidth: 20, halign: "right" },
     },
@@ -2096,8 +2101,8 @@ export async function buildWorkOrderPdfDoc(params: {
       String(idx + 1),
       item.productCode || "-",
       item.productName || "Product",
+      formatUnitLabel(item.unit),
       String(qty),
-      item.unit || "Pcs",
       formatMoney(Number(item.unitPrice || 0)),
       formatMoney(Number(item.total || 0)),
     ];
@@ -2105,8 +2110,8 @@ export async function buildWorkOrderPdfDoc(params: {
 
   itemBodyRows.push([
     { content: "Total", colSpan: 3, styles: { halign: "center", fontStyle: "bold" } },
-    { content: String(totalQty), styles: { halign: "center", fontStyle: "bold" } },
     "",
+    { content: String(totalQty), styles: { halign: "center", fontStyle: "bold" } },
     "",
     { content: formatMoney(w.subtotal), styles: { halign: "right", fontStyle: "bold" } },
   ]);
@@ -2114,7 +2119,7 @@ export async function buildWorkOrderPdfDoc(params: {
   const itemsTableHooks = attachBengaliAutoTableHooks(8.5);
 
   autoTable(doc, {
-    head: [["SL", "Code", "Item Description", "Qty", "Unit", "Unit Price", "Total (Tk.)"]],
+    head: [["SL", "Code", "Item Description", "Unit", "Qty", "Unit Price", "Total (Tk.)"]],
     body: itemBodyRows,
     startY: cursorY,
     margin: { top: 10, right: marginX, bottom: 14, left: marginX },
@@ -2141,8 +2146,8 @@ export async function buildWorkOrderPdfDoc(params: {
       0: { cellWidth: 12, halign: "center" },
       1: { cellWidth: 32, halign: "center" },
       2: { cellWidth: 70, halign: "left" },
-      3: { cellWidth: 16, halign: "center" },
-      4: { cellWidth: 18, halign: "center" },
+      3: { cellWidth: 18, halign: "center" },
+      4: { cellWidth: 16, halign: "center" },
       5: { cellWidth: 22, halign: "right" },
       6: { cellWidth: 20, halign: "right" },
     },

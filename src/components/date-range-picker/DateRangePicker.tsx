@@ -33,7 +33,7 @@ export interface DateRangePickerProps {
 export const DateRangePicker: React.FC<DateRangePickerProps> = ({
   onDateChange,
   onChange,
-  initialStartDate,
+  initialStartDate, 
   initialEndDate,
   startDate,
   endDate,
