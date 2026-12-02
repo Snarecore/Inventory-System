@@ -72,9 +72,11 @@ export interface ReferralTierLadderItem {
   label: string;
   labelBn: string;
   hoursBn?: string;
+  hoursEn?: string;
   firstSalePct: number;
   renewalPct: number;
   minSales: number;
+  minMonthlySales?: number;
 }
 
 export interface ReferralTierStanding {
@@ -180,6 +182,8 @@ export interface EarningItem {
   holdUntil?: string;
   createdAt?: string;
   orderId?: string | number;
+  orderReference?: string;
+  referenceId?: string;
 }
 
 export interface WalletTransactionItem {
@@ -190,6 +194,7 @@ export interface WalletTransactionItem {
   balanceAfterPoisha?: number;
   description?: string;
   referenceId?: string;
+  reference?: string;
   createdAt?: string;
 }
 
@@ -204,6 +209,11 @@ export interface WithdrawalItem {
   rejectionReason?: string;
   requestedAt?: string;
   processedAt?: string;
+  createdAt?: string;
+  method?: string;
+  accountNumber?: string;
+  referenceId?: string;
+  remarks?: string;
 }
 
 export interface GenerateCodePayload {

@@ -437,4 +437,4 @@ export const THEME_PRESETS: Record<ThemeId, ThemePreset> = {
 export const THEME_LIST: ThemePreset[] = Object.values(THEME_PRESETS)
 
 // The logo-derived theme is the shipped default.
-export const DEFAULT_THEME_ID: ThemeId = 'brand-navy'
+export const DEFAULT_THEME_ID: ThemeId = 'brand-cyan'

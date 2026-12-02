@@ -1,15 +1,36 @@
 import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import moment from "moment";
-import apiConfig from "@/config/api.json";
 import { purchaseLedgerQueryKey } from "@/config/query-key";
-import { postData } from "@/services/api-service";
 import { buildAccessUser } from "@/utils/access-user";
+import { fetchPurchaseLedgerResponse } from "@/services/trade-finance-query-service";
 import type {
   PurchaseLedgerEntry,
   PurchaseLedgerFilterParams,
   PurchaseLedgerStats,
   PurchaseLedgerBreakdownItem,
 } from "@/types/purchase-ledger.types";
+
+type PartyLookupEntry = Record<string, unknown>;
+
+const extractPartyRecords = (
+  response: unknown,
+  collectionKeys: string[]
+): PartyLookupEntry[] => {
+  if (Array.isArray(response)) {
+    return response.filter(
+      (item): item is PartyLookupEntry =>
+        Boolean(item) && typeof item === "object" && !Array.isArray(item)
+    );
+  }
+  if (!response || typeof response !== "object") return [];
+
+  const record = response as Record<string, unknown>;
+  for (const key of collectionKeys) {
+    const collection = record[key];
+    if (Array.isArray(collection)) return extractPartyRecords(collection, collectionKeys);
+  }
+  return extractPartyRecords(record.data, collectionKeys);
+};
 
 /**
  * Formats any date into strict API requirement format (DD-MM-YYYY)
@@ -55,7 +76,7 @@ export const resolveSupplierId = (
   supplierPhone?: string | null,
   supplierName?: string | null,
   purchasesList?: any[],
-  partyList?: any[]
+  partyList?: unknown
 ): string => {
   const phone = String(supplierPhone || "").replace(/[^0-9]/g, "");
   const shortPhone = phone.length >= 8 ? phone.slice(-8) : phone;
@@ -63,28 +84,13 @@ export const resolveSupplierId = (
   const sId = String(supplierId || "").trim();
 
   // 1. Lookup in partyList first to get authentic database partyId
-  let parties: any[] = [];
-  if (Array.isArray(partyList)) {
-    parties = partyList;
-  } else if (partyList && typeof partyList === "object") {
-    parties =
-      partyList.partyList ||
-      partyList.supplierList ||
-      partyList.partyInfoList ||
-      partyList.partiesList ||
-      partyList.partyListDetails ||
-      partyList.data ||
-      [];
-    if (!parties.length && partyList.data && typeof partyList.data === "object") {
-      parties =
-        partyList.data.partyList ||
-        partyList.data.supplierList ||
-        partyList.data.partyInfoList ||
-        partyList.data.partiesList ||
-        partyList.data.data ||
-        [];
-    }
-  }
+  const parties = extractPartyRecords(partyList, [
+    "partyList",
+    "supplierList",
+    "partyInfoList",
+    "partiesList",
+    "partyListDetails",
+  ]);
 
   if (Array.isArray(parties) && parties.length > 0) {
     const matched = parties.find((p) => {
@@ -438,7 +444,7 @@ export const computePurchaseLedgerStats = (
 
   let openingBalance = 0;
   if (isFirstOpening) {
-    openingBalance = Number(firstEntry.balance ?? (firstEntry.debit - firstEntry.credit) ?? 0);
+    openingBalance = Number(firstEntry.balance ?? firstEntry.debit - firstEntry.credit);
   } else if (firstEntry) {
     openingBalance =
       (Number(firstEntry.balance) || 0) -
@@ -496,11 +502,7 @@ export const fetchPurchaseLedger = async (
   };
 
   try {
-    const endpoint = (apiConfig.payment as any)?.purchaseLedgerUrl || "purchase-ledger";
-    const res: any = await postData({
-      url: endpoint,
-      body: payload,
-    });
+    const res: any = await fetchPurchaseLedgerResponse(payload);
 
     return normalizePurchaseLedger(res);
   } catch (err) {

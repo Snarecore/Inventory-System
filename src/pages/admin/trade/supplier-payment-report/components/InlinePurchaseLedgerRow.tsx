@@ -90,7 +90,7 @@ export const InlinePurchaseLedgerRow: React.FC<InlinePurchaseLedgerRowProps> = (
         <div className="bg-[var(--ui-surface)] border border-[var(--ui-border)] rounded-xl p-2.5 sm:p-3 shadow-xs">
           {isLoading ? (
             <div className="p-3">
-              <TableSkeleton rows={4} cols={8} />
+              <TableSkeleton rowCount={4} columnCount={8} />
             </div>
           ) : (
             <SupplierStatementTable

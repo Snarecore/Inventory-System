@@ -350,7 +350,7 @@ export const SupplierStatementDrawer: React.FC<
         {/* Ledger Entries Table */}
         {isLedgerLoading ? (
           <div className="p-3">
-            <TableSkeleton rows={5} cols={8} />
+            <TableSkeleton rowCount={5} columnCount={8} />
           </div>
         ) : (
           <SupplierStatementTable

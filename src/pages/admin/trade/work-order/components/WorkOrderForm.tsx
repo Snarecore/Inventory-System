@@ -272,13 +272,18 @@ export const WorkOrderForm: React.FC<WorkOrderFormProps> = ({
       })),
     };
 
-    if (isEdit && initialData?.id) {
-      await updateMutation.mutateAsync({
-        ...payload,
-        id: initialData.id,
-      });
-    } else {
-      await saveMutation.mutateAsync(payload);
+    try {
+      if (isEdit && initialData?.id) {
+        await updateMutation.mutateAsync({
+          ...payload,
+          id: initialData.id,
+        });
+      } else {
+        await saveMutation.mutateAsync(payload);
+      }
+    } catch {
+      // The mutation hook reports the error; keep the form open.
+      return;
     }
 
     if (onSuccess) onSuccess();

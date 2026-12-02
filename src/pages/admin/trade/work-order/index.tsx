@@ -41,8 +41,14 @@ export const WorkOrderList: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
 
-  const { data: workOrderList = [], isLoading, isRefetching, refetch } =
-    useWorkOrderListQuery();
+  const {
+    data: workOrderList = [],
+    isLoading,
+    isRefetching,
+    refetch,
+    isError,
+    error,
+  } = useWorkOrderListQuery();
   const { data: businessProfile } = useBusinessProfileQuery();
   const { data: invoiceSetup } = useInvoiceProfileSetupQuery();
   const deleteMutation = useDeleteWorkOrderMutation();
@@ -142,7 +148,12 @@ export const WorkOrderList: React.FC = () => {
 
   const handleConfirmDelete = async () => {
     if (!orderToDelete?.id) return;
-    await deleteMutation.mutateAsync(orderToDelete.id);
+    try {
+      await deleteMutation.mutateAsync(orderToDelete.id);
+    } catch {
+      // The mutation hook reports the error; keep the confirmation open.
+      return;
+    }
     setIsDeleteModalOpen(false);
     setOrderToDelete(null);
   };
@@ -217,9 +228,34 @@ export const WorkOrderList: React.FC = () => {
           </div>
         </TableToolbar>
 
+        {isError && workOrderList.length > 0 && (
+          <div
+            role="alert"
+            className="mx-3 mt-2 rounded-md border border-[var(--ui-danger-border)] bg-[var(--ui-danger-light)] px-3 py-2 text-sm text-[var(--ui-danger-dark)]"
+          >
+            {error instanceof Error
+              ? error.message
+              : t("Could not refresh work orders.")}
+          </div>
+        )}
+
         <TableScroll>
           {isLoading ? (
             <TableSkeleton columnCount={8} rowCount={8} />
+          ) : isError && workOrderList.length === 0 ? (
+            <div
+              role="alert"
+              className="flex flex-col items-center justify-center py-10 text-center"
+            >
+              <p className="font-semibold text-lg">
+                {t("Could not load work orders")}
+              </p>
+              <p className="text-[var(--ui-text-muted)] text-sm">
+                {error instanceof Error
+                  ? error.message
+                  : t("Please try again.")}
+              </p>
+            </div>
           ) : paginatedList.length === 0 ? (
             <EmptyState
               title={t("No Work Orders Found")}
@@ -335,7 +371,7 @@ export const WorkOrderList: React.FC = () => {
           setIsDeleteModalOpen(false);
           setOrderToDelete(null);
         }}
-        onConfirm={handleConfirmDelete}
+        onDelete={handleConfirmDelete}
         title={t("Delete Work Order")}
         message={t(
           "Are you sure you want to delete this work order? This action cannot be undone."

@@ -1,4 +1,5 @@
 import React from "react";
+import type { PaymentReceiptData } from "@/types/payment.types";
 import { formatMoney } from "@/utils/formatters";
 import type {
   PurchaseLedgerBreakdownItem,
@@ -14,6 +15,7 @@ import type { SupplierStatementEntry } from "../utils/supplier-payment-report-he
 
 interface SupplierStatementTableProps {
   entries: (PurchaseLedgerBreakdownItem | SupplierStatementEntry | any)[];
+  onViewReceipt?: (receipt: PaymentReceiptData) => void;
   stats?: PurchaseLedgerStats | {
     openingBalance?: number;
     totalPurchases?: number;
@@ -31,6 +33,7 @@ interface SupplierStatementTableProps {
 export const SupplierStatementTable: React.FC<SupplierStatementTableProps> = ({
   entries,
   stats,
+  onViewReceipt,
 }) => {
 
   if (!entries || entries.length === 0) {
@@ -222,6 +225,15 @@ export const SupplierStatementTable: React.FC<SupplierStatementTableProps> = ({
                   {/* Description */}
                   <td className="py-2 px-2.5 whitespace-nowrap max-w-xs truncate text-[var(--ui-text)] font-medium text-[11px]">
                     <span title={item.description}>{item.description || "-"}</span>
+                    {item.receiptData && onViewReceipt && (
+                      <button
+                        type="button"
+                        onClick={() => onViewReceipt(item.receiptData)}
+                        className="ml-2 text-[var(--primary-color)] hover:underline"
+                      >
+                        View receipt
+                      </button>
+                    )}
                   </td>
 
                   {/* Purchase (৳) */}

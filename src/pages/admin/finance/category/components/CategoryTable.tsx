@@ -62,6 +62,11 @@ export const CategoryTable: React.FC<CategoryTableProps> = ({
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
+  const expenseAndIncomeCategories = categories.filter((category) => {
+    const type = normalizeCategoryType(category.type);
+    return type === "Expense" || type === "Income";
+  });
+
   // Compute category counts in a single pass
   let expenseCount = 0;
   let incomeCount = 0;
@@ -69,7 +74,7 @@ export const CategoryTable: React.FC<CategoryTableProps> = ({
   let statusInactiveCount = 0;
   let statusAllCount = 0;
 
-  for (const c of categories) {
+  for (const c of expenseAndIncomeCategories) {
     const normT = normalizeCategoryType(c.type);
     if (normT === "Expense") expenseCount++;
     else if (normT === "Income") incomeCount++;
@@ -85,7 +90,7 @@ export const CategoryTable: React.FC<CategoryTableProps> = ({
 
   // Type tabs configuration
   const typeTabs = [
-    { label: t("All Types"), value: "", count: categories.length, icon: FaLayerGroup },
+    { label: t("All Types"), value: "", count: expenseAndIncomeCategories.length, icon: FaLayerGroup },
     {
       label: t("Expense"),
       value: "Expense",
@@ -111,7 +116,7 @@ export const CategoryTable: React.FC<CategoryTableProps> = ({
 
   // Filter list
   const term = searchQuery.trim().toLowerCase();
-  const filtered = categories.filter((item) => {
+  const filtered = expenseAndIncomeCategories.filter((item) => {
     const itemType = normalizeCategoryType(item.type);
     const matchesSearch =
       !term ||
@@ -169,7 +174,7 @@ export const CategoryTable: React.FC<CategoryTableProps> = ({
   };
 
   const handleExport = () => {
-    const dataToExport = filtered.length > 0 ? filtered : categories;
+    const dataToExport = filtered.length > 0 ? filtered : expenseAndIncomeCategories;
     if (!dataToExport || dataToExport.length === 0) {
       showErrorToast("No category records available to export");
       return;

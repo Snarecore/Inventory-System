@@ -5,6 +5,7 @@ import { showSuccessToast, showErrorToast } from "@/utils/toast-utils";
 interface ReportExportButtonsProps {
   onExportExcel: () => Promise<string | void>;
   onDownloadPdf: () => Promise<string | void>;
+  isLoading?: boolean;
 }
 
 /**
@@ -13,6 +14,7 @@ interface ReportExportButtonsProps {
 export const ReportExportButtons: React.FC<ReportExportButtonsProps> = ({
   onExportExcel,
   onDownloadPdf,
+  isLoading = false,
 }) => {
   const [busyType, setBusyType] = useState<"excel" | "pdf" | null>(null);
 
@@ -40,7 +42,7 @@ export const ReportExportButtons: React.FC<ReportExportButtonsProps> = ({
       <button
         type="button"
         onClick={() => runExport("excel", onExportExcel, "Excel export failed")}
-        disabled={busyType !== null}
+        disabled={isLoading || busyType !== null}
         title="Download Excel Report"
         className="flex items-center justify-center gap-1.5 px-3 h-8 text-[11px] sm:text-xs font-semibold text-[var(--ui-success-dark)] bg-[var(--ui-success-light)] hover:bg-[var(--ui-success-border)] border border-[var(--ui-success-border)] rounded-lg transition-all shadow-xs cursor-pointer active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap"
       >
@@ -51,7 +53,7 @@ export const ReportExportButtons: React.FC<ReportExportButtonsProps> = ({
       <button
         type="button"
         onClick={() => runExport("pdf", onDownloadPdf, "PDF preview failed")}
-        disabled={busyType !== null}
+        disabled={isLoading || busyType !== null}
         title="Preview and Download PDF Report"
         className="flex items-center justify-center gap-1.5 px-3 h-8 text-[11px] sm:text-xs font-semibold text-white bg-[var(--primary-color)] hover:bg-[var(--primary-color-hover)] rounded-lg transition-all shadow-xs cursor-pointer active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap"
       >

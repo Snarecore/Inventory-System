@@ -247,7 +247,6 @@ export const StockAdjustmentTable: React.FC<StockAdjustmentTableProps> = ({
                 paginatedList.map((item, index) => {
                   const sl = (safeCurrentPage - 1) * pageSize + (index + 1);
                   const isOut = item.adjustmentType === "OUT";
-                  const valueImpact = item.adjustmentQty * item.price;
 
                   return (
                     <tr
@@ -307,10 +306,12 @@ export const StockAdjustmentTable: React.FC<StockAdjustmentTableProps> = ({
                       </td>
 
                       {/* Value Impact */}
-                      <td className="py-2.5 px-3 text-right font-semibold text-xs whitespace-nowrap">
-                        <span className={isOut ? "text-[var(--ui-danger)]" : "text-[var(--ui-success)]"}>
-                          {isOut ? "-" : "+"} ৳ {formatMoney(valueImpact)}
-                        </span>
+                      <td
+                        className={`py-2.5 px-3 text-right font-semibold text-xs whitespace-nowrap ${
+                          isOut ? "text-[var(--ui-danger)]" : "text-[var(--ui-success)]"
+                        }`}
+                      >
+                        {isOut ? "-" : "+"}৳ {formatMoney(Math.abs(item.adjustmentQty * item.price))}
                       </td>
 
                       {/* Actions */}

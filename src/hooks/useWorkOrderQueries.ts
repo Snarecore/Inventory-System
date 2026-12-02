@@ -27,15 +27,11 @@ export const useSaveWorkOrderMutation = () => {
 
   return useMutation({
     mutationFn: (payload: Omit<SaveWorkOrderPayload, "accessUser">) => saveWorkOrder(payload),
-    onSuccess: (res: any) => {
-      if (res?.error) {
-        showErrorToast(res?.msg || "Failed to save work order");
-      } else {
-        showSuccessToast(res?.msg || "Work Order saved successfully!");
-        queryClient.invalidateQueries({ queryKey: [workOrderListQueryKey] });
-      }
+    onSuccess: (res) => {
+      showSuccessToast(res?.msg || "Work Order saved successfully!");
+      queryClient.invalidateQueries({ queryKey: [workOrderListQueryKey] });
     },
-    onError: (err: any) => {
+    onError: (err: Error) => {
       showErrorToast(err?.message || "Failed to save work order");
     },
   });
@@ -46,15 +42,11 @@ export const useUpdateWorkOrderMutation = () => {
 
   return useMutation({
     mutationFn: (payload: Omit<UpdateWorkOrderPayload, "accessUser">) => updateWorkOrder(payload),
-    onSuccess: (res: any) => {
-      if (res?.error) {
-        showErrorToast(res?.msg || "Failed to update work order");
-      } else {
-        showSuccessToast(res?.msg || "Work Order updated successfully!");
-        queryClient.invalidateQueries({ queryKey: [workOrderListQueryKey] });
-      }
+    onSuccess: (res) => {
+      showSuccessToast(res?.msg || "Work Order updated successfully!");
+      queryClient.invalidateQueries({ queryKey: [workOrderListQueryKey] });
     },
-    onError: (err: any) => {
+    onError: (err: Error) => {
       showErrorToast(err?.message || "Failed to update work order");
     },
   });
@@ -65,15 +57,11 @@ export const useDeleteWorkOrderMutation = () => {
 
   return useMutation({
     mutationFn: (id: number) => deleteWorkOrder(id),
-    onSuccess: (res: any) => {
-      if (res?.error) {
-        showErrorToast(res?.msg || "Failed to delete work order");
-      } else {
-        showSuccessToast(res?.msg || "Work Order deleted successfully!");
-        queryClient.invalidateQueries({ queryKey: [workOrderListQueryKey] });
-      }
+    onSuccess: (res) => {
+      showSuccessToast(res?.msg || "Work Order deleted successfully!");
+      queryClient.invalidateQueries({ queryKey: [workOrderListQueryKey] });
     },
-    onError: (err: any) => {
+    onError: (err: Error) => {
       showErrorToast(err?.message || "Failed to delete work order");
     },
   });

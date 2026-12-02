@@ -32,6 +32,8 @@ interface CustomerStatementDrawerProps {
   selectedCustomer: CustomerCollectionSummary | null;
   allCustomers: CustomerCollectionSummary[];
   onSelectCustomer: (customer: CustomerCollectionSummary) => void;
+  startDate?: string;
+  endDate?: string;
   collections?: any[];
   salesList?: any[];
   rawPartyData?: any;
@@ -44,6 +46,8 @@ export const CustomerStatementDrawer: React.FC<CustomerStatementDrawerProps> = (
   selectedCustomer,
   allCustomers,
   onSelectCustomer,
+  startDate,
+  endDate,
   collections = [],
   salesList = [],
   rawPartyData,
@@ -65,6 +69,8 @@ export const CustomerStatementDrawer: React.FC<CustomerStatementDrawerProps> = (
       customerId: selectedCustomer?.customerId,
       customerPhone: selectedCustomer?.customerPhone,
       customerName: selectedCustomer?.customerName,
+      startDate,
+      endDate,
       salesList,
       rawPartyData,
     },
@@ -322,7 +328,7 @@ export const CustomerStatementDrawer: React.FC<CustomerStatementDrawerProps> = (
         {/* Statement Timeline Table */}
         {isLedgerLoading ? (
           <div className="p-4">
-            <TableSkeleton rows={6} cols={8} />
+            <TableSkeleton rowCount={6} columnCount={8} />
           </div>
         ) : (
           <CustomerStatementTable

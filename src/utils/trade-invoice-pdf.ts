@@ -7,7 +7,11 @@ import {
 } from "@/components/invoice/TradeInvoiceModal";
 import { formatMoney } from "@/utils/formatters";
 import { getUserInfo, getStoredUser } from "@/utils/auth-storage";
-import { fetchLogoBase64 } from "@/utils/excel-export";
+import {
+  fetchLogoBase64,
+  resolveThemeArgb,
+  argbToRgbTuple,
+} from "@/utils/excel-export";
 import {
   ensureBengaliFontLoaded,
   drawPdfTextSmart,
@@ -423,7 +427,10 @@ export async function buildTradeInvoicePdfDoc(params: {
             item.productCode || "-",
             item.productName || "",
             String(qty),
-            item.unit || "Pcs",
+            (() => {
+              const u = (item.unit || "Pcs").trim();
+              return u.charAt(0).toUpperCase() + u.slice(1).toLowerCase();
+            })(),
             formatMoney(price),
             formatMoney(itemDisc),
             formatMoney(itemVat),
@@ -506,12 +513,12 @@ export async function buildTradeInvoicePdfDoc(params: {
       valign: "middle",
       lineWidth: 0.25,
       lineColor: [100, 116, 139],
-      cellPadding: { top: 1.5, right: 1.6, bottom: 1.5, left: 1.6 },
+      cellPadding: { top: 2.2, right: 1.6, bottom: 2.2, left: 1.6 },
     },
     columnStyles: {
       0: { cellWidth: 11, halign: "center" },
-      1: { cellWidth: 17, halign: "center" },
-      2: { cellWidth: 61, halign: "left" },
+      1: { cellWidth: 31, halign: "center" },
+      2: { cellWidth: 47, halign: "left" },
       3: { cellWidth: 13, halign: "center" },
       4: { cellWidth: 14, halign: "center" },
       5: { cellWidth: 20, halign: "right" },
@@ -1100,7 +1107,7 @@ export async function buildCollectionReceiptPdfDoc(params: {
       margin: { top: 10, right: marginX, bottom: 16, left: marginX },
       theme: "grid",
       headStyles: {
-        fillColor: [30, 64, 175],
+        fillColor: argbToRgbTuple(resolveThemeArgb()),
         textColor: [255, 255, 255],
         fontStyle: "bold",
         fontSize: 8.5,
@@ -1188,7 +1195,9 @@ export async function openCollectionReceiptPdfPreview(params: {
   openPdfPreview({
     doc,
     fileName,
-    title: `Money Receipt #${params.receiptData.receiptNo}`,
+    title: params.receiptData.receiptNo
+      ? `Money Receipt #${params.receiptData.receiptNo}`
+      : "Money Receipt",
     successMessage: "Collection receipt PDF downloaded successfully!",
   });
 }
@@ -1318,7 +1327,7 @@ export async function buildPaymentReceiptPdfDoc(params: {
       margin: { top: 10, right: marginX, bottom: 16, left: marginX },
       theme: "grid",
       headStyles: {
-        fillColor: [30, 64, 175],
+        fillColor: argbToRgbTuple(resolveThemeArgb()),
         textColor: [255, 255, 255],
         fontStyle: "bold",
         fontSize: 8.5,

@@ -203,7 +203,7 @@ export const InlineCustomerLedgerRow: React.FC<InlineCustomerLedgerRowProps> = (
 
           {isLoading ? (
             <div className="p-3">
-              <TableSkeleton rows={4} cols={8} />
+              <TableSkeleton rowCount={4} columnCount={8} />
             </div>
           ) : (
             <CustomerStatementTable

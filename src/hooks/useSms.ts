@@ -50,7 +50,11 @@ export function usePurchaseSmsBundle() {
           showSuccessToast("Redirecting to payment gateway...");
           window.location.href = validation.url.toString();
         } else {
-          showErrorToast(validation.message);
+          showErrorToast(
+            "message" in validation
+              ? validation.message
+              : "Invalid payment gateway redirect URL."
+          );
         }
       } else {
         showErrorToast(result.message ?? "Failed to purchase bundle.");

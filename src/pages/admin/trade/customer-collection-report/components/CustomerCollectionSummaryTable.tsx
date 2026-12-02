@@ -659,14 +659,13 @@ export const CustomerCollectionSummaryTable: React.FC<
           setSelectedCustomerForDrawer(null);
         }}
         selectedCustomer={selectedCustomerForDrawer}
-        customers={summaries}
+        allCustomers={summaries}
         onSelectCustomer={(cust) => setSelectedCustomerForDrawer(cust)}
         startDate={dateFilterProps.startDate}
         endDate={dateFilterProps.endDate}
         salesList={salesList}
         collections={collections}
         rawPartyData={rawPartyData}
-        companyMeta={companyMeta}
         onViewReceipt={onViewReceipt}
       />
     </TableContainer>

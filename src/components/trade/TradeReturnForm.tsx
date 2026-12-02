@@ -8,7 +8,6 @@ import Button from "@/components/button/Button";
 import ConfirmModal from "@/components/modal/ConfirmModal";
 import DatePicker from "@/components/common/DatePicker";
 import TextInput from "@/components/form/TextInput";
-import apiConfig from "@/config/api.json";
 import {
   salesAndReturnQueryKey,
   salesListQueryKey,
@@ -30,7 +29,6 @@ import {
 } from "@/config/query-key";
 import { useFinancialAccounts } from "@/hooks/useFinancialAccounts";
 import { buildAccessUser, withBranchScope } from "@/utils/access-user";
-import { postData } from "@/services/api-service";
 import { formatMoney } from "@/utils/formatters";
 import { showSuccessToast, showErrorToast } from "@/utils/toast-utils";
 import { RETURN_REASONS, PURCHASE_RETURN_REASONS } from "@/pages/admin/trade/constants/returnReasons";
@@ -42,6 +40,7 @@ import { usePermission } from "@/hooks/usePermission";
 import { useFinancialLedger } from "@/hooks/useFinancialLedger";
 import { cashLeg, bankLeg, mfsLeg, type TradeTender } from "@/services/financial-ledger-service";
 import { updateMfsUser } from "@/services/mfs-service";
+import { useTradeReturnMutation } from "@/hooks/useTradeReturnMutation";
 
 import { fetchSalesAndReturnList, getCleanOrderNo } from "@/pages/admin/trade/sales/hooks/useSalesQueries";
 import { fetchPurchaseAndReturnList } from "@/pages/admin/trade/purchases/hooks/usePurchaseQueries";
@@ -80,6 +79,7 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
+  const saveTradeReturnMutation = useTradeReturnMutation();
   const { allProducts = [] } = useTradeProducts();
   const { recordTradeLedger } = useFinancialLedger();
 
@@ -719,6 +719,7 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
     origPaidAmount,
     origTotalPaid,
     isFullCredit,
+    isDueAdjustInvalid,
     maxCashRefund,
     isCashRefundExceeded,
     totalCashBankMfsRefund,
@@ -848,6 +849,13 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
     if (isFullCredit && totalCashBankMfsRefund > 0.001) {
       showErrorToast(
         `This ${isSale ? "sale" : "purchase"} was made on full credit, so it cannot be refunded in cash. Please adjust against outstanding due.`
+      );
+      return;
+    }
+
+    if (isDueAdjustInvalid) {
+      showErrorToast(
+        `This ${isSale ? "sale" : "purchase"} has no outstanding due (৳0). Please select "Adjust Cash" instead.`
       );
       return;
     }
@@ -983,11 +991,10 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
         payload.supplierAddress = partyAddress || selectedOrder?.supplierAddress || "";
       }
 
-      const endpoint = isSale
-        ? apiConfig.salesReturn.insertSalesReturnUrl
-        : apiConfig.purchaseReturn.insertPurchaseReturnUrl;
-
-      const response: any = await postData({ url: endpoint, body: payload });
+      const response: any = await saveTradeReturnMutation.mutateAsync({
+        mode,
+        payload,
+      });
 
       const isError =
         !response ||
@@ -1099,12 +1106,13 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
                   String(m.mfsId ?? "").trim() === String(selectedRefundMfsId).trim() ||
                   String(m.phoneNumber ?? m.phone ?? "").trim() === String(selectedRefundMfsId).trim()
               ) || {
-                id: selectedRefundMfsId,
+                id: Number(selectedRefundMfsId) || 0,
                 mfsId: selectedRefundMfsId,
                 method: "MFS",
                 name: "MFS",
                 phoneNumber: "",
                 phone: "",
+                openingBalance: 0,
                 currentBalance: 0,
                 status: "Active",
               })
@@ -1239,7 +1247,7 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
             size="sm"
             color="var(--primary-color)"
             onClick={() => handlePreSubmit(false)}
-            disabled={!selectedOrder || lines.filter((l) => l.isSelected && l.quantity > 0).length === 0 || isCashRefundExceeded}
+            disabled={!selectedOrder || lines.filter((l) => l.isSelected && l.quantity > 0).length === 0 || isCashRefundExceeded || isDueAdjustInvalid}
           />
           <Button
             label={t("Save & Print")}
@@ -1247,7 +1255,7 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
             color="var(--primary-color)"
             icon={<FaPrint size={12} />}
             onClick={() => handlePreSubmit(true)}
-            disabled={!selectedOrder || lines.filter((l) => l.isSelected && l.quantity > 0).length === 0 || isCashRefundExceeded}
+            disabled={!selectedOrder || lines.filter((l) => l.isSelected && l.quantity > 0).length === 0 || isCashRefundExceeded || isDueAdjustInvalid}
           />
         </div>
       </div>
@@ -1578,7 +1586,7 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
               className="w-full justify-center !px-2 text-xs font-semibold whitespace-nowrap truncate"
               title={`Confirm & Save ${isSale ? "Sales" : "Purchase"} Return`}
               onClick={() => handlePreSubmit(false)}
-              disabled={!canCreateReturn || !selectedOrder || lines.filter((l) => l.isSelected && l.quantity > 0).length === 0 || isCashRefundExceeded}
+              disabled={!canCreateReturn || !selectedOrder || lines.filter((l) => l.isSelected && l.quantity > 0).length === 0 || isCashRefundExceeded || isDueAdjustInvalid}
             />
             <Button
               label="Save & Print"
@@ -1588,7 +1596,7 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
               className="w-full justify-center !px-2 text-xs font-semibold whitespace-nowrap truncate"
               title="Save & Print Receipt"
               onClick={() => handlePreSubmit(true)}
-              disabled={!canCreateReturn || !selectedOrder || lines.filter((l) => l.isSelected && l.quantity > 0).length === 0 || isCashRefundExceeded}
+              disabled={!canCreateReturn || !selectedOrder || lines.filter((l) => l.isSelected && l.quantity > 0).length === 0 || isCashRefundExceeded || isDueAdjustInvalid}
             />
           </div>
         </div>

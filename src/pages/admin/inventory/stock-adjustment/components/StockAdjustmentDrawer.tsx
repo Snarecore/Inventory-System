@@ -158,7 +158,12 @@ export const StockAdjustmentDrawer: React.FC<StockAdjustmentDrawerProps> = ({
       const q = Number(adj.qty) || 0;
       if (q > 0) {
         const price = Number(
-          p.purchasePrice ?? p.buyPrice ?? p.price ?? p.sellPrice ?? 0
+          p.purchasePrice ??
+            p.purchase_price ??
+            p.buyPrice ??
+            p.buy_price ??
+            p.price ??
+            0
         );
         itemsToSave.push({
           productId: Number(p.id),

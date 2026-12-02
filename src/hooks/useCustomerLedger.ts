@@ -1,15 +1,36 @@
 import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import moment from "moment";
-import apiConfig from "@/config/api.json";
 import { customerLedgerQueryKey } from "@/config/query-key";
-import { postData } from "@/services/api-service";
 import { buildAccessUser } from "@/utils/access-user";
+import { fetchCustomerLedgerResponse } from "@/services/trade-finance-query-service";
 import type {
   CustomerLedgerEntry,
   CustomerLedgerFilterParams,
   CustomerLedgerStats,
   CustomerLedgerBreakdownItem,
 } from "@/types/customer-ledger.types";
+
+type PartyLookupEntry = Record<string, unknown>;
+
+const extractPartyRecords = (
+  response: unknown,
+  collectionKeys: string[]
+): PartyLookupEntry[] => {
+  if (Array.isArray(response)) {
+    return response.filter(
+      (item): item is PartyLookupEntry =>
+        Boolean(item) && typeof item === "object" && !Array.isArray(item)
+    );
+  }
+  if (!response || typeof response !== "object") return [];
+
+  const record = response as Record<string, unknown>;
+  for (const key of collectionKeys) {
+    const collection = record[key];
+    if (Array.isArray(collection)) return extractPartyRecords(collection, collectionKeys);
+  }
+  return extractPartyRecords(record.data, collectionKeys);
+};
 
 /**
  * Formats any date into strict API requirement format (DD-MM-YYYY)
@@ -37,7 +58,7 @@ export const resolveCustomerId = (
   customerPhone?: string | null,
   customerName?: string | null,
   salesList?: any[],
-  partyList?: any[]
+  partyList?: unknown
 ): string => {
   const cId = String(customerId || "").trim();
   if (cId && cId !== "0" && cId !== "walkin" && !isNaN(Number(cId))) {
@@ -63,11 +84,7 @@ export const resolveCustomerId = (
   }
 
   // 2. Lookup in partyList
-  let parties: any[] = [];
-  if (Array.isArray(partyList)) parties = partyList;
-  else if (partyList && typeof partyList === "object") {
-    parties = partyList.partyList || partyList.customerList || partyList.data || [];
-  }
+  const parties = extractPartyRecords(partyList, ["partyList", "customerList"]);
   if (Array.isArray(parties) && parties.length > 0) {
     const matched = parties.find((p) => {
       const pPhone = String(p.phone || "").replace(/[^0-9]/g, "");
@@ -404,11 +421,7 @@ export const fetchCustomerLedger = async (
   };
 
   try {
-    const endpoint = (apiConfig.collection as any)?.customerLedgerUrl || "customer-ledger";
-    const res: any = await postData({
-      url: endpoint,
-      body: payload,
-    });
+    const res: any = await fetchCustomerLedgerResponse(payload);
 
     return normalizeCustomerLedger(res);
   } catch (err) {

@@ -74,7 +74,7 @@ export async function initiatePackagePayment(
       if (!validation.isValid) {
         return {
           status: "Error",
-          errorMessage: validation.message,
+          errorMessage: "message" in validation ? validation.message : "Invalid payment gateway redirect URL.",
         };
       }
     }

@@ -60,7 +60,7 @@ export async function purchaseSmsBundle(payload: SmsBundlePurchasePayload): Prom
     if (!validation.isValid) {
       return {
         success: false,
-        message: validation.message,
+        message: "message" in validation ? validation.message : "Invalid payment gateway redirect URL.",
         data: res,
       };
     }

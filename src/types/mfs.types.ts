@@ -2,8 +2,10 @@ export type MfsStatus = "Active" | "Inactive";
 
 export interface MfsUserItem {
   id: number;
+  mfsId?: string | number;
   name: string;
   phoneNumber: string;
+  phone?: string;
   method: string;
   openingBalance: number;
   currentBalance: number;

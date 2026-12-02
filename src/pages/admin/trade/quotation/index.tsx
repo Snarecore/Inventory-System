@@ -41,8 +41,14 @@ export const QuotationList: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
 
-  const { data: quotationList = [], isLoading, isRefetching, refetch } =
-    useQuotationListQuery();
+  const {
+    data: quotationList = [],
+    isLoading,
+    isRefetching,
+    refetch,
+    isError,
+    error,
+  } = useQuotationListQuery();
   const { data: businessProfile } = useBusinessProfileQuery();
   const { data: invoiceSetup } = useInvoiceProfileSetupQuery();
   const deleteMutation = useDeleteQuotationMutation();
@@ -136,7 +142,12 @@ export const QuotationList: React.FC = () => {
 
   const handleConfirmDelete = async () => {
     if (!quotationToDelete?.id) return;
-    await deleteMutation.mutateAsync(quotationToDelete.id);
+    try {
+      await deleteMutation.mutateAsync(quotationToDelete.id);
+    } catch {
+      // The mutation hook reports the error; keep the confirmation open.
+      return;
+    }
     setIsDeleteModalOpen(false);
     setQuotationToDelete(null);
   };
@@ -210,9 +221,34 @@ export const QuotationList: React.FC = () => {
           </div>
         </TableToolbar>
 
+        {isError && quotationList.length > 0 && (
+          <div
+            role="alert"
+            className="mx-3 mt-2 rounded-md border border-[var(--ui-danger-border)] bg-[var(--ui-danger-light)] px-3 py-2 text-sm text-[var(--ui-danger-dark)]"
+          >
+            {error instanceof Error
+              ? error.message
+              : t("Could not refresh quotations.")}
+          </div>
+        )}
+
         <TableScroll>
           {isLoading ? (
             <TableSkeleton columnCount={7} rowCount={8} />
+          ) : isError && quotationList.length === 0 ? (
+            <div
+              role="alert"
+              className="flex flex-col items-center justify-center py-10 text-center"
+            >
+              <p className="font-semibold text-lg">
+                {t("Could not load quotations")}
+              </p>
+              <p className="text-[var(--ui-text-muted)] text-sm">
+                {error instanceof Error
+                  ? error.message
+                  : t("Please try again.")}
+              </p>
+            </div>
           ) : paginatedList.length === 0 ? (
             <EmptyState
               title={t("No Quotations Found")}
@@ -318,7 +354,7 @@ export const QuotationList: React.FC = () => {
           setIsDeleteModalOpen(false);
           setQuotationToDelete(null);
         }}
-        onConfirm={handleConfirmDelete}
+        onDelete={handleConfirmDelete}
         title={t("Delete Quotation")}
         message={t(
           "Are you sure you want to delete this quotation? This action cannot be undone."

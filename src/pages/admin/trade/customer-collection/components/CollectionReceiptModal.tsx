@@ -5,9 +5,11 @@ import Modal from "@/components/modal/Modal";
 import Button from "@/components/button/Button";
 import { formatMoney } from "@/utils/formatters";
 import { getUserInfo } from "@/utils/auth-storage";
+import { openCollectionReceiptPdfPreview } from "@/utils/trade-invoice-pdf";
+import { showErrorToast } from "@/utils/toast-utils";
 
 export interface CollectionReceiptData {
-  receiptNo: string;
+  receiptNo?: string;
   collectionDate: string;
   customerName: string;
   customerPhone: string;
@@ -61,8 +63,13 @@ export const CollectionReceiptModal: React.FC<CollectionReceiptModalProps> = ({
   const businessPhone =
     receiptData.businessPhone || userInfo?.phone || userInfo?.phoneNumber || "";
 
-  const handlePrint = () => {
-    window.print();
+  const handlePrint = async () => {
+    try {
+      await openCollectionReceiptPdfPreview({ receiptData });
+    } catch (error) {
+      console.error("Failed to generate collection receipt PDF preview:", error);
+      showErrorToast("Could not generate collection receipt PDF preview");
+    }
   };
 
   return (
@@ -187,6 +194,14 @@ export const CollectionReceiptModal: React.FC<CollectionReceiptModalProps> = ({
               </span>
             </div>
           )}
+          <div className="flex items-center justify-between text-xs pt-1 border-t border-emerald-200/60">
+            <span className="font-semibold text-emerald-900">
+              {t("Total Settled:")}
+            </span>
+            <span className="font-bold text-emerald-800">
+              ৳ {formatMoney((receiptData.totalAmount || 0) + (receiptData.totalDiscount || 0))}
+            </span>
+          </div>
         </div>
 
         {/* Invoices Breakdown Table */}

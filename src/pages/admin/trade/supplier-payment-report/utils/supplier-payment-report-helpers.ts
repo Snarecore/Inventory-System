@@ -75,6 +75,7 @@ export type SupplierStatementEventType =
   | "PURCHASE"
   | "PAYMENT"
   | "PURCHASE_RETURN"
+  | "OPENING"
   | "OPENING_BALANCE";
 
 export interface SupplierStatementEntry {

@@ -37,11 +37,9 @@ export const WorkOrderInvoiceModal: React.FC<WorkOrderInvoiceModalProps> = ({
   if (!isOpen || !workOrder) return null;
 
   const businessName =
-    businessProfile?.businessName ||
-    businessProfile?.name ||
-    "Cash Boi Business";
+    businessProfile?.businessName || "Cash Boi Business";
   const businessAddress = businessProfile?.address || "";
-  const businessPhone = businessProfile?.phone || "";
+  const businessPhone = businessProfile?.businessPhone1 || "";
 
   return (
     <Modal

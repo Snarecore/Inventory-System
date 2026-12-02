@@ -83,6 +83,8 @@ export interface NormalizedSalesReturnRecord {
   reasonSummary: string;
   paymentType: string;
   isCreditAdjust: boolean;
+  cashRefund: number;
+  creditAdjust: number;
   refundAmount: number;
   grandTotal: number;
   status: string;
@@ -693,6 +695,23 @@ export function extractNormalizedSalesReturns(
       paymentType.includes("CREDIT") ||
       paymentType.includes("DUE") ||
       paymentType.includes("ADJUST");
+    const rawCreditAdjust =
+      item.creditAdjust ?? item.totalCreditAdjust ?? item.dueAmount;
+    const creditAdjust = Number(rawCreditAdjust ?? (isCreditAdjust ? refundAmount : 0));
+    const refundParts = [
+      item.cashReceived,
+      item.cardReceived,
+      item.bankReceived,
+      item.mfsReceived,
+    ];
+    const hasRefundParts = refundParts.some((amount) => amount != null);
+    const cashRefund = Number(
+      item.cashRefund ??
+        item.totalCashRefund ??
+        (hasRefundParts
+          ? refundParts.reduce((total, amount) => total + (Number(amount) || 0), 0)
+          : Math.max(0, refundAmount - creditAdjust))
+    );
 
     const itemPhone = String(item.customerPhone || item.phone || "").replace(/\D/g, "");
     const itemId = String(item.customerId || item.customer_id || "").trim();
@@ -954,6 +973,8 @@ export function extractNormalizedSalesReturns(
       reasonSummary,
       paymentType,
       isCreditAdjust,
+      cashRefund,
+      creditAdjust,
       refundAmount,
       grandTotal,
       status: rawItem.status,
@@ -982,11 +1003,8 @@ export function computeSalesReturnKpis(
 
   records.forEach((r) => {
     totalRefundAmount += r.refundAmount;
-    if (r.isCreditAdjust) {
-      totalCreditAdjust += r.refundAmount;
-    } else {
-      totalCashRefund += r.refundAmount;
-    }
+    totalCashRefund += r.cashRefund;
+    totalCreditAdjust += r.creditAdjust;
   });
 
   return {
@@ -1091,11 +1109,8 @@ export function aggregateSalesReturnCustomers(
 
     map[key].returnCount += 1;
     map[key].itemsCount += r.itemsCount;
-    if (r.isCreditAdjust) {
-      map[key].creditAdjust += r.refundAmount;
-    } else {
-      map[key].cashRefund += r.refundAmount;
-    }
+    map[key].cashRefund += r.cashRefund;
+    map[key].creditAdjust += r.creditAdjust;
     map[key].totalRefund += r.refundAmount;
     if (r.customerAddress && !map[key].customerAddress) {
       map[key].customerAddress = r.customerAddress;

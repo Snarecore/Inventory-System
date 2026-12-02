@@ -27,15 +27,11 @@ export const useSaveQuotationMutation = () => {
 
   return useMutation({
     mutationFn: (payload: Omit<SaveQuotationPayload, "accessUser">) => saveQuotation(payload),
-    onSuccess: (res: any) => {
-      if (res?.error) {
-        showErrorToast(res?.msg || "Failed to save quotation");
-      } else {
-        showSuccessToast(res?.msg || "Quotation saved successfully!");
-        queryClient.invalidateQueries({ queryKey: [quotationListQueryKey] });
-      }
+    onSuccess: (res) => {
+      showSuccessToast(res?.msg || "Quotation saved successfully!");
+      queryClient.invalidateQueries({ queryKey: [quotationListQueryKey] });
     },
-    onError: (err: any) => {
+    onError: (err: Error) => {
       showErrorToast(err?.message || "Failed to save quotation");
     },
   });
@@ -46,15 +42,11 @@ export const useUpdateQuotationMutation = () => {
 
   return useMutation({
     mutationFn: (payload: Omit<UpdateQuotationPayload, "accessUser">) => updateQuotation(payload),
-    onSuccess: (res: any) => {
-      if (res?.error) {
-        showErrorToast(res?.msg || "Failed to update quotation");
-      } else {
-        showSuccessToast(res?.msg || "Quotation updated successfully!");
-        queryClient.invalidateQueries({ queryKey: [quotationListQueryKey] });
-      }
+    onSuccess: (res) => {
+      showSuccessToast(res?.msg || "Quotation updated successfully!");
+      queryClient.invalidateQueries({ queryKey: [quotationListQueryKey] });
     },
-    onError: (err: any) => {
+    onError: (err: Error) => {
       showErrorToast(err?.message || "Failed to update quotation");
     },
   });
@@ -65,15 +57,11 @@ export const useDeleteQuotationMutation = () => {
 
   return useMutation({
     mutationFn: (id: number) => deleteQuotation(id),
-    onSuccess: (res: any) => {
-      if (res?.error) {
-        showErrorToast(res?.msg || "Failed to delete quotation");
-      } else {
-        showSuccessToast(res?.msg || "Quotation deleted successfully!");
-        queryClient.invalidateQueries({ queryKey: [quotationListQueryKey] });
-      }
+    onSuccess: (res) => {
+      showSuccessToast(res?.msg || "Quotation deleted successfully!");
+      queryClient.invalidateQueries({ queryKey: [quotationListQueryKey] });
     },
-    onError: (err: any) => {
+    onError: (err: Error) => {
       showErrorToast(err?.message || "Failed to delete quotation");
     },
   });

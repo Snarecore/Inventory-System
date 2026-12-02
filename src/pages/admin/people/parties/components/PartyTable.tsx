@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { FiChevronDown } from "react-icons/fi";
 import Search from "@/components/table-components/Search";
 import DropdownFilter from "@/components/table-components/DropdownFilter";
@@ -20,7 +21,6 @@ import {
 import ColumnVisibilityDropdown, { type ColumnItem } from "@/components/table-components/ColumnVisibilityDropdown";
 import type { PartyItem } from "@/types";
 import { usePermission } from "@/hooks/usePermission";
-import { useTranslation } from "react-i18next";
 
 interface PartyTableProps {
   parties: PartyItem[];
@@ -145,7 +145,7 @@ export const PartyTable: React.FC<PartyTableProps> = ({
       label: t("Opening Balance"),
       headerNode: (
         <div className="flex justify-end">
-          {renderSortHeader("Opening Balance", "amount")}
+          {renderSortHeader(t("Opening Balance"), "amount")}
         </div>
       ),
       align: "text-right",

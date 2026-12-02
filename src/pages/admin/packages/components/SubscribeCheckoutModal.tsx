@@ -197,7 +197,11 @@ const CheckoutFormContent: React.FC<CheckoutFormProps> = ({
         if (validation.isValid) {
           window.location.replace(validation.url.toString());
         } else {
-          setValidationError(validation.message);
+          setValidationError(
+            "message" in validation
+              ? validation.message
+              : "Invalid payment gateway redirect URL."
+          );
           setIsRedirecting(false);
         }
       } else {

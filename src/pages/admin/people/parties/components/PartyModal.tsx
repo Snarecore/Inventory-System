@@ -3,21 +3,21 @@ import Modal from "@/components/modal/Modal";
 import TextInput from "@/components/form/TextInput";
 import Button from "@/components/button/Button";
 import { buildAccessUser, withBranchScope } from "@/utils/access-user";
-import { postData } from "@/services/api-service";
 import { showSuccessToast, showErrorToast } from "@/utils/toast-utils";
-import apiConfig from "@/config/api.json";
 import type { PartyItem, PartyType } from "@/types";
 import { FaUserTie, FaTruck, FaPhone, FaEnvelope, FaMapMarkerAlt, FaMoneyBillWave } from "react-icons/fa";
 import { RiArrowDropDownLine } from "react-icons/ri";
 import { usePermission } from "@/hooks/usePermission";
 import { useTranslation } from "react-i18next";
+import { useSavePartyMutation } from "@/hooks/usePartyQueries";
 
 interface PartyModalProps {
   isOpen: boolean;
   onClose: () => void;
   partyData?: PartyItem | null;
-  onSuccess: (savedParty?: PartyItem) => void;
+  onSuccess?: (savedParty?: PartyItem) => void;
   defaultType?: PartyType;
+  partyType?: PartyType;
 }
 
 const PartyModal: React.FC<PartyModalProps> = ({
@@ -25,15 +25,18 @@ const PartyModal: React.FC<PartyModalProps> = ({
   onClose,
   partyData,
   onSuccess,
-  defaultType = "CUSTOMER",
+  defaultType,
+  partyType: requestedPartyType,
 }) => {
   const { t } = useTranslation();
+  const initialPartyType = defaultType ?? requestedPartyType ?? "CUSTOMER";
   const partyId = partyData?.id ?? partyData?.partyId;
   const isEdit = Boolean(partyData && partyId);
   const { canCreate, canUpdate } = usePermission();
   const hasPermission = isEdit ? canUpdate("parties") : canCreate("parties");
+  const savePartyMutation = useSavePartyMutation();
 
-  const [partyType, setPartyType] = useState<PartyType>(defaultType);
+  const [partyType, setPartyType] = useState<PartyType>(initialPartyType);
   const [partyName, setPartyName] = useState("");
   const [partyPhone, setPartyPhone] = useState("");
   const [partyEmail, setPartyEmail] = useState("");
@@ -47,7 +50,7 @@ const PartyModal: React.FC<PartyModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       if (partyData) {
-        const rawType = String(partyData.type || defaultType).toUpperCase();
+        const rawType = String(partyData.type || initialPartyType).toUpperCase();
         setPartyType(rawType === "SUPPLIER" ? "SUPPLIER" : "CUSTOMER");
         setPartyName(partyData.name || "");
         setPartyPhone(partyData.phone || "");
@@ -62,7 +65,7 @@ const PartyModal: React.FC<PartyModalProps> = ({
         const rawStatus = String(partyData.status ?? "active").toLowerCase();
         setStatus(rawStatus === "inactive" || rawStatus === "false" || rawStatus === "0" ? "inactive" : "active");
       } else {
-        setPartyType(defaultType);
+        setPartyType(initialPartyType);
         setPartyName("");
         setPartyPhone("");
         setPartyEmail("");
@@ -72,7 +75,7 @@ const PartyModal: React.FC<PartyModalProps> = ({
       }
       setErrors({});
     }
-  }, [isOpen, partyData, defaultType]);
+  }, [isOpen, partyData, initialPartyType]);
 
   const validate = () => {
     const errs: Record<string, string> = {};
@@ -97,10 +100,6 @@ const PartyModal: React.FC<PartyModalProps> = ({
     setIsSubmitting(true);
     try {
       const accessUser = buildAccessUser();
-      const insertUrl = apiConfig.party.insertPartyUrl;
-      const updateUrl = apiConfig.party.updatePartyUrl;
-
-      const targetUrl = isEdit ? updateUrl : insertUrl;
       const numBalance = Number(openingBalance) || 0;
 
       const partyDetails = withBranchScope({
@@ -126,23 +125,31 @@ const PartyModal: React.FC<PartyModalProps> = ({
         ...partyDetails,
       };
 
-      const response = await postData<any>({
-        url: targetUrl,
-        body: payload,
+      const response = await savePartyMutation.mutateAsync({ payload, isEdit });
+      const result =
+        response && typeof response === "object"
+          ? (response as Record<string, unknown>)
+          : {};
+      const successMsg =
+        result.msg ||
+        result.message ||
+        (isEdit ? "Party updated successfully!" : "Party created successfully!");
+      showSuccessToast(String(successMsg));
+      const serverParty =
+        result.data || result.party || result.partyInfo || partyDetails;
+      onSuccess?.({
+        ...partyDetails,
+        ...(typeof serverParty === "object" && serverParty !== null
+          ? serverParty
+          : {}),
       });
-
-      if (response && !response.error && String(response.status).toLowerCase() !== "error") {
-        const successMsg = response.msg || response.message || (isEdit ? "Party updated successfully!" : "Party created successfully!");
-        showSuccessToast(successMsg);
-        const serverParty = (response as any)?.data || (response as any)?.party || (response as any)?.partyInfo || partyDetails;
-        onSuccess({ ...partyDetails, ...(typeof serverParty === 'object' ? serverParty : {}) });
-        onClose();
-      } else {
-        const errorMsg = response?.msg || response?.message || (response as any)?.error || "Failed to save party information.";
-        showErrorToast(errorMsg);
-      }
-    } catch (err: any) {
-      showErrorToast(err?.message || "An unexpected error occurred while saving.");
+      onClose();
+    } catch (err: unknown) {
+      showErrorToast(
+        err instanceof Error
+          ? err.message
+          : "An unexpected error occurred while saving."
+      );
     } finally {
       setIsSubmitting(false);
     }

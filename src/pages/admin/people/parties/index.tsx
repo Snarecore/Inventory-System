@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { FaPlus, FaUsers, FaUserTie, FaTruck, FaMoneyBillWave } from "react-icons/fa";
 import { MotionDiv } from "@/utils/framer.motion";
 import PageHeader from "@/components/page-header/PageHeader";
@@ -10,21 +11,20 @@ import PartyTable from "./components/PartyTable";
 import PartyModal from "./components/PartyModal";
 import PartyDetailsModal from "./components/PartyDetailsModal";
 import PartyMessageModal from "./components/PartyMessageModal";
-import apiConfig from "@/config/api.json";
 import { partyListQueryKey } from "@/config/query-key";
 import { buildAccessUser, withBranchScope } from "@/utils/access-user";
-import { postData } from "@/services/api-service";
 import { showErrorToast } from "@/utils/toast-utils";
 import type { PartyItem, PartyType } from "@/types";
 import { useDebounce } from "@/hooks/useDebounce";
 import { usePermission } from "@/hooks/usePermission";
-import { useTranslation } from "react-i18next";
+import { usePartyListQuery, useUpdatePartyMutation } from "@/hooks/usePartyQueries";
 
 const Parties: React.FC = () => {
   const { t } = useTranslation();
   const { canCreate } = usePermission();
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
+  const updatePartyMutation = useUpdatePartyMutation();
 
   const initialType = searchParams.get("type") || "";
   const [typeFilter, setTypeFilter] = useState<string>(initialType);
@@ -56,25 +56,13 @@ const Parties: React.FC = () => {
     setTypeFilter(urlType);
   }, [searchParams]);
 
-  const partyListUrl = apiConfig.party.partyListUrl;
-
   // Fetch party list
   const {
     data: rawPartyData,
     isLoading,
     isFetching,
     refetch: refetchParties,
-  } = useQuery({
-    queryKey: [partyListQueryKey],
-    queryFn: async () => {
-      const response = await postData<any>({
-        url: partyListUrl,
-        body: { accessUser: buildAccessUser() },
-      });
-      return response;
-    },
-    refetchOnWindowFocus: false,
-  });
+  } = usePartyListQuery();
 
   // Extract all parties from backend response
   const allParties: PartyItem[] = useMemo(() => {
@@ -370,16 +358,14 @@ const Parties: React.FC = () => {
         status: nextStatus,
       });
 
-      const res = await postData<any>({
-        url: apiConfig.party.updatePartyUrl,
-        body: { accessUser: buildAccessUser(), ...payload },
+      await updatePartyMutation.mutateAsync({
+        accessUser: buildAccessUser(),
+        ...payload,
       });
-
-      if (!res || res.error || String(res?.status).toLowerCase() === "error") {
-        showErrorToast(res?.msg || "Failed to update party status");
-        handleModalSuccess({ ...party, status: currentActive ? "Active" : "Inactive" });
-      }
-    } catch {
+    } catch (error) {
+      showErrorToast(
+        error instanceof Error ? error.message : "Failed to update party status"
+      );
       handleModalSuccess({ ...party, status: currentActive ? "Active" : "Inactive" });
     }
   };
@@ -389,8 +375,8 @@ const Parties: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <PageHeader
-          headerTitle="Parties Management"
-          headerDescription="Manage all customers and suppliers in a single unified system"
+          headerTitle={t("Parties Management")}
+          headerDescription={t("Manage all customers and suppliers in a single unified system")}
         />
         <div className="flex items-center gap-2">
           <RefreshButton onClick={handleRefresh} />

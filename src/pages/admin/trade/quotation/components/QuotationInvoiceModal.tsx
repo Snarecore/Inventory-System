@@ -37,11 +37,9 @@ export const QuotationInvoiceModal: React.FC<QuotationInvoiceModalProps> = ({
   if (!isOpen || !quotation) return null;
 
   const businessName =
-    businessProfile?.businessName ||
-    businessProfile?.name ||
-    "Cash Boi Business";
+    businessProfile?.businessName || "Cash Boi Business";
   const businessAddress = businessProfile?.address || "";
-  const businessPhone = businessProfile?.phone || "";
+  const businessPhone = businessProfile?.businessPhone1 || "";
 
   return (
     <Modal
