@@ -11,6 +11,12 @@ import {
   type ExportColumnDef,
 } from "@/utils/report-export-columns";
 import {
+  exportReturnVouchersExcel,
+  downloadReturnVouchersPdf,
+  exportProductReturnsExcel,
+  downloadProductReturnsPdf,
+} from "@/utils/return-report-export";
+import {
   type ReportCompanyMeta,
   REPORT_RGB,
   calculateRevenueSharePct,
@@ -1356,80 +1362,30 @@ export async function exportSalesReturnVouchersExcel(
   meta: ReportCompanyMeta,
   visibleColumns?: Record<string, boolean>
 ): Promise<number> {
-  if (!records || records.length === 0) {
-    throw new Error("No sales return records available to export");
-  }
-
-  const totals = records.reduce(
-    (acc, r) => {
-      acc.sumItems += r.itemsCount;
-      acc.sumRefund += r.refundAmount;
-      return acc;
-    },
-    { sumItems: 0, sumRefund: 0 }
-  );
-
-  const themeRgb = argbToRgbTuple(resolveThemeArgb());
-  const columns = buildSalesReturnVoucherColumns(themeRgb);
-  const { rows, totalRow, totalSummarySpan } = buildDynamicExcelPayload(
-    records,
-    columns,
-    totals,
-    `TOTAL SUMMARY (${records.length} Returns)`,
-    visibleColumns
-  );
-
-  await buildAndDownloadExcel(rows, totalRow, {
-    ...meta,
-    fileName: `Sales_Return_Report_${moment().format("YYYY-MM-DD")}.xlsx`,
-    sheetName: "Sales Return Report",
+  return exportReturnVouchersExcel(records, meta, visibleColumns, {
+    buildColumns: buildSalesReturnVoucherColumns,
+    emptyLabel: "sales return",
+    fileBase: "Sales_Return_Report",
     reportTitle: "Sales Return Report",
-    totalLabel: "Total Returns",
-    totalSummarySpan,
-    includeSignatures: true,
+    pdfShowTotalLabel: true,
   });
-
-  return rows.length;
 }
+
 
 export async function downloadSalesReturnVouchersPdf(
   records: NormalizedSalesReturnRecord[],
   meta: ReportCompanyMeta,
   visibleColumns?: Record<string, boolean>
 ): Promise<void> {
-  if (!records || records.length === 0) {
-    throw new Error("No sales return records available to download PDF");
-  }
-
-  const totals = records.reduce(
-    (acc, r) => {
-      acc.sumItems += r.itemsCount;
-      acc.sumRefund += r.refundAmount;
-      return acc;
-    },
-    { sumItems: 0, sumRefund: 0 }
-  );
-
-  const themeRgb = argbToRgbTuple(resolveThemeArgb());
-  const columns = buildSalesReturnVoucherColumns(themeRgb);
-  const { headers, bodyRows, columnStyles } = buildDynamicPdfPayload(
-    records,
-    columns,
-    totals,
-    `TOTAL SUMMARY (${records.length} Returns)`,
-    { visibleColumns }
-  );
-
-  await generateAndDownloadCorporatePdf({
-    fileName: `Sales_Return_Report_${moment().format("YYYY-MM-DD")}.pdf`,
+  return downloadReturnVouchersPdf(records, meta, visibleColumns, {
+    buildColumns: buildSalesReturnVoucherColumns,
+    emptyLabel: "sales return",
+    fileBase: "Sales_Return_Report",
     reportTitle: "Sales Return Report",
-    metaRightLabel: `Total Returns: ${records.length}`,
-    headers,
-    bodyRows,
-    columnStyles,
-    meta,
+    pdfShowTotalLabel: true,
   });
 }
+
 
 // ============================================================================
 // Tab 2 Export: Product-Wise Returns Excel & PDF
@@ -1551,87 +1507,30 @@ function buildProductReturnColumns(
   ];
 }
 
+const PRODUCT_RETURN_EXPORT = {
+  buildColumns: buildProductReturnColumns,
+  fileBase: "Product_Sales_Return_Report",
+  sheetName: "Product Returns",
+  reportTitle: "Product-Wise Sales Return Report",
+};
+
 export async function exportProductReturnSummaryExcel(
   products: ProductReturnSummary[],
   meta: ReportCompanyMeta,
   visibleColumns?: Record<string, boolean>
 ): Promise<number> {
-  if (!products || products.length === 0) {
-    throw new Error("No product return records available to export");
-  }
-
-  const totals = products.reduce(
-    (acc, p) => {
-      acc.totalQuantity += p.totalQuantity;
-      acc.totalAmount += p.totalAmount;
-      acc.totalVouchers += p.returnCount;
-      return acc;
-    },
-    { totalQuantity: 0, totalAmount: 0, totalVouchers: 0 }
-  );
-
-  const themeRgb = argbToRgbTuple(resolveThemeArgb());
-  const columns = buildProductReturnColumns(totals.totalAmount, themeRgb);
-  const { rows, totalRow, totalSummarySpan } = buildDynamicExcelPayload(
-    products,
-    columns,
-    totals,
-    `TOTAL SUMMARY (${products.length} Products)`,
-    visibleColumns
-  );
-
-  await buildAndDownloadExcel(rows, totalRow, {
-    ...meta,
-    fileName: `Product_Sales_Return_Report_${moment().format("YYYY-MM-DD")}.xlsx`,
-    sheetName: "Product Returns",
-    reportTitle: "Product-Wise Sales Return Report",
-    totalLabel: "Total Products",
-    totalSummarySpan,
-    includeSignatures: true,
-  });
-
-  return rows.length;
+  return exportProductReturnsExcel(products, meta, visibleColumns, PRODUCT_RETURN_EXPORT);
 }
+
 
 export async function downloadProductReturnSummaryPdf(
   products: ProductReturnSummary[],
   meta: ReportCompanyMeta,
   visibleColumns?: Record<string, boolean>
 ): Promise<void> {
-  if (!products || products.length === 0) {
-    throw new Error("No product return records available to download PDF");
-  }
-
-  const totals = products.reduce(
-    (acc, p) => {
-      acc.totalQuantity += p.totalQuantity;
-      acc.totalAmount += p.totalAmount;
-      acc.totalVouchers += p.returnCount;
-      return acc;
-    },
-    { totalQuantity: 0, totalAmount: 0, totalVouchers: 0 }
-  );
-
-  const themeRgb = argbToRgbTuple(resolveThemeArgb());
-  const columns = buildProductReturnColumns(totals.totalAmount, themeRgb);
-  const { headers, bodyRows, columnStyles } = buildDynamicPdfPayload(
-    products,
-    columns,
-    totals,
-    `TOTAL SUMMARY (${products.length} Products)`,
-    { visibleColumns }
-  );
-
-  await generateAndDownloadCorporatePdf({
-    fileName: `Product_Sales_Return_Report_${moment().format("YYYY-MM-DD")}.pdf`,
-    reportTitle: "Product-Wise Sales Return Report",
-    metaRightLabel: `Total Products: ${products.length}`,
-    headers,
-    bodyRows,
-    columnStyles,
-    meta,
-  });
+  return downloadProductReturnsPdf(products, meta, visibleColumns, PRODUCT_RETURN_EXPORT);
 }
+
 
 // ============================================================================
 // Tab 3 Export: Customer-Wise Returns Excel & PDF
