@@ -24,7 +24,6 @@ import {
   TableFilterSelect,
 } from "@/components/common";
 
-import WorkOrderInvoiceModal from "./components/WorkOrderInvoiceModal";
 import {
   useWorkOrderListQuery,
   useDeleteWorkOrderMutation,
@@ -60,10 +59,6 @@ export const WorkOrderList: React.FC = () => {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [itemsPerPage, setItemsPerPage] = useState<number>(10);
 
-  const [selectedForInvoice, setSelectedForInvoice] =
-    useState<WorkOrderItem | null>(null);
-  const [isInvoiceModalOpen, setIsInvoiceModalOpen] = useState(false);
-  const [autoPrintInvoiceModal, setAutoPrintInvoiceModal] = useState(false);
   const [orderToDelete, setOrderToDelete] =
     useState<WorkOrderItem | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -81,10 +76,18 @@ export const WorkOrderList: React.FC = () => {
     }
   };
 
-  const handlePrintWorkOrder = (item: WorkOrderItem) => {
-    setSelectedForInvoice(item);
-    setAutoPrintInvoiceModal(true);
-    setIsInvoiceModalOpen(true);
+  const handlePrintWorkOrder = async (item: WorkOrderItem) => {
+    try {
+      await openWorkOrderPdfPreview({
+        workOrder: item,
+        businessProfile,
+        invoiceSetup,
+        autoPrint: true,
+      });
+    } catch (err) {
+      console.error("Failed to generate work order PDF for printing:", err);
+      showErrorToast("Could not generate work order PDF for printing");
+    }
   };
 
   // Filter & Sort directly without useMemo
@@ -351,18 +354,6 @@ export const WorkOrderList: React.FC = () => {
           />
         )}
       </TableContainer>
-
-      {/* Invoice Preview Modal */}
-      <WorkOrderInvoiceModal
-        isOpen={isInvoiceModalOpen}
-        onClose={() => {
-          setIsInvoiceModalOpen(false);
-          setAutoPrintInvoiceModal(false);
-          setSelectedForInvoice(null);
-        }}
-        workOrder={selectedForInvoice}
-        autoPrint={autoPrintInvoiceModal}
-      />
 
       {/* Delete Confirmation Modal */}
       <DeleteModal

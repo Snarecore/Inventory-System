@@ -24,7 +24,6 @@ import {
   TableFilterSelect,
 } from "@/components/common";
 
-import QuotationInvoiceModal from "./components/QuotationInvoiceModal";
 import {
   useQuotationListQuery,
   useDeleteQuotationMutation,
@@ -60,10 +59,6 @@ export const QuotationList: React.FC = () => {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [itemsPerPage, setItemsPerPage] = useState<number>(10);
 
-  const [selectedForInvoice, setSelectedForInvoice] =
-    useState<QuotationItem | null>(null);
-  const [isInvoiceModalOpen, setIsInvoiceModalOpen] = useState(false);
-  const [autoPrintInvoiceModal, setAutoPrintInvoiceModal] = useState(false);
   const [quotationToDelete, setQuotationToDelete] =
     useState<QuotationItem | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -81,10 +76,18 @@ export const QuotationList: React.FC = () => {
     }
   };
 
-  const handlePrintQuotation = (item: QuotationItem) => {
-    setSelectedForInvoice(item);
-    setAutoPrintInvoiceModal(true);
-    setIsInvoiceModalOpen(true);
+  const handlePrintQuotation = async (item: QuotationItem) => {
+    try {
+      await openQuotationPdfPreview({
+        quotation: item,
+        businessProfile,
+        invoiceSetup,
+        autoPrint: true,
+      });
+    } catch (err) {
+      console.error("Failed to generate quotation PDF for printing:", err);
+      showErrorToast("Could not generate quotation PDF for printing");
+    }
   };
 
   // Filter & Sort directly without useMemo
@@ -334,18 +337,6 @@ export const QuotationList: React.FC = () => {
           />
         )}
       </TableContainer>
-
-      {/* Invoice Preview Modal */}
-      <QuotationInvoiceModal
-        isOpen={isInvoiceModalOpen}
-        onClose={() => {
-          setIsInvoiceModalOpen(false);
-          setAutoPrintInvoiceModal(false);
-          setSelectedForInvoice(null);
-        }}
-        quotation={selectedForInvoice}
-        autoPrint={autoPrintInvoiceModal}
-      />
 
       {/* Delete Confirmation Modal */}
       <DeleteModal

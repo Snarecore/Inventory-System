@@ -26,6 +26,21 @@ export const PdfPreviewModal: React.FC = () => {
     }
   }, [isOpen, data?.blobUrl]);
 
+  useEffect(() => {
+    if (!isOpen || !data?.autoPrint || isLoading || !iframeRef.current?.contentWindow) return;
+
+    const timer = window.setTimeout(() => {
+      try {
+        iframeRef.current?.contentWindow?.focus();
+        iframeRef.current?.contentWindow?.print();
+      } catch (err) {
+        console.warn("Automatic PDF print failed:", err);
+      }
+    }, 300);
+
+    return () => window.clearTimeout(timer);
+  }, [isOpen, data?.autoPrint, isLoading]);
+
   // Handle escape key to close
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {

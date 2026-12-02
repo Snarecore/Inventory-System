@@ -10,6 +10,7 @@ export interface PdfPreviewData {
   title: string;
   subtitle?: string;
   successMessage?: string;
+  autoPrint?: boolean;
 }
 
 export interface PdfPreviewState {
@@ -51,6 +52,7 @@ export function openPdfPreview(params: {
   title: string;
   subtitle?: string;
   successMessage?: string;
+  autoPrint?: boolean;
 }): void {
   // Clean up any previously created object URL if it was generated internally
   if (currentState.data?.blobUrl && currentState.data.doc) {

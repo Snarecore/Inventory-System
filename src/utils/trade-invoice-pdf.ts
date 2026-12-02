@@ -1860,6 +1860,7 @@ export async function openQuotationPdfPreview(params: {
   quotation: QuotationItem;
   businessProfile?: any;
   invoiceSetup?: any;
+  autoPrint?: boolean;
 }): Promise<void> {
   const { doc, fileName } = await buildQuotationPdfDoc(params);
   const refNo = String(params.quotation.localId ?? (params.quotation as any).local_id ?? params.quotation.id ?? "1");
@@ -1868,6 +1869,7 @@ export async function openQuotationPdfPreview(params: {
     fileName,
     title: `Quotation #${refNo}`,
     successMessage: "Quotation PDF downloaded successfully!",
+    autoPrint: params.autoPrint,
   });
 }
 
@@ -2137,8 +2139,8 @@ export async function buildWorkOrderPdfDoc(params: {
     },
     columnStyles: {
       0: { cellWidth: 12, halign: "center" },
-      1: { cellWidth: 22, halign: "center" },
-      2: { cellWidth: 80, halign: "left" },
+      1: { cellWidth: 32, halign: "center" },
+      2: { cellWidth: 70, halign: "left" },
       3: { cellWidth: 16, halign: "center" },
       4: { cellWidth: 18, halign: "center" },
       5: { cellWidth: 22, halign: "right" },
@@ -2272,6 +2274,7 @@ export async function openWorkOrderPdfPreview(params: {
   workOrder: WorkOrderItem;
   businessProfile?: any;
   invoiceSetup?: any;
+  autoPrint?: boolean;
 }): Promise<void> {
   const { doc, fileName } = await buildWorkOrderPdfDoc(params);
   const refNo = String(params.workOrder.localId ?? (params.workOrder as any).local_id ?? params.workOrder.id ?? "1");
@@ -2280,6 +2283,7 @@ export async function openWorkOrderPdfPreview(params: {
     fileName,
     title: `Work Order #${refNo}`,
     successMessage: "Work Order PDF downloaded successfully!",
+    autoPrint: params.autoPrint,
   });
 }
 
