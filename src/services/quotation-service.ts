@@ -1,6 +1,5 @@
 import apiConfig from "@/config/api.json";
-import { assertApiSuccess, postData } from "@/services/api-service";
-import { buildAccessUser } from "@/utils/access-user";
+import { createTradeDocumentService } from "@/services/trade-document-service";
 import type {
   QuotationItem,
   SaveQuotationPayload,
@@ -8,64 +7,24 @@ import type {
   QuotationApiResponse,
 } from "@/types/quotation.types";
 
-export const fetchQuotationList = async (): Promise<QuotationItem[]> => {
-  const response = await postData<QuotationApiResponse | QuotationItem[]>({
-    url: apiConfig.quotation.viewQuotationUrl,
-    body: { accessUser: buildAccessUser() },
-  });
+const quotationService = createTradeDocumentService<
+  QuotationItem,
+  SaveQuotationPayload,
+  UpdateQuotationPayload,
+  QuotationApiResponse
+>({
+  urls: {
+    view: apiConfig.quotation.viewQuotationUrl,
+    save: apiConfig.quotation.saveQuotationUrl,
+    update: apiConfig.quotation.updateQuotationUrl,
+    delete: apiConfig.quotation.deleteQuotationUrl,
+  },
+  listKey: "quotationList",
+  label: "quotation",
+  pluralLabel: "quotations",
+});
 
-  const res = Array.isArray(response)
-    ? response
-    : assertApiSuccess<QuotationApiResponse>(
-        response,
-        "Failed to fetch quotations"
-      );
-  const list = Array.isArray(res) ? res : res.quotationList || res.data || [];
-  return Array.isArray(list) ? list : [];
-};
-
-export const saveQuotation = async (
-  payload: Omit<SaveQuotationPayload, "accessUser">
-): Promise<QuotationApiResponse> => {
-  const response = await postData<QuotationApiResponse>({
-    url: apiConfig.quotation.saveQuotationUrl,
-    body: {
-      ...payload,
-      accessUser: buildAccessUser(),
-    },
-  });
-  return assertApiSuccess<QuotationApiResponse>(
-    response,
-    "Failed to save quotation"
-  );
-};
-
-export const updateQuotation = async (
-  payload: Omit<UpdateQuotationPayload, "accessUser">
-): Promise<QuotationApiResponse> => {
-  const response = await postData<QuotationApiResponse>({
-    url: apiConfig.quotation.updateQuotationUrl,
-    body: {
-      ...payload,
-      accessUser: buildAccessUser(),
-    },
-  });
-  return assertApiSuccess<QuotationApiResponse>(
-    response,
-    "Failed to update quotation"
-  );
-};
-
-export const deleteQuotation = async (id: number): Promise<QuotationApiResponse> => {
-  const response = await postData<QuotationApiResponse>({
-    url: apiConfig.quotation.deleteQuotationUrl,
-    body: {
-      accessUser: buildAccessUser(),
-      id,
-    },
-  });
-  return assertApiSuccess<QuotationApiResponse>(
-    response,
-    "Failed to delete quotation"
-  );
-};
+export const fetchQuotationList = quotationService.fetchList;
+export const saveQuotation = quotationService.save;
+export const updateQuotation = quotationService.update;
+export const deleteQuotation = quotationService.remove;

@@ -1,4 +1,3 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { quotationListQueryKey } from "@/config/query-key";
 import {
   fetchQuotationList,
@@ -10,59 +9,28 @@ import type {
   QuotationItem,
   SaveQuotationPayload,
   UpdateQuotationPayload,
+  QuotationApiResponse,
 } from "@/types/quotation.types";
-import { showSuccessToast, showErrorToast } from "@/utils/toast-utils";
+import { createTradeDocumentHooks } from "@/hooks/useTradeDocumentQueries";
 
-export const useQuotationListQuery = () => {
-  return useQuery<QuotationItem[]>({
-    queryKey: [quotationListQueryKey],
-    queryFn: fetchQuotationList,
-    staleTime: 1000 * 60 * 2,
-    refetchOnWindowFocus: false,
-  });
-};
+const quotationHooks = createTradeDocumentHooks<
+  QuotationItem,
+  SaveQuotationPayload,
+  UpdateQuotationPayload,
+  QuotationApiResponse
+>({
+  queryKey: quotationListQueryKey,
+  service: {
+    fetchList: fetchQuotationList,
+    save: saveQuotation,
+    update: updateQuotation,
+    remove: deleteQuotation,
+  },
+  title: "Quotation",
+  label: "quotation",
+});
 
-export const useSaveQuotationMutation = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (payload: Omit<SaveQuotationPayload, "accessUser">) => saveQuotation(payload),
-    onSuccess: (res) => {
-      showSuccessToast(res?.msg || "Quotation saved successfully!");
-      queryClient.invalidateQueries({ queryKey: [quotationListQueryKey] });
-    },
-    onError: (err: Error) => {
-      showErrorToast(err?.message || "Failed to save quotation");
-    },
-  });
-};
-
-export const useUpdateQuotationMutation = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (payload: Omit<UpdateQuotationPayload, "accessUser">) => updateQuotation(payload),
-    onSuccess: (res) => {
-      showSuccessToast(res?.msg || "Quotation updated successfully!");
-      queryClient.invalidateQueries({ queryKey: [quotationListQueryKey] });
-    },
-    onError: (err: Error) => {
-      showErrorToast(err?.message || "Failed to update quotation");
-    },
-  });
-};
-
-export const useDeleteQuotationMutation = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (id: number) => deleteQuotation(id),
-    onSuccess: (res) => {
-      showSuccessToast(res?.msg || "Quotation deleted successfully!");
-      queryClient.invalidateQueries({ queryKey: [quotationListQueryKey] });
-    },
-    onError: (err: Error) => {
-      showErrorToast(err?.message || "Failed to delete quotation");
-    },
-  });
-};
+export const useQuotationListQuery = quotationHooks.useListQuery;
+export const useSaveQuotationMutation = quotationHooks.useSaveMutation;
+export const useUpdateQuotationMutation = quotationHooks.useUpdateMutation;
+export const useDeleteQuotationMutation = quotationHooks.useDeleteMutation;
