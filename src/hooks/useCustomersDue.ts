@@ -1,5 +1,6 @@
 import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import { customersDueQueryKey } from "@/config/query-key";
+import { pickArray } from "@/utils/api-response-utils";
 import { fetchCustomersDueResponse } from "@/services/trade-finance-query-service";
 import type { CustomerDueItem } from "@/types/collection.types";
 
@@ -9,13 +10,7 @@ import type { CustomerDueItem } from "@/types/collection.types";
 export const normalizeCustomersDue = (raw: any): CustomerDueItem[] => {
   if (!raw) return [];
 
-  const list: any[] = Array.isArray(raw)
-    ? raw
-    : Array.isArray(raw?.data)
-    ? raw.data
-    : Array.isArray(raw?.customerDueList)
-    ? raw.customerDueList
-    : [];
+  const list: any[] = pickArray(raw, ["data", "customerDueList"]);
 
   return list.map((item: any) => {
     const customerId = item.customerId || item.id || "";
