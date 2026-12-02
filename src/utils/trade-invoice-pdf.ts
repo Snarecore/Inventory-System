@@ -7,7 +7,11 @@ import {
 } from "@/components/invoice/TradeInvoiceModal";
 import { formatMoney } from "@/utils/formatters";
 import { getUserInfo, getStoredUser } from "@/utils/auth-storage";
-import { fetchLogoBase64 } from "@/utils/excel-export";
+import {
+  fetchLogoBase64,
+  resolveThemeArgb,
+  argbToRgbTuple,
+} from "@/utils/excel-export";
 import {
   ensureBengaliFontLoaded,
   drawPdfTextSmart,
@@ -1101,7 +1105,7 @@ export async function buildCollectionReceiptPdfDoc(params: {
       margin: { top: 10, right: marginX, bottom: 16, left: marginX },
       theme: "grid",
       headStyles: {
-        fillColor: [30, 64, 175],
+        fillColor: argbToRgbTuple(resolveThemeArgb()),
         textColor: [255, 255, 255],
         fontStyle: "bold",
         fontSize: 8.5,
@@ -1189,7 +1193,9 @@ export async function openCollectionReceiptPdfPreview(params: {
   openPdfPreview({
     doc,
     fileName,
-    title: `Money Receipt #${params.receiptData.receiptNo}`,
+    title: params.receiptData.receiptNo
+      ? `Money Receipt #${params.receiptData.receiptNo}`
+      : "Money Receipt",
     successMessage: "Collection receipt PDF downloaded successfully!",
   });
 }
@@ -1319,7 +1325,7 @@ export async function buildPaymentReceiptPdfDoc(params: {
       margin: { top: 10, right: marginX, bottom: 16, left: marginX },
       theme: "grid",
       headStyles: {
-        fillColor: [30, 64, 175],
+        fillColor: argbToRgbTuple(resolveThemeArgb()),
         textColor: [255, 255, 255],
         fontStyle: "bold",
         fontSize: 8.5,
