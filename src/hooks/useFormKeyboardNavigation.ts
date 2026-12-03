@@ -33,12 +33,22 @@ export interface FormKeyboardNavOptions {
 }
 
 export const DEFAULT_FOCUSABLE_SELECTOR = [
-  'input:not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([disabled]):not([readonly])',
-  'select:not([disabled]):not([readonly])',
-  'textarea:not([disabled]):not([readonly])',
-  '[role="combobox"]:not([aria-disabled="true"]):not([tabindex="-1"])',
-  '[data-form-nav="true"]:not([disabled]):not([aria-disabled="true"]):not([tabindex="-1"])',
-  'button[type="submit"]:not([disabled])',
+  'a[href]',
+  'area[href]',
+  'button',
+  'input:not([type="hidden"])',
+  'select',
+  'textarea',
+  'iframe',
+  'object',
+  'embed',
+  'audio[controls]',
+  'video[controls]',
+  'summary',
+  '[contenteditable]:not([contenteditable="false"])',
+  '[tabindex]',
+  '[role="combobox"]',
+  '[data-form-nav="true"]',
 ].join(", ");
 
 /**
@@ -48,23 +58,63 @@ function isVisibleAndInteractive(el: HTMLElement): boolean {
   if (
     !el ||
     el.hasAttribute("disabled") ||
-    el.getAttribute("aria-disabled") === "true" ||
-    el.getAttribute("tabindex") === "-1" ||
-    el.getAttribute("aria-hidden") === "true"
+    el.tabIndex < 0 ||
+    Boolean(el.closest("[inert]"))
   ) {
     return false;
   }
-  // Check CSS visibility and dimensions
+
   const style = window.getComputedStyle(el);
   if (
     style.display === "none" ||
-    style.visibility === "hidden" ||
-    style.opacity === "0"
+    style.visibility === "hidden"
   ) {
     return false;
   }
   const rect = el.getBoundingClientRect();
   return rect.width > 0 && rect.height > 0;
+}
+
+function getFocusableElements(
+  container: HTMLElement,
+  selector: string
+): HTMLElement[] {
+  const candidates = Array.from(
+    container.querySelectorAll<HTMLElement>(selector)
+  ).filter(isVisibleAndInteractive);
+
+  const tabStops = candidates.filter((element) => {
+    if (
+      !(element instanceof HTMLInputElement) ||
+      element.type !== "radio" ||
+      !element.name
+    ) {
+      return true;
+    }
+
+    const radioGroup = candidates.filter(
+      (candidate): candidate is HTMLInputElement =>
+        candidate instanceof HTMLInputElement &&
+        candidate.type === "radio" &&
+        candidate.name === element.name &&
+        candidate.form === element.form
+    );
+    const checkedRadio = radioGroup.find((radio) => radio.checked);
+    return element === (checkedRadio || radioGroup[0]);
+  });
+
+  return tabStops
+    .map((element, index) => ({ element, index }))
+    .sort((a, b) => {
+      const aOrder = a.element.tabIndex > 0
+        ? a.element.tabIndex
+        : Number.MAX_SAFE_INTEGER;
+      const bOrder = b.element.tabIndex > 0
+        ? b.element.tabIndex
+        : Number.MAX_SAFE_INTEGER;
+      return aOrder - bOrder || a.index - b.index;
+    })
+    .map(({ element }) => element);
 }
 
 /**
@@ -145,9 +195,7 @@ export function useFormKeyboardNavigation<T extends HTMLElement = HTMLElement>(
       const currentContainer = containerRef.current;
       if (!currentContainer) return false;
 
-      const candidates = Array.from(
-        currentContainer.querySelectorAll<HTMLElement>(selector)
-      ).filter(isVisibleAndInteractive);
+      const candidates = getFocusableElements(currentContainer, selector);
 
       if (candidates.length === 0) return false;
 
@@ -257,9 +305,7 @@ export function useFormKeyboardNavigation<T extends HTMLElement = HTMLElement>(
       }
 
       // Get list of all interactive elements in DOM tree order
-      const focusableList = Array.from(
-        container.querySelectorAll<HTMLElement>(selector)
-      ).filter(isVisibleAndInteractive);
+      const focusableList = getFocusableElements(container, selector);
 
       if (focusableList.length === 0) return;
 

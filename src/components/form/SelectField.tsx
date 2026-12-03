@@ -44,6 +44,7 @@ const SelectInput: React.FC<SelectInputProps> = ({
     const debouncedSearchTerm = useDebounce(searchTerm, 150);
     const dropdownRef = useRef<HTMLDivElement | null>(null);
     const inputRef = useRef<HTMLInputElement | null>(null);
+    const selectedOptionRef = useRef<HTMLDivElement | null>(null);
 
     useEffect(() => {
         setSelectedOption(value);
@@ -66,6 +67,7 @@ const SelectInput: React.FC<SelectInputProps> = ({
         onChange(option);
         setOpenDropdown(false);
         setSearchTerm("");
+        requestAnimationFrame(() => selectedOptionRef.current?.focus());
     };
 
     const handleClear = (e?: React.MouseEvent) => {
@@ -134,8 +136,12 @@ const SelectInput: React.FC<SelectInputProps> = ({
                             setSearchTerm(e.target.value);
                             if (!openDropdown) setOpenDropdown(true);
                         }}
-                        onFocus={() => {
-                            if (!disabled) setOpenDropdown(true);
+                        onBlur={() => {
+                            requestAnimationFrame(() => {
+                                if (!dropdownRef.current?.contains(document.activeElement)) {
+                                    setOpenDropdown(false);
+                                }
+                            });
                         }}
                         onKeyDown={(e) => {
                             if (disabled) return;
@@ -176,6 +182,7 @@ const SelectInput: React.FC<SelectInputProps> = ({
                 </div>
             ) : (
                 <div
+                    ref={selectedOptionRef}
                     role="combobox"
                     aria-expanded={openDropdown}
                     aria-haspopup="listbox"
@@ -187,6 +194,8 @@ const SelectInput: React.FC<SelectInputProps> = ({
                         if (e.key === 'Backspace' || e.key === 'Delete') {
                             e.preventDefault();
                             handleClear();
+                        } else if (e.key === 'Enter' && !openDropdown) {
+                            return;
                         } else if (e.key === 'Enter' || e.key === ' ' || (!openDropdown && e.key === 'ArrowDown')) {
                             e.preventDefault();
                             setOpenDropdown((prev) => !prev);
@@ -207,6 +216,7 @@ const SelectInput: React.FC<SelectInputProps> = ({
                         {!disabled && (
                             <button
                                 type="button"
+                                tabIndex={-1}
                                 onClick={handleClear}
                                 className="p-0.5 text-[var(--ui-text-subtle)] hover:text-rose-500 rounded transition-colors cursor-pointer"
                                 title="Clear selection"
