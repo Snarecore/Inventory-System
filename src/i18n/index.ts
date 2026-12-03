@@ -11,14 +11,14 @@ export const LEGACY_APPEARANCE_STORAGE_KEY = "cash-boi-appearance-language";
 export type SupportedLanguage = "bn" | "en";
 
 const getInitialLanguage = (): SupportedLanguage => {
-  if (typeof window === "undefined") return "bn";
+  if (typeof window === "undefined") return "en";
   try {
     const saved = localStorage.getItem(LANGUAGE_STORAGE_KEY) || localStorage.getItem(LEGACY_APPEARANCE_STORAGE_KEY);
     if (saved === "en" || saved === "bn") return saved;
   } catch {
     // fallback
   }
-  return "bn"; 
+  return "en";
 };
 
 const initialLang = getInitialLanguage();
@@ -36,7 +36,7 @@ i18n
       },
     },
     lng: initialLang,
-    fallbackLng: "bn",
+    fallbackLng: "en",
     debug: false,
     interpolation: {
       escapeValue: false, // React already escapes values
