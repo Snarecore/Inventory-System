@@ -8,6 +8,9 @@ import type {
   EmployeeInsertPayload,
   EmployeeUpdatePayload,
   EmployeeBranchPermissionPayload,
+  EmployeePermissionMap,
+  EmployeePermissionsScope,
+  SaveEmployeePermissionsPayload,
 } from "@/types/employee.types";
 import {
   PERMISSION_MODULES,
@@ -301,6 +304,7 @@ export function saveLocalEmployeeBranchPermission(record: any): void {
     canDelete,
     grantedBy: record.grantedBy ?? (existingIdx >= 0 ? current[existingIdx].grantedBy : null),
     permissions: perms,
+    hasGranularPermissions: true,
     active: record.active !== false,
     updatedAt: new Date().toISOString(),
   };
@@ -540,26 +544,36 @@ export async function getEmployeeBranchPermissions(employeeId: number): Promise<
 
       // Synthesize standard granular keys for UI matrix
       let perms: string[] = [];
+      let hasGranularPermissions = false;
       if (Array.isArray(p.permissions)) {
         perms = [...p.permissions];
+        hasGranularPermissions = perms.length > 0;
       } else if (typeof p.permissions === "string" && p.permissions.trim()) {
         try {
           const parsed = JSON.parse(p.permissions);
-          if (Array.isArray(parsed)) perms = parsed;
+          if (Array.isArray(parsed)) {
+            perms = parsed;
+            hasGranularPermissions = perms.length > 0;
+          }
         } catch {}
       }
 
       // Check if local cache has explicit granular permissions if backend returned empty array/null
-      if (perms.length === 0) {
+      if (!hasGranularPermissions) {
         const localList = getLocalEmployeeBranchPermissions(employeeId);
         const localMatch = localList.find((l: any) => Number(l.branchId || l.branch_id) === bId);
-        if (localMatch && Array.isArray(localMatch.permissions) && localMatch.permissions.length > 0) {
+        if (
+          localMatch?.hasGranularPermissions !== false &&
+          Array.isArray(localMatch?.permissions) &&
+          (localMatch.permissions.length > 0 || localMatch.hasGranularPermissions === true)
+        ) {
           perms = [...localMatch.permissions];
+          hasGranularPermissions = true;
         }
       }
 
       // Fallback synthesis only if no granular permissions were ever specified
-      if (perms.length === 0 && (canView || canEdit || canDelete)) {
+      if (!hasGranularPermissions && (canView || canEdit || canDelete)) {
         if (canView) {
           perms.push(...getReadOnlyPermissionKeys());
         }
@@ -595,6 +609,7 @@ export async function getEmployeeBranchPermissions(employeeId: number): Promise<
         grantedBy: p.grantedBy ?? null,
         grantedAt: p.grantedAt ?? null,
         permissions: perms,
+        hasGranularPermissions,
         active: p.active !== false,
       };
     });
@@ -656,5 +671,67 @@ export async function getBranchPermissions(branchId: number): Promise<any> {
   }
 
   return res?.data ?? res ?? null;
+}
+
+/**
+ * Fetch a branch-scoped CRUD permission map for an employee.
+ */
+export async function getEmployeePermissions(
+  scope: EmployeePermissionsScope
+): Promise<EmployeePermissionMap> {
+  const { orgId, branchId, employeeId } = scope;
+  if (![orgId, branchId, employeeId].every((id) => Number.isInteger(Number(id)) && Number(id) > 0)) {
+    throw new Error("Organization, branch, and employee are required to load permissions.");
+  }
+
+  const params = new URLSearchParams({
+    orgId: String(orgId),
+    branchId: String(branchId),
+    employeeId: String(employeeId),
+  });
+  const res = (await getData<any>({
+    url: `${apiConfig.employee.getEmployeePermissionsUrl}?${params.toString()}`,
+  })) as any;
+
+  if (res?.error || String(res?.status).toLowerCase() === "error") {
+    throw new Error(res?.msg || res?.message || "Failed to load employee permissions.");
+  }
+
+  const permissions = res?.data?.permissions ?? res?.permissions;
+  if (permissions === undefined || permissions === null) return {};
+  if (typeof permissions !== "object" || Array.isArray(permissions)) {
+    throw new Error("The employee permissions response has an invalid format.");
+  }
+
+  return permissions as EmployeePermissionMap;
+}
+
+/**
+ * Save the complete CRUD permission map for an employee in a branch.
+ */
+export async function saveEmployeePermissions(
+  payload: SaveEmployeePermissionsPayload
+): Promise<any> {
+  const { orgId, branchId, employeeId, permissions } = payload;
+  if (![orgId, branchId, employeeId].every((id) => Number.isInteger(Number(id)) && Number(id) > 0)) {
+    throw new Error("Organization, branch, and employee are required to save permissions.");
+  }
+
+  const res = (await postData<any>({
+    url: apiConfig.employee.saveEmployeePermissionsUrl,
+    body: {
+      orgId,
+      branchId,
+      employeeId,
+      updatedBy: payload.updatedBy,
+      permissions,
+    },
+  })) as any;
+
+  if (res?.error || String(res?.status).toLowerCase() === "error") {
+    throw new Error(res?.msg || res?.message || "Failed to save employee permissions.");
+  }
+
+  return res;
 }
 

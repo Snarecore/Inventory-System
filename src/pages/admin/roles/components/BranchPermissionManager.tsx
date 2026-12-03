@@ -5,11 +5,20 @@ import {
   useEmployeeBranchPermissionsQuery,
   useCreateEmployeeBranchPermissionMutation,
   useUpdateEmployeeBranchPermissionMutation,
+  useEmployeePermissionsQuery,
+  useSaveEmployeePermissionsMutation,
 } from "@/hooks/useEmployeeQueries";
-import type { EmployeeItem } from "@/types/employee.types";
+import type {
+  EmployeeItem,
+  EmployeePermissionActions,
+  EmployeePermissionMap,
+} from "@/types/employee.types";
+import { menu } from "@/navigation/sidebar";
+import { buildAccessUser } from "@/utils/access-user";
 import {
   PERMISSION_MODULES,
   buildPermissionKey,
+  getSidebarItemModule,
   getAllSystemPermissionKeys,
   getOperatorPermissionKeys,
   getReadOnlyPermissionKeys,
@@ -406,6 +415,127 @@ export const ACTION_STANDARD_NAMES: Record<CrudAction, string> = {
   delete: "Can Delete",
 };
 
+const EMPTY_EMPLOYEE_PERMISSION: EmployeePermissionActions = {
+  create: false,
+  read: false,
+  update: false,
+  delete: false,
+};
+
+const LEGACY_MODULE_ALIASES: Record<string, string[]> = {
+  bank: ["bank", "banking"],
+  mfs: ["mfs", "banking"],
+  product: ["product", "inventory"],
+  sms: ["sms", "send_sms", "sms_bundle"],
+};
+const LEGACY_PERMISSION_MODULE_IDS = new Set(PERMISSION_MODULES.map((module) => module.id));
+
+const buildDynamicEmployeePermissions = (
+  selectedPermissions: string[],
+  existingPermissions: EmployeePermissionMap
+): EmployeePermissionMap => {
+  const selected = new Set(selectedPermissions);
+  const modulesByPermissionKey = new Map<string, Set<string>>();
+
+  (menu as {
+    sectionName: string;
+    items: {
+      name: string;
+      path?: string;
+      permissionKey?: string;
+      subItems?: { name: string; path?: string; permissionKey?: string }[];
+    }[];
+  }[]).forEach((section) => {
+    section.items.forEach((item) => {
+      [item, ...(item.subItems || [])].forEach((menuItem) => {
+        const key = menuItem.permissionKey?.trim();
+        if (!key) return;
+
+        const existingModules = modulesByPermissionKey.get(key) || new Set<string>();
+        const mapping = getSidebarItemModule(menuItem);
+        if (mapping) existingModules.add(mapping.module);
+        modulesByPermissionKey.set(key, existingModules);
+      });
+    });
+  });
+
+  const nextPermissions: EmployeePermissionMap = { ...existingPermissions };
+  modulesByPermissionKey.forEach((modules, permissionKey) => {
+    const mappedModules = Array.from(modules);
+    const supportedModules = mappedModules.filter((module) =>
+      (LEGACY_MODULE_ALIASES[module] || [module]).some((moduleId) =>
+        LEGACY_PERMISSION_MODULE_IDS.has(moduleId)
+      )
+    );
+    if (supportedModules.length === 0) return;
+
+    const actions = { ...EMPTY_EMPLOYEE_PERMISSION };
+    (Object.keys(actions) as CrudAction[]).forEach((action) => {
+      actions[action] = supportedModules.some((module) => {
+        const moduleIds = LEGACY_MODULE_ALIASES[module] || [module];
+        return moduleIds.some(
+          (moduleId) =>
+            selected.has(buildPermissionKey(moduleId, action)) ||
+            selected.has(`${moduleId}.${action}`)
+        );
+      });
+    });
+    nextPermissions[permissionKey] = actions;
+  });
+
+  return nextPermissions;
+};
+
+const buildLegacyEmployeePermissions = (
+  employeePermissions: EmployeePermissionMap
+): string[] => {
+  const selected = new Set<string>();
+  const menuSections = menu as {
+    sectionName: string;
+    items: {
+      name: string;
+      path?: string;
+      permissionKey?: string;
+      subItems?: { name: string; path?: string; permissionKey?: string }[];
+    }[];
+  }[];
+
+  menuSections.forEach((section) => {
+    section.items.forEach((item) => {
+      [item, ...(item.subItems || [])].forEach((menuItem) => {
+        const permissionKey = menuItem.permissionKey?.trim();
+        const mapping = getSidebarItemModule(menuItem);
+        if (!permissionKey || !mapping) return;
+
+        const rawActions = employeePermissions[permissionKey] as
+          | Partial<Record<CrudAction, unknown>>
+          | undefined;
+        if (!rawActions) return;
+
+        const moduleIds = (LEGACY_MODULE_ALIASES[mapping.module] || [mapping.module]).filter(
+          (moduleId) => LEGACY_PERMISSION_MODULE_IDS.has(moduleId)
+        );
+        const moduleId = moduleIds.includes(mapping.module) ? mapping.module : moduleIds[0];
+        if (!moduleId) return;
+
+        const moduleConfig = PERMISSION_MODULES.find((module) => module.id === moduleId);
+        if (!moduleConfig) return;
+
+        (Object.keys(EMPTY_EMPLOYEE_PERMISSION) as CrudAction[]).forEach((action) => {
+          const value = rawActions[action];
+          const isAllowed =
+            value === true || value === 1 || value === "true" || value === "1";
+          if (isAllowed && moduleConfig.actions.includes(action)) {
+            selected.add(buildPermissionKey(moduleId, action));
+          }
+        });
+      });
+    });
+  });
+
+  return Array.from(selected);
+};
+
 interface IndeterminateCheckboxProps
   extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "onChange"> {
   checked: boolean;
@@ -458,6 +588,8 @@ export const BranchPermissionManager: React.FC<BranchPermissionManagerProps> = (
   isModal = false,
 }) => {
   const employeeId = employee?.id || (employee as any)?.employeeId || 0;
+  const accessUser = buildAccessUser();
+  const organizationId = Number(employee?.organizationId || (employee as any)?.orgId || accessUser.orgId);
 
   // Live branches for organization
   const { data: branches = [], isLoading: isLoadingBranches } = useBranchListQuery();
@@ -475,9 +607,21 @@ export const BranchPermissionManager: React.FC<BranchPermissionManagerProps> = (
   const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
   const [isPrimary, setIsPrimary] = useState<boolean>(false);
   const [editingPermissionId, setEditingPermissionId] = useState<number | null>(null);
+  const [hydratedCrudScope, setHydratedCrudScope] = useState("");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [filterStatus, setFilterStatus] = useState<"all" | "configured" | "unconfigured">("all");
   const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
+  const permissionScope = {
+    orgId: organizationId,
+    branchId: Number(selectedBranchId),
+    employeeId: Number(employeeId),
+  };
+  const {
+    data: currentCrudPermissions = {},
+    isLoading: isLoadingCrudPermissions,
+    error: crudPermissionsError,
+    refetch: refetchCrudPermissions,
+  } = useEmployeePermissionsQuery(permissionScope);
 
   const createMutation = useCreateEmployeeBranchPermissionMutation({
     onSuccess: () => {
@@ -491,12 +635,14 @@ export const BranchPermissionManager: React.FC<BranchPermissionManagerProps> = (
       refetch();
     },
   });
+  const saveCrudPermissionsMutation = useSaveEmployeePermissionsMutation();
 
   const resetForm = () => {
     setSelectedBranchId("");
     setSelectedPermissions([]);
     setIsPrimary(false);
     setEditingPermissionId(null);
+    setHydratedCrudScope("");
   };
 
 
@@ -606,8 +752,14 @@ export const BranchPermissionManager: React.FC<BranchPermissionManagerProps> = (
   };
 
   // --- Submit / Save ---
-  const handleSave = () => {
-    if (!selectedBranchId) return;
+  const handleSave = async () => {
+    if (
+      !selectedBranchId ||
+      isLoadingCrudPermissions ||
+      crudPermissionsError ||
+      !organizationId ||
+      !employeeId
+    ) return;
 
     const bId = Number(selectedBranchId);
     const existing = permissions.find(
@@ -626,33 +778,53 @@ export const BranchPermissionManager: React.FC<BranchPermissionManagerProps> = (
       editingPermissionId ||
       (existing?.id && Number(existing.id) > 0 ? Number(existing.id) : null);
 
-    if (targetPermissionId) {
-      updateMutation.mutate({
-        permissionId: targetPermissionId,
-        id: targetPermissionId,
-        data: {
+    const dynamicPermissions = buildDynamicEmployeePermissions(
+      selectedPermissions,
+      currentCrudPermissions
+    );
+
+    try {
+      if (targetPermissionId) {
+        await updateMutation.mutateAsync({
+          permissionId: targetPermissionId,
+          id: targetPermissionId,
+          data: {
+            employeeId,
+            branchId: bId,
+            primary: isPrimary,
+            canView: hasView,
+            canEdit: hasEdit,
+            canDelete: hasDelete,
+            permissions: selectedPermissions,
+            active: true,
+          },
+        } as any);
+      } else {
+        await createMutation.mutateAsync({
           employeeId,
           branchId: bId,
+          organizationId,
           primary: isPrimary,
           canView: hasView,
           canEdit: hasEdit,
           canDelete: hasDelete,
           permissions: selectedPermissions,
           active: true,
-        },
-      } as any);
-    } else {
-      createMutation.mutate({
-        employeeId,
+        });
+      }
+    } catch {
+      return;
+    }
+
+    try {
+      await saveCrudPermissionsMutation.mutateAsync({
+        ...permissionScope,
         branchId: bId,
-        organizationId: Number(employee.organizationId || (employee as any)?.orgId || 0),
-        primary: isPrimary,
-        canView: hasView,
-        canEdit: hasEdit,
-        canDelete: hasDelete,
-        permissions: selectedPermissions,
-        active: true,
+        updatedBy: accessUser.phone || "",
+        permissions: dynamicPermissions,
       });
+    } catch {
+      return;
     }
   };
 
@@ -660,16 +832,23 @@ export const BranchPermissionManager: React.FC<BranchPermissionManagerProps> = (
     const pId = Number(perm.id || perm.permissionId);
     const bId = Number(perm.branchId || perm.branch_id);
     let permsList: string[] = [];
-    if (Array.isArray(perm.permissions)) {
-      permsList = [...perm.permissions];
-    } else if (typeof perm.permissions === "string" && perm.permissions.trim()) {
-      try {
-        const parsed = JSON.parse(perm.permissions);
-        if (Array.isArray(parsed)) permsList = parsed;
-      } catch {}
+    const hasGranularPermissions = perm.hasGranularPermissions !== false;
+    if (hasGranularPermissions) {
+      if (Array.isArray(perm.permissions)) {
+        permsList = [...perm.permissions];
+      } else if (typeof perm.permissions === "string" && perm.permissions.trim()) {
+        try {
+          const parsed = JSON.parse(perm.permissions);
+          if (Array.isArray(parsed)) permsList = parsed;
+        } catch {}
+      }
     }
 
-    if (permsList.length === 0 && (perm.permissions === undefined || perm.permissions === null)) {
+    if (
+      hasGranularPermissions &&
+      permsList.length === 0 &&
+      (perm.permissions === undefined || perm.permissions === null)
+    ) {
       if (perm.canView) {
         permsList.push(...getReadOnlyPermissionKeys());
       }
@@ -809,6 +988,7 @@ export const BranchPermissionManager: React.FC<BranchPermissionManagerProps> = (
     setSelectedPermissions(permsList);
     setIsPrimary(Boolean(perm.primary));
     setEditingPermissionId(pId);
+    setHydratedCrudScope("");
   };
 
   // Auto-select and load permissions in Edit mode if available
@@ -831,8 +1011,59 @@ export const BranchPermissionManager: React.FC<BranchPermissionManagerProps> = (
     }
   }, [permissions, initialBranchId]);
 
+  useEffect(() => {
+    if (
+      selectedBranchId === "" ||
+      editingPermissionId === null ||
+      !organizationId ||
+      !employeeId
+    ) {
+      return;
+    }
+
+    const selectedBranchPermission = permissions.find(
+      (permission: any) =>
+        Number(permission.branchId || permission.branch_id) === Number(selectedBranchId)
+    );
+    if (!selectedBranchPermission) return;
+
+    const hasDynamicPermissions = Object.keys(currentCrudPermissions).length > 0;
+    if (
+      selectedBranchPermission.hasGranularPermissions !== false &&
+      !hasDynamicPermissions
+    ) {
+      return;
+    }
+
+    const scopeKey = `${organizationId}:${Number(selectedBranchId)}:${Number(employeeId)}`;
+    if (
+      hydratedCrudScope === scopeKey ||
+      isLoadingCrudPermissions ||
+      crudPermissionsError
+    ) {
+      return;
+    }
+
+    setSelectedPermissions(buildLegacyEmployeePermissions(currentCrudPermissions));
+    setHydratedCrudScope(scopeKey);
+  }, [
+    selectedBranchId,
+    editingPermissionId,
+    permissions,
+    organizationId,
+    employeeId,
+    currentCrudPermissions,
+    isLoadingCrudPermissions,
+    crudPermissionsError,
+    hydratedCrudScope,
+  ]);
+
   const totalPossiblePermissions = getAllSystemPermissionKeys().length;
-  const isSaving = createMutation.isPending || updateMutation.isPending;
+  const isSaving =
+    createMutation.isPending ||
+    updateMutation.isPending ||
+    saveCrudPermissionsMutation.isPending ||
+    isLoadingCrudPermissions;
 
   const moduleCheckedCounts: Record<string, number> = React.useMemo(() => {
     const counts: Record<string, number> = {};
@@ -1026,6 +1257,29 @@ export const BranchPermissionManager: React.FC<BranchPermissionManagerProps> = (
           </div>
         </div>
 
+        <div className="rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-[11px] text-sky-800 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200">
+          CRUD changes are synchronized with the employee permission map used at login.
+        </div>
+        {crudPermissionsError && selectedBranchId !== "" && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] text-rose-700 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-300"
+          >
+            <span>
+              Could not load this employee&apos;s login permissions:
+              {" "}{crudPermissionsError.message}
+            </span>
+            <button
+              type="button"
+              onClick={() => refetchCrudPermissions()}
+              disabled={isLoadingCrudPermissions}
+              className="font-semibold underline disabled:opacity-50"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
         {/* Row 2: Search Bar, Action Chips, Status Filters & Counter */}
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
           {/* Left: Search Bar + Action Chips (WITHOUT "Quick Presets:" text) */}
@@ -1069,6 +1323,7 @@ export const BranchPermissionManager: React.FC<BranchPermissionManagerProps> = (
                   checked={isAllSystemChecked}
                   indeterminate={isAllSystemSomeChecked}
                   onChange={toggleAllSystem}
+                  disabled={isSaving}
                   className="rounded text-purple-600 focus:ring-purple-500 h-3.5 w-3.5"
                 />
                 <span>All</span>
@@ -1091,6 +1346,7 @@ export const BranchPermissionManager: React.FC<BranchPermissionManagerProps> = (
                       checked={allChecked}
                       indeterminate={someChecked && !allChecked}
                       onChange={() => toggleColumnAll(col.action)}
+                      disabled={isSaving}
                       className={`rounded h-3.5 w-3.5 ${col.checkboxColor}`}
                     />
                     <span>{col.label}</span>
@@ -1146,6 +1402,7 @@ export const BranchPermissionManager: React.FC<BranchPermissionManagerProps> = (
               <button
                 type="button"
                 onClick={() => applyPreset("clear")}
+                disabled={isSaving}
                 className="px-2 py-0.5 rounded text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer border border-rose-200/60 dark:border-rose-900/40 whitespace-nowrap"
               >
                 Clear All
@@ -1243,6 +1500,7 @@ export const BranchPermissionManager: React.FC<BranchPermissionManagerProps> = (
                                   checked={isAllChecked}
                                   indeterminate={isSomeChecked && !isAllChecked}
                                   onChange={() => toggleRowAll(mod.id)}
+                                  disabled={isSaving}
                                   className="rounded text-[var(--primary-color,#009fe3)] focus:ring-0 h-3.5 w-3.5 shrink-0"
                                 />
                                 <span className="font-bold text-xs text-gray-900 dark:text-gray-100 group-hover:text-[var(--primary-color,#009fe3)] transition-colors truncate">
@@ -1300,6 +1558,7 @@ export const BranchPermissionManager: React.FC<BranchPermissionManagerProps> = (
                                             type="checkbox"
                                             checked={checked}
                                             onChange={() => toggleSingle(mod.id, col.action)}
+                                            disabled={isSaving}
                                             className={`rounded h-3.5 w-3.5 shrink-0 ${col.checkboxColor}`}
                                           />
                                           <span className="font-semibold text-xs truncate">
@@ -1352,6 +1611,7 @@ export const BranchPermissionManager: React.FC<BranchPermissionManagerProps> = (
                                             type="checkbox"
                                             checked={checked}
                                             onChange={() => toggleSingle(mod.id, col.action)}
+                                            disabled={isSaving}
                                             className={`rounded h-3.5 w-3.5 shrink-0 ${col.checkboxColor}`}
                                           />
                                           <span className="font-medium text-[11.5px] truncate">
@@ -1405,7 +1665,7 @@ export const BranchPermissionManager: React.FC<BranchPermissionManagerProps> = (
                   : "Grant Branch CRUD Access"
               }
               onClick={handleSave}
-              disabled={!selectedBranchId || isSaving}
+              disabled={!selectedBranchId || isSaving || Boolean(crudPermissionsError)}
               color="var(--primary-color,#009fe3)"
               buttonClass="!text-xs !py-1.5 !px-4 font-semibold !text-white cursor-pointer"
             />

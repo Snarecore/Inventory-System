@@ -41,6 +41,7 @@ export const menu = [
 				title: "Product Category",
 				icon: FaBoxes,
 				path: "/admin/product-category",
+				permissionKey: "category.products.view",
 				subItems: [],
 			},
 

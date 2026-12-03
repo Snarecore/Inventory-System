@@ -70,6 +70,7 @@ export const userSubscriptionQueryKey = "user-subscription";
 export const branchListQueryKey = "get-branch-list";
 export const employeeListQueryKey = "get-employees";
 export const employeeBranchPermissionsQueryKey = "employee-branch-permissions";
+export const employeePermissionsQueryKey = "employee-permissions";
 export const organizationPermissionsQueryKey = "organization-permissions";
 export const branchPermissionsQueryKey = "branch-permissions";
 export const invoiceProfileSetupQueryKey = "invoice-profile-setup";

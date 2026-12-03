@@ -348,6 +348,101 @@ export const STORAGE_KEY_BRANCH_PERMS_PREFIX = "branch_perms_";
 // In-memory permission cache for active session
 const inMemoryBranchPermissions: Map<number, string[]> = new Map();
 const inMemoryEmployeePermissions: Map<number, any[]> = new Map();
+const inMemoryEmployeeCrudPermissions: Map<string, string[]> = new Map();
+const DYNAMIC_PERMISSION_MARKER = "__dynamic_crud_permissions__";
+
+function normalizePermissionMap(value: unknown): string[] | null {
+  if (value === "*") return ["*"];
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+
+  const permissions: string[] = [DYNAMIC_PERMISSION_MARKER];
+  Object.entries(value as Record<string, unknown>).forEach(([permissionKey, rawActions]) => {
+    if (!rawActions || typeof rawActions !== "object" || Array.isArray(rawActions)) return;
+    (["create", "read", "update", "delete"] as CrudAction[]).forEach((action) => {
+      const allowed = (rawActions as Record<string, unknown>)[action];
+      if (allowed === true || allowed === 1 || allowed === "true" || allowed === "1") {
+        permissions.push(`${permissionKey}#${action}`);
+      }
+    });
+  });
+  return permissions;
+}
+
+function hasDynamicModulePermission(
+  action: CrudAction,
+  module: string,
+  permissions: string[]
+): boolean {
+  const moduleKeys: Record<string, string[]> = {
+    dashboard: ["dashboard."],
+    sales: ["sales."],
+    sales_return: ["sales.return.", "sales.create_return."],
+    customer_collection: ["sales.collection."],
+    purchase: ["purchase."],
+    purchase_return: ["purchase.return.", "purchase.create_return."],
+    supplier_payment: ["purchase.payment."],
+    inventory: ["inventory.", "products."],
+    product: ["products.", "inventory."],
+    products: ["products."],
+    stock_adjustment: ["inventory.adjustment."],
+    employee: ["employees."],
+    employees: ["employees."],
+    parties: ["parties.", "customers.", "suppliers."],
+    sms: ["settings.sms."],
+    send_sms: ["settings.sms."],
+    sms_bundle: ["settings.sms."],
+    khatabook: ["accounts."],
+    banking: ["accounts.cash_bank."],
+    bank: ["accounts.cash_bank."],
+    mfs: ["accounts.cash_bank."],
+    accounts: ["accounts.", "income.", "expenses."],
+    income: ["income.", "accounts."],
+    expense: ["expenses.", "accounts."],
+    fund_transfer: ["accounts.fund_transfer.", "accounts."],
+    opening_cash: ["accounts."],
+    cash_closing: ["accounts."],
+    reports: ["reports."],
+    approvals: ["approvals."],
+    tax: ["tax."],
+    assets: ["assets."],
+    budget: ["budget."],
+    category_finance: ["category.expenses."],
+    category_product: ["products.category.", "category.products."],
+    coa_vouchers: ["accounts."],
+    business_profile: ["settings.business_profile."],
+    appearance: ["settings.appearance."],
+    website_cms: ["settings.website_cms.", "settings."],
+    cms: ["settings.website_cms.", "settings."],
+    subscription_packages: ["settings.subscription_packages.", "settings."],
+    system_settings: ["settings.system."],
+    payment_methods: ["settings.payment_methods."],
+    integrations: ["settings.integrations."],
+    my_profile: ["profile."],
+    profile: ["profile."],
+  };
+  const prefixes = moduleKeys[module.toLowerCase()] || [`${module.toLowerCase()}.`];
+
+  return permissions.some((permission) => {
+    const splitAt = permission.lastIndexOf("#");
+    if (splitAt < 0 || permission.slice(splitAt + 1) !== action) return false;
+    const key = permission.slice(0, splitAt).toLowerCase();
+    return prefixes.some((prefix) => key.startsWith(prefix));
+  });
+}
+
+export function setActiveEmployeeCrudPermissions(
+  employeeId: number,
+  branchId: number,
+  permissions: Record<string, unknown>
+): void {
+  if (!employeeId || !branchId) return;
+  const normalized = normalizePermissionMap(permissions);
+  if (!normalized) return;
+  inMemoryEmployeeCrudPermissions.set(`${employeeId}:${branchId}`, normalized);
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("permissions-updated"));
+  }
+}
 
 export function setInMemoryEmployeeBranchPermissions(employeeId: number, records: any[]): void {
   if (!employeeId || !Array.isArray(records)) return;
@@ -564,12 +659,24 @@ export function getActiveUserPermissions(): string[] {
   if (typeof window === "undefined") return [];
 
   // Super admin has all permissions
-  if (isUserAdmin()) {
+  if (isUserAdmin() || getUserInfo()?.isSuperAdmin === true) {
     return getAllSystemPermissionKeys();
   }
 
   const activeBranchId = getActiveBranchId();
   if (!activeBranchId) return [];
+
+  const userInfo = getUserInfo();
+  const employeeId = Number(
+    (userInfo as any)?.employeeId || (userInfo as any)?.userId || (userInfo as any)?.id
+  );
+  const cachedCrudPermissions = employeeId
+    ? inMemoryEmployeeCrudPermissions.get(`${employeeId}:${Number(activeBranchId)}`)
+    : undefined;
+  if (cachedCrudPermissions) return cachedCrudPermissions;
+
+  const sessionPermissions = normalizePermissionMap((userInfo as any)?.permissions);
+  if (sessionPermissions) return sessionPermissions;
 
   // Check in-memory branch permissions
   const branchPerms = inMemoryBranchPermissions.get(Number(activeBranchId));
@@ -578,13 +685,11 @@ export function getActiveUserPermissions(): string[] {
   }
 
   // Fall back to login session permissions
-  const userInfo = getUserInfo();
   if (Array.isArray((userInfo as any)?.permissions) && (userInfo as any).permissions.length > 0) {
     return (userInfo as any).permissions;
   }
 
   // Check in-memory employee branch records
-  const employeeId = (userInfo as any)?.employeeId || (userInfo as any)?.userId || (userInfo as any)?.id;
   if (employeeId) {
     const list = inMemoryEmployeePermissions.get(Number(employeeId));
     if (Array.isArray(list) && list.length > 0) {
@@ -668,7 +773,7 @@ export function hasPermission(
   permissions?: string[]
 ): boolean {
   // 1. Admins & Owners ALWAYS have full CRUD permissions
-  if (isUserAdmin()) return true;
+  if (isUserAdmin() || getUserInfo()?.isSuperAdmin === true) return true;
 
   // Strict multi-tenant security: non-admins cannot manage branches or system administration
   const modLower = (module || "").toLowerCase().trim();
@@ -701,6 +806,13 @@ export function hasPermission(
     userPerms.includes(targetColon) ||
     userPerms.includes(targetDot) ||
     userPerms.includes(targetUnderscore)
+  ) {
+    return true;
+  }
+
+  if (
+    userPerms.includes(DYNAMIC_PERMISSION_MARKER) &&
+    hasDynamicModulePermission(action, modLower, userPerms)
   ) {
     return true;
   }
@@ -1108,6 +1220,14 @@ export function canAccessMenuItem(
     path.startsWith("/admin/users")
   ) {
     return false;
+  }
+
+  const userPerms = permissions || getActiveUserPermissions();
+  if (userPerms.includes(DYNAMIC_PERMISSION_MARKER)) {
+    if (Array.isArray(item.subItems) && item.subItems.length > 0) {
+      return item.subItems.some((sub: any) => canAccessMenuItem(sub, userPerms, isAdmin));
+    }
+    return Boolean(item.permissionKey && userPerms.includes(`${item.permissionKey}#read`));
   }
 
   // If item has subItems, it is allowed if AT LEAST ONE subItem is allowed

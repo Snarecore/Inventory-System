@@ -156,3 +156,20 @@ export interface EmployeeBranchPermissionItem {
   createdAt?: string;
   updatedAt?: string;
 }
+
+export type EmployeeCrudAction = "create" | "read" | "update" | "delete";
+
+export type EmployeePermissionActions = Record<EmployeeCrudAction, boolean>;
+
+export type EmployeePermissionMap = Record<string, EmployeePermissionActions>;
+
+export interface EmployeePermissionsScope {
+  orgId: number;
+  branchId: number;
+  employeeId: number;
+}
+
+export interface SaveEmployeePermissionsPayload extends EmployeePermissionsScope {
+  updatedBy: string;
+  permissions: EmployeePermissionMap;
+}

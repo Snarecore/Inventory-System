@@ -80,6 +80,7 @@ export function setActiveBranchId(branchId: number, rememberMe = true): void {
     if (typeof window === "undefined") return;
     const storage = rememberMe ? localStorage : sessionStorage;
     storage.setItem(STORAGE_KEY_ACTIVE_BRANCH, String(branchId));
+    window.dispatchEvent(new Event("permissions-updated"));
 }
 
 export function getBusinessCode(): string {
@@ -174,6 +175,8 @@ export function saveLoginSession(data: LoginSuccessResponse, rememberMe = true):
         branchId: branchId,
         branchType: branchType,
         branches: branches,
+        permissions: data.permissions,
+        isSuperAdmin: data.isSuperAdmin,
     };
 
     setUserInfo(userInfo, rememberMe);

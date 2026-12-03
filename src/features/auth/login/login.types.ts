@@ -27,6 +27,8 @@ export interface LoginSuccessResponse {
   branchId?: number;
   branchType?: string;
   branches?: any[];
+  permissions?: Record<string, Record<string, boolean>> | string[] | "*";
+  isSuperAdmin?: boolean;
 }
 
 export interface LoginErrorResponse {
@@ -57,4 +59,6 @@ export interface UserInfo {
   branchId?: number;
   branchType?: string;
   branches?: any[];
+  permissions?: Record<string, Record<string, boolean>> | string[] | "*";
+  isSuperAdmin?: boolean;
 }

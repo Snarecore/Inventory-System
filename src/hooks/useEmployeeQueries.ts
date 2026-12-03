@@ -3,6 +3,7 @@ import { GLOBAL_STALE_TIME } from "@/api/query-client";
 import {
   employeeListQueryKey,
   employeeBranchPermissionsQueryKey,
+  employeePermissionsQueryKey,
   organizationPermissionsQueryKey,
   branchPermissionsQueryKey,
 } from "@/config/query-key";
@@ -14,6 +15,8 @@ import {
   updateEmployeeBranchPermission,
   deleteEmployeeBranchPermission,
   getEmployeeBranchPermissions,
+  getEmployeePermissions,
+  saveEmployeePermissions,
   getOrganizationPermissions,
   getBranchPermissions,
 } from "@/services/employee-service";
@@ -22,6 +25,9 @@ import type {
   EmployeeInsertPayload,
   EmployeeUpdatePayload,
   EmployeeBranchPermissionPayload,
+  EmployeePermissionMap,
+  EmployeePermissionsScope,
+  SaveEmployeePermissionsPayload,
 } from "@/types/employee.types";
 import { showSuccessToast, showErrorToast } from "@/utils/toast-utils";
 
@@ -250,6 +256,51 @@ export const useBranchPermissionsQuery = (
     enabled: Boolean(branchId),
     staleTime: 10 * 60 * 1000,
     ...options,
+  });
+};
+
+export const useEmployeePermissionsQuery = (
+  scope: EmployeePermissionsScope,
+  options?: Omit<UseQueryOptions<EmployeePermissionMap, Error>, "queryKey" | "queryFn">
+) => {
+  return useQuery<EmployeePermissionMap, Error>({
+    queryKey: [
+      employeePermissionsQueryKey,
+      scope.orgId,
+      scope.branchId,
+      scope.employeeId,
+    ],
+    queryFn: () => getEmployeePermissions(scope),
+    enabled: scope.orgId > 0 && scope.branchId > 0 && scope.employeeId > 0,
+    staleTime: 60 * 1000,
+    ...options,
+  });
+};
+
+export const useSaveEmployeePermissionsMutation = (
+  callbacks?: EmployeeMutationCallbacks
+) => {
+  const queryClient = useQueryClient();
+
+  return useMutation<any, Error, SaveEmployeePermissionsPayload>({
+    mutationFn: saveEmployeePermissions,
+    onSuccess: (data, variables, context) => {
+      showSuccessToast("Employee permissions saved successfully!");
+      queryClient.invalidateQueries({
+        queryKey: [
+          employeePermissionsQueryKey,
+          variables.orgId,
+          variables.branchId,
+          variables.employeeId,
+        ],
+      });
+      callbacks?.onSuccess?.(data, variables, context);
+    },
+    onError: (error, variables, context) => {
+      showErrorToast(error.message || "Failed to save employee permissions.");
+      callbacks?.onError?.(error, variables, context);
+    },
+    onSettled: callbacks?.onSettled,
   });
 };
 

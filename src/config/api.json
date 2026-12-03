@@ -190,7 +190,9 @@
         "employeeBranchPermissionsUrl": "employee-branch-permissions",
         "getEmployeeBranchPermissionsUrl": "employee",
         "getOrganizationPermissionsUrl": "organization",
-        "getBranchPermissionsUrl": "branch"
+        "getBranchPermissionsUrl": "branch",
+        "getEmployeePermissionsUrl": "get-employee-permissions",
+        "saveEmployeePermissionsUrl": "save-employee-permissions"
     },
     "referral": {
         "generateCodeUrl": "generate-code",

@@ -614,6 +614,13 @@ TRANSFER  → এক অ্যাকাউন্ট থেকে অন্যট
 | `/employee/{employeeId}/branch-permissions` | GET | `getEmployeeBranchPermissions()` |
 | `/branch/{branchId}/permissions` | GET | — |
 | `/organization/{organizationId}/permissions` | GET | `getOrganizationPermissions()` |
+| `/get-employee-permissions?orgId={orgId}&branchId={branchId}&employeeId={employeeId}` | GET | `getEmployeePermissions(scope)` |
+| `/save-employee-permissions` | POST | `saveEmployeePermissions(payload)` |
+
+Dynamic CRUD permissions are stored by the sidebar `permissionKey` (for example
+`sales.list.view`). Each key maps to boolean `create`, `read`, `update`, and
+`delete` fields. The save request includes `orgId`, `branchId`, `employeeId`,
+`updatedBy`, and the complete `permissions` map.
 
 স্ক্রিন: `pages/employee/*`
 

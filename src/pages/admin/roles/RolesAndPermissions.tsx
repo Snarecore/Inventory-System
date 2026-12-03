@@ -34,6 +34,7 @@ import { showSuccessToast, showErrorToast } from "@/utils/toast-utils";
 import type { EmployeeItem } from "@/types/employee.types";
 import type { BranchItem } from "@/types/branch.types";
 import BranchPermissionManager from "./components/BranchPermissionManager";
+import EmployeePermissionManager from "./components/EmployeePermissionManager";
 import { FaShieldAlt } from "react-icons/fa";
 
 interface EmployeeAssignedBranchProps {
@@ -142,14 +143,14 @@ const EmployeeAssignedBranch: React.FC<EmployeeAssignedBranchProps> = ({
 
 interface EmployeeActionCellProps {
   employee: EmployeeItem;
-  branches: BranchItem[];
   onSelectEmployee: (emp: EmployeeItem, branchId?: number) => void;
+  onManageCrud: (emp: EmployeeItem, branchId?: number) => void;
 }
 
 const EmployeeActionCell: React.FC<EmployeeActionCellProps> = ({
   employee,
-  branches,
   onSelectEmployee,
+  onManageCrud,
 }) => {
   const queryClient = useQueryClient();
   const [isDeleting, setIsDeleting] = useState(false);
@@ -240,6 +241,15 @@ const EmployeeActionCell: React.FC<EmployeeActionCellProps> = ({
           <span>Manage Access</span>
         </button>
       )}
+      <button
+        type="button"
+        onClick={() => onManageCrud(employee, firstBranchId)}
+        className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 transition-colors hover:bg-sky-100 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-300 dark:hover:bg-sky-950"
+        title="Manage employee CRUD permissions"
+      >
+        <FaShieldAlt size={10} />
+        <span>CRUD</span>
+      </button>
     </div>
   );
 };
@@ -257,6 +267,7 @@ export const RolesAndPermissions: React.FC = () => {
   const [pageSize, setPageSize] = useState(10);
   const [permEmployee, setPermEmployee] = useState<EmployeeItem | null>(null);
   const [targetBranchId, setTargetBranchId] = useState<number | undefined>(undefined);
+  const [managerMode, setManagerMode] = useState<"branch" | "crud">("branch");
 
   // Sync employee with URL search params if present
   useEffect(() => {
@@ -273,11 +284,13 @@ export const RolesAndPermissions: React.FC = () => {
     } else if (!urlEmployeeId) {
       setPermEmployee(null);
       setTargetBranchId(undefined);
+      setManagerMode("branch");
     }
   }, [urlEmployeeId, urlBranchId, employees]);
 
   const handleSelectEmployee = (emp: EmployeeItem | null, branchId?: number) => {
     setPermEmployee(emp);
+    setManagerMode("branch");
     setTargetBranchId(branchId);
     if (emp) {
       const id = emp.id || (emp as any)?.employeeId;
@@ -290,6 +303,18 @@ export const RolesAndPermissions: React.FC = () => {
       }
     } else {
       setSearchParams({});
+    }
+  };
+
+  const handleManageCrud = (emp: EmployeeItem, branchId?: number) => {
+    setPermEmployee(emp);
+    setManagerMode("crud");
+    setTargetBranchId(branchId);
+    const id = emp.id || (emp as any)?.employeeId;
+    if (id) {
+      const params: Record<string, string> = { employeeId: String(id) };
+      if (branchId) params.branchId = String(branchId);
+      setSearchParams(params);
     }
   };
 
@@ -316,12 +341,20 @@ export const RolesAndPermissions: React.FC = () => {
   if (permEmployee) {
     return (
       <div className="flex flex-col gap-3 px-2.5 py-2 sm:px-4 sm:py-2.5 max-w-[1600px] mx-auto w-full font-sans">
-        {/* Dedicated In-Page Manager */}
-        <BranchPermissionManager
-          employee={permEmployee}
-          onBack={() => handleSelectEmployee(null)}
-          initialBranchId={targetBranchId}
-        />
+        {managerMode === "crud" ? (
+          <EmployeePermissionManager
+            key={String(permEmployee.id || (permEmployee as any)?.employeeId)}
+            employee={permEmployee}
+            onBack={() => handleSelectEmployee(null)}
+            initialBranchId={targetBranchId}
+          />
+        ) : (
+          <BranchPermissionManager
+            employee={permEmployee}
+            onBack={() => handleSelectEmployee(null)}
+            initialBranchId={targetBranchId}
+          />
+        )}
       </div>
     );
   }
@@ -437,8 +470,8 @@ export const RolesAndPermissions: React.FC = () => {
                         <TableCell align="center">
                           <EmployeeActionCell
                             employee={emp}
-                            branches={branches}
                             onSelectEmployee={handleSelectEmployee}
+                            onManageCrud={handleManageCrud}
                           />
                         </TableCell>
                       </TableRow>
