@@ -8,8 +8,8 @@ import { fetchCollectionReportResponse } from "@/services/trade-finance-query-se
 import type { CollectionReportItem } from "@/types/collection.types";
 
 export interface CollectionReportFilterParams {
-  startDate?: string; // YYYY-MM-DD
-  endDate?: string;   // YYYY-MM-DD
+  startDate?: string;
+  endDate?: string;   
 }
 
 export const normalizeCollectionReport = (raw: any): CollectionReportItem[] => {
