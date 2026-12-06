@@ -8,6 +8,7 @@ import PageHeader from "@/components/page-header/PageHeader";
 import RefreshButton from "@/components/table-components/RefreshButton";
 import Button from "@/components/button/Button";
 import Search from "@/components/table-components/Search";
+import DateRangePicker from "@/components/date-range-picker/DateRangePicker";
 import DeleteModal from "@/components/modal/DeleteModal";
 import EmptyState from "@/components/empty-state/EmptyState";
 import TableSkeleton from "@/components/skeleton/TableSkeleton";
@@ -178,7 +179,9 @@ export const TradeDocumentList: React.FC<TradeDocumentListProps> = ({ docType })
 
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedSearch = useDebounce(searchQuery, 200);
-  const [dateRange, setDateRange] = useState<string>("all");
+  const [dateFilter, setDateFilter] = useState<string>("all");
+  const [customStartDate, setCustomStartDate] = useState<string>("");
+  const [customEndDate, setCustomEndDate] = useState<string>("");
   const [sortBy, setSortBy] = useState<string>("latest");
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [itemsPerPage, setItemsPerPage] = useState<number>(10);
@@ -220,15 +223,14 @@ export const TradeDocumentList: React.FC<TradeDocumentListProps> = ({ docType })
     );
   }
 
-  if (dateRange !== "all") {
-    const now = moment();
+  if (customStartDate || customEndDate) {
+    const start = customStartDate ? moment(customStartDate).startOf("day") : null;
+    const end = customEndDate ? moment(customEndDate).endOf("day") : null;
     filteredList = filteredList.filter((item) => {
       if (!item[dateField]) return false;
       const d = moment(item[dateField]);
-      if (dateRange === "today") return d.isSame(now, "day");
-      if (dateRange === "7days") return d.isAfter(moment().subtract(7, "days"));
-      if (dateRange === "30days") return d.isAfter(moment().subtract(30, "days"));
-      if (dateRange === "thisMonth") return d.isSame(now, "month");
+      if (start && d.isBefore(start)) return false;
+      if (end && d.isAfter(end)) return false;
       return true;
     });
   }
@@ -322,21 +324,25 @@ export const TradeDocumentList: React.FC<TradeDocumentListProps> = ({ docType })
               />
             </div>
 
-            <TableFilterSelect
-              value={dateRange}
-              onChange={(val) => {
-                setDateRange(val);
-                setCurrentPage(1);
-              }}
-              className="w-[calc(50%-4px)] sm:w-36 shrink-0"
-              options={[
-                { value: "all", label: t("All Dates") },
-                { value: "today", label: t("Today") },
-                { value: "7days", label: t("Last 7 Days") },
-                { value: "30days", label: t("Last 30 Days") },
-                { value: "thisMonth", label: t("This Month") },
-              ]}
-            />
+            <div className="w-[calc(50%-4px)] sm:w-40 lg:w-44 shrink-0 z-50">
+              <DateRangePicker
+                startDate={customStartDate}
+                endDate={customEndDate}
+                selectedPreset={dateFilter}
+                onPresetChange={(preset) => {
+                  setDateFilter(preset);
+                  setCurrentPage(1);
+                }}
+                onChange={({ startDate, endDate, label }) => {
+                  setCustomStartDate(startDate);
+                  setCustomEndDate(endDate);
+                  setDateFilter(label || "custom");
+                  setCurrentPage(1);
+                }}
+                size="sm"
+                inputClassName="!h-8 !rounded-lg !py-0"
+              />
+            </div>
 
             <TableFilterSelect
               value={sortBy}
