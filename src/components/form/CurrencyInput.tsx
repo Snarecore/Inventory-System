@@ -13,6 +13,8 @@ export interface CurrencyInputProps {
   step?: string;
   className?: string;
   inputClassName?: string;
+  /** Form keyboard navigation anchor name (target of `data-nav-enter-next`). */
+  navAnchor?: string;
 }
 
 export const CurrencyInput: React.FC<CurrencyInputProps> = ({
@@ -27,6 +29,7 @@ export const CurrencyInput: React.FC<CurrencyInputProps> = ({
   step = "0.01",
   className = "",
   inputClassName = "",
+  navAnchor,
 }) => {
   const { t } = useTranslation();
   const translatedLabel = label ? t(label) : label;
@@ -46,6 +49,7 @@ export const CurrencyInput: React.FC<CurrencyInputProps> = ({
           value={value === 0 || value === "0" ? "" : value}
           placeholder={placeholder}
           disabled={disabled}
+          data-nav-anchor={navAnchor}
           onWheel={(e) => e.currentTarget.blur()}
           onChange={(e: ChangeEvent<HTMLInputElement>) => onChange(e.target.value)}
           className={`ui-control ui-control-sm pl-[calc(var(--ui-control-px)+14px)] text-right font-bold tabular-nums ${inputClassName}`}

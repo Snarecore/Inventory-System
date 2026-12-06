@@ -286,7 +286,10 @@ export const QuotationForm: React.FC<QuotationFormProps> = ({
   };
 
   return (
-    <FormKeyboardNav className="flex w-full flex-col gap-2 px-2 py-1.5 sm:px-3 sm:py-2">
+    <FormKeyboardNav
+      autoFocusFirst={false}
+      className="flex w-full flex-col gap-2 px-2 py-1.5 sm:px-3 sm:py-2"
+    >
       {/* Top Header Bar */}
       <TradeFormHeader
         title={isEdit ? "Edit Quotation" : "Create New Quotation"}
@@ -328,6 +331,7 @@ export const QuotationForm: React.FC<QuotationFormProps> = ({
                   }}
                   onOpenNewPartyModal={() => setIsPartyModalOpen(true)}
                   allowWalkIn={false}
+                  autoFocus
                 />
 
                 {/* Local Ref / ID */}
@@ -385,6 +389,7 @@ export const QuotationForm: React.FC<QuotationFormProps> = ({
                 )
               }
               onToggleProduct={(product) => handleAddProduct(product)}
+              autoFocus={false}
             />
 
             {/* Line Items Table using Shared TradeLineItemsTable */}
@@ -433,6 +438,7 @@ export const QuotationForm: React.FC<QuotationFormProps> = ({
                   label={t("Overall Discount (৳):")}
                   value={discount ? String(discount) : ""}
                   onChange={(val) => setDiscount(Number(val) || 0)}
+                  navAnchor="after-items"
                 />
 
                 <CurrencyInput

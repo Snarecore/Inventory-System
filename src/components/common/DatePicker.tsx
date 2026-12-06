@@ -216,9 +216,13 @@ export const DatePicker: React.FC<DatePickerProps> = ({
         onClick={() => !disabled && setIsOpen(!isOpen)}
         onKeyDown={(e) => {
           if (disabled) return;
-          if (e.key === "Enter" || e.key === " " || (!isOpen && e.key === "ArrowDown")) {
+          // Space / Alt+↓ open the calendar; with it closed, Enter and arrows move between fields.
+          if (e.key === " " || (e.altKey && e.key === "ArrowDown")) {
             e.preventDefault();
             setIsOpen((prev) => !prev);
+          } else if (isOpen && e.key === "Enter") {
+            e.preventDefault();
+            setIsOpen(false);
           } else if (e.key === "Escape") {
             setIsOpen(false);
           }
@@ -246,6 +250,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
           {isClearable && displayText && !disabled && (
             <button
               type="button"
+              tabIndex={-1}
               onClick={handleClear}
               className="p-0.5 text-[var(--ui-text-subtle)] hover:text-[var(--ui-text-muted)] rounded transition-colors cursor-pointer"
               title="Clear date"
@@ -267,6 +272,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
       {/* Custom Modern Calendar Dropdown */}
       {isOpen && (
         <div
+          data-nav-skip="true"
           className={`absolute ${
             align === "right" ? "right-0" : "left-0"
           } top-full mt-1 w-64 bg-[var(--ui-surface)] rounded-xl shadow-xl border border-[var(--ui-border)] p-2.5 z-[99999] animate-in fade-in zoom-in-95 duration-150 select-none`}

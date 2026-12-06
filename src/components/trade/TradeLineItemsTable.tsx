@@ -124,6 +124,7 @@ export const TradeLineItemsTable: React.FC<TradeLineItemsTableProps> = ({
                       <div className="inline-flex items-center border border-[var(--ui-border-strong)] rounded-[var(--ui-radius-sm)] overflow-hidden">
                         <button
                           type="button"
+                          data-nav-skip="true"
                           onClick={() => {
                             const q = Math.max(1, (Number(item.quantity) || 1) - 1);
                             onUpdateQuantity(idx, String(q));
@@ -142,6 +143,7 @@ export const TradeLineItemsTable: React.FC<TradeLineItemsTableProps> = ({
                         />
                         <button
                           type="button"
+                          data-nav-skip="true"
                           onClick={() => {
                             const q = (Number(item.quantity) || 0) + 1;
                             onUpdateQuantity(idx, String(q));
@@ -162,6 +164,7 @@ export const TradeLineItemsTable: React.FC<TradeLineItemsTableProps> = ({
                     <td className="text-center whitespace-nowrap">
                       <button
                         type="button"
+                        data-nav-skip="true"
                         onClick={() => onRequestDelete(idx)}
                         className="p-1 text-[var(--ui-danger)] hover:bg-[var(--ui-danger-light)] rounded-[var(--ui-radius-sm)] transition-colors cursor-pointer"
                         title="Remove Item"

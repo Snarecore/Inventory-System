@@ -46,7 +46,7 @@ const Modal: React.FC<ModalProps> = ({
 
 	useFormKeyboardNavigation(panelRef, {
 		autoFocusFirst,
-		enableArrowKeys,
+		enableArrowNavigation: enableArrowKeys,
 		enableEnterNavigation,
 		isActive: isOpen,
 	});
@@ -73,6 +73,7 @@ const Modal: React.FC<ModalProps> = ({
 					</div>
 					<button
 						type="button"
+						data-nav-skip="true"
 						onClick={onClose}
 						className="text-[var(--ui-text-subtle)] hover:text-[var(--ui-danger)] transition-colors p-0.5 rounded-lg hover:bg-[var(--ui-surface-sunken)] cursor-pointer"
 						title={t("Close Modal")}

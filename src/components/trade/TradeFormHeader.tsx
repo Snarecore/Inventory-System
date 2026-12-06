@@ -45,7 +45,7 @@ export const TradeFormHeader: React.FC<TradeFormHeaderProps> = ({
         </div>
 
         {/* Quick Reset & Cancel for Mobile */}
-        <div className="flex sm:hidden items-center gap-1 shrink-0">
+        <div className="flex sm:hidden items-center gap-1 shrink-0" data-nav-skip="true">
           {extraActions}
           <button
             type="button"
@@ -65,7 +65,7 @@ export const TradeFormHeader: React.FC<TradeFormHeaderProps> = ({
       </div>
 
       {/* Desktop Action Controls */}
-      <div className="hidden sm:flex items-center gap-2">
+      <div className="hidden sm:flex items-center gap-2" data-nav-skip="true">
         {extraActions}
         <button
           type="button"

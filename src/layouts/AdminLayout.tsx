@@ -25,6 +25,7 @@ export default function AdminLayout() {
 	useFormKeyboardNavigation(mainRef, {
 		autoFocusFirst: false,
 		enableEnterNavigation: true,
+		enableArrowNavigation: "fields",
 	});
 
 	useEffect(() => {

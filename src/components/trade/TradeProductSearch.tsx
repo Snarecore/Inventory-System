@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { FaSearch, FaBarcode, FaCheck, FaPlus, FaTimes } from "react-icons/fa";
 import { useTranslation } from "react-i18next";
 import TextInput from "@/components/form/TextInput";
@@ -17,6 +17,8 @@ export interface TradeProductSearchProps {
   showBarcodeScanner?: boolean;
   addBtnText?: string;
   placeholder?: string;
+  /** Focus the search box on mount. Forms that start at the party field pass false. */
+  autoFocus?: boolean;
 }
 
 export const TradeProductSearch: React.FC<TradeProductSearchProps> = ({
@@ -29,6 +31,7 @@ export const TradeProductSearch: React.FC<TradeProductSearchProps> = ({
   showBarcodeScanner,
   addBtnText,
   placeholder,
+  autoFocus = true,
 }) => {
   const { t } = useTranslation();
   const {
@@ -38,6 +41,7 @@ export const TradeProductSearch: React.FC<TradeProductSearchProps> = ({
     setIsDropdownOpen,
     searchRef,
     filteredProducts,
+    highlightedIndex,
     handleUnifiedChange,
     handleUnifiedKeyDown,
     handleUnifiedPaste,
@@ -49,6 +53,16 @@ export const TradeProductSearch: React.FC<TradeProductSearchProps> = ({
     (shouldShowBarcode
       ? "Scan barcode or search product name / code…"
       : "Search product name or code…");
+  const listRef = useRef<HTMLDivElement>(null);
+
+  // Keep the keyboard-highlighted product in view while up / down move through the list.
+  useEffect(() => {
+    if (!isDropdownOpen) return;
+    listRef.current
+      ?.querySelector<HTMLElement>(`[data-product-index="${highlightedIndex}"]`)
+      ?.scrollIntoView({ block: "nearest" });
+  }, [isDropdownOpen, highlightedIndex]);
+
   const defaultAddText =
     addBtnText || (mode === "purchase" ? "Add Your Product" : "Add Product");
 
@@ -80,13 +94,15 @@ export const TradeProductSearch: React.FC<TradeProductSearchProps> = ({
             }}
             onKeyDown={handleUnifiedKeyDown}
             onPaste={handleUnifiedPaste}
-            autoFocus
+            autoFocus={autoFocus}
+            dataNavEnterNext="after-items"
             wrapperClass="ui-control-sm !border-[var(--primary-color)] bg-[var(--ui-surface-muted)]/40 focus-within:bg-[var(--ui-surface)]"
             inputClass="font-medium text-[var(--ui-text)]"
           />
         </div>
 
         {/* Dynamic Action Button */}
+        <div data-nav-skip="true" className="contents">
         {isDropdownOpen ? (
           <button
             type="button"
@@ -110,11 +126,19 @@ export const TradeProductSearch: React.FC<TradeProductSearchProps> = ({
             <span className="sm:hidden">{t("Add")}</span>
           </button>
         )}
+        </div>
       </div>
 
       {/* Product Dropdown */}
       {isDropdownOpen && (
-        <div className="absolute left-2.5 right-2.5 mt-1 bg-[var(--ui-surface)] rounded-[var(--ui-radius)] shadow-[var(--ui-shadow-popover)] border border-[var(--ui-border)] max-h-80 sm:max-h-96 overflow-y-auto z-20 divide-y divide-[var(--ui-border)]">
+        <div
+          ref={listRef}
+          data-nav-skip="true"
+          // Clicking a result row keeps the cursor in the search box for the next scan.
+          onMouseDown={(e) => {
+            if (!(e.target instanceof HTMLInputElement)) e.preventDefault();
+          }}
+          className="absolute left-2.5 right-2.5 mt-1 bg-[var(--ui-surface)] rounded-[var(--ui-radius)] shadow-[var(--ui-shadow-popover)] border border-[var(--ui-border)] max-h-80 sm:max-h-96 overflow-y-auto z-20 divide-y divide-[var(--ui-border)]">
           {/* Header */}
           <div className="px-3 py-1.5 bg-[var(--ui-surface-muted)] border-b border-[var(--ui-border)] flex items-center justify-between text-[11px] font-semibold text-[var(--ui-text-muted)] sticky top-0 z-10">
             <span>Product ({filteredProducts.length})</span>
@@ -125,7 +149,8 @@ export const TradeProductSearch: React.FC<TradeProductSearchProps> = ({
           </div>
 
           {filteredProducts.length > 0 ? (
-            filteredProducts.map((p) => {
+            filteredProducts.map((p, idx) => {
+              const isHighlighted = idx === highlightedIndex;
               const prodKey = String(p.id ?? p.pcode ?? "");
               const isAlreadyInList = isProductAlreadyInList(p);
               const pCodeStr = String(p.pcode || "").toLowerCase();
@@ -151,6 +176,7 @@ export const TradeProductSearch: React.FC<TradeProductSearchProps> = ({
               return (
                 <div
                   key={prodKey}
+                  data-product-index={idx}
                   onClick={() => {
                     if (isOutOfStock && !isAlreadyInList) {
                       showErrorToast(
@@ -160,7 +186,9 @@ export const TradeProductSearch: React.FC<TradeProductSearchProps> = ({
                     }
                     onToggleProduct(p);
                   }}
-                  className={`px-3 py-1.5 sm:py-2 flex items-center justify-between gap-2 text-xs transition-colors select-none cursor-pointer ${
+                  className={`scroll-mt-8 px-3 py-1.5 sm:py-2 flex items-center justify-between gap-2 text-xs transition-colors select-none cursor-pointer ${
+                    isHighlighted ? "ring-1 ring-inset ring-[var(--primary-color)] " : ""
+                  }${
                     isOutOfStock && !isAlreadyInList
                       ? "opacity-60 bg-[var(--ui-surface-muted)]/90 cursor-not-allowed border-l-4 border-l-rose-300"
                       : isAlreadyInList

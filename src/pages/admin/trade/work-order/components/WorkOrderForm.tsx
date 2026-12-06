@@ -291,7 +291,10 @@ export const WorkOrderForm: React.FC<WorkOrderFormProps> = ({
   };
 
   return (
-    <FormKeyboardNav className="flex w-full flex-col gap-2 px-2 py-1.5 sm:px-3 sm:py-2">
+    <FormKeyboardNav
+      autoFocusFirst={false}
+      className="flex w-full flex-col gap-2 px-2 py-1.5 sm:px-3 sm:py-2"
+    >
       {/* Top Header Bar */}
       <TradeFormHeader
         title={isEdit ? "Edit Work Order" : "Create New Work Order"}
@@ -333,6 +336,7 @@ export const WorkOrderForm: React.FC<WorkOrderFormProps> = ({
                   }}
                   onOpenNewPartyModal={() => setIsPartyModalOpen(true)}
                   allowWalkIn={false}
+                  autoFocus
                 />
 
                 {/* Local Ref / ID */}
@@ -410,6 +414,7 @@ export const WorkOrderForm: React.FC<WorkOrderFormProps> = ({
                 )
               }
               onToggleProduct={(product) => handleAddProduct(product)}
+              autoFocus={false}
             />
 
             {/* Line Items Table using Shared TradeLineItemsTable */}
@@ -458,6 +463,7 @@ export const WorkOrderForm: React.FC<WorkOrderFormProps> = ({
                   label={t("Supplier Discount (৳):")}
                   value={discount ? String(discount) : ""}
                   onChange={(val) => setDiscount(Number(val) || 0)}
+                  navAnchor="after-items"
                 />
 
                 <CurrencyInput

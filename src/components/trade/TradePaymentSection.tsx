@@ -72,7 +72,7 @@ export const TradePaymentSection: React.FC<TradePaymentSectionProps> = ({
         </span>
 
         {showQuickActions && (
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1" data-nav-skip="true">
             <button
               type="button"
               disabled={disabled || grandTotal <= 0}
@@ -151,7 +151,7 @@ export const TradePaymentSection: React.FC<TradePaymentSectionProps> = ({
 
         {/* Change Calculator Toggle */}
         {showCashTenderedToggle && numCash > 0 && (
-          <div className="flex items-center justify-end gap-2 text-[10px] px-1 -my-0.5">
+          <div className="flex items-center justify-end gap-2 text-[10px] px-1 -my-0.5" data-nav-skip="true">
             <button
               type="button"
               onClick={() => setShowCashGivenCalc(!showCashGivenCalc)}

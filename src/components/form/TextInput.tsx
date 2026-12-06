@@ -24,6 +24,8 @@ export interface TextInputProps {
   autoFocus?: boolean;
   size?: "xs" | "sm" | "md" | "lg";
   inputRef?: React.Ref<HTMLInputElement>;
+  /** Form keyboard navigation: Enter jumps to the element with this `data-nav-anchor`. */
+  dataNavEnterNext?: string;
   onClick?: React.MouseEventHandler<HTMLInputElement>;
   onFocus?: React.FocusEventHandler<HTMLInputElement>;
   onBlur?: React.FocusEventHandler<HTMLInputElement>;
@@ -57,6 +59,7 @@ const InputField: React.FC<TextInputProps> = ({
   autoFocus,
   size = "md",
   inputRef,
+  dataNavEnterNext,
   onClick,
   onFocus,
   onBlur,
@@ -127,6 +130,7 @@ const InputField: React.FC<TextInputProps> = ({
           max={max}
           maxLength={maxLength}
           autoFocus={autoFocus}
+          data-nav-enter-next={dataNavEnterNext}
           aria-invalid={displayError ? true : undefined}
           aria-describedby={ariaDescribedBy || (displayError && name ? `${name}-error` : undefined)}
           onClick={onClick}

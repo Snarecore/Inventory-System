@@ -11,6 +11,7 @@ export const App: React.FC = () => {
   useFormKeyboardNavigation(keyboardNavigationRef, {
     autoFocusFirst: false,
     enableEnterNavigation: true,
+    enableArrowNavigation: 'fields',
   })
 
   return (

@@ -21,13 +21,14 @@ export interface FormKeyboardNavProps
 
 /**
  * Reusable container that automatically focuses the first interactive field on open/mount
- * and provides fluid ArrowDown / ArrowUp / Enter keyboard navigation.
+ * and provides Enter keyboard navigation (plus Arrow keys with `enableArrowNavigation`).
  */
 export const FormKeyboardNav: React.FC<FormKeyboardNavProps> = ({
   as: Component = "div",
   autoFocusFirst = true,
   autoFocusDelay = 60,
   enableArrowKeys = true,
+  enableArrowNavigation = true,
   enableEnterNavigation = true,
   customSelector,
   isActive = true,
@@ -42,6 +43,7 @@ export const FormKeyboardNav: React.FC<FormKeyboardNavProps> = ({
     autoFocusFirst,
     autoFocusDelay,
     enableArrowKeys,
+    enableArrowNavigation,
     enableEnterNavigation,
     customSelector,
     isActive,

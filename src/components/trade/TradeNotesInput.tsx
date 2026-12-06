@@ -83,6 +83,7 @@ export const TradeNotesInput: React.FC<TradeNotesInputProps> = ({
         </span>
         <button
           type="button"
+          data-nav-skip="true"
           onClick={() => setIsOpen(!isOpen)}
           className="text-[11px] font-semibold text-[var(--ui-text)] bg-[var(--ui-surface-sunken)] hover:bg-[var(--ui-border)] px-1.5 py-0.5 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] transition-all flex items-center gap-1 cursor-pointer shadow-[var(--ui-shadow-control)] h-5"
         >
@@ -104,7 +105,7 @@ export const TradeNotesInput: React.FC<TradeNotesInputProps> = ({
         />
 
         {isOpen && (
-          <div className="absolute right-0 bottom-full mb-1.5 w-full bg-[var(--ui-surface)] rounded-[var(--ui-radius-lg)] shadow-[var(--ui-shadow-popover)] border border-[var(--ui-border)] z-40 overflow-hidden divide-y divide-[var(--ui-border)]">
+          <div data-nav-skip="true" className="absolute right-0 bottom-full mb-1.5 w-full bg-[var(--ui-surface)] rounded-[var(--ui-radius-lg)] shadow-[var(--ui-shadow-popover)] border border-[var(--ui-border)] z-40 overflow-hidden divide-y divide-[var(--ui-border)]">
             <div className="px-3 py-1.5 bg-[var(--ui-surface-muted)] flex items-center justify-between">
               <span className="text-[11px] font-semibold text-[var(--ui-text)]">
                 {t("Choose a preset:")}

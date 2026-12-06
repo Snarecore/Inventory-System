@@ -23,6 +23,23 @@ export const useTradeProductSearch = ({
   const [barcodeInput, setBarcodeInput] = useState<string>("");
   const [isDropdownOpen, setIsDropdownOpen] = useState<boolean>(false);
   const searchRef = useRef<HTMLDivElement>(null);
+  // Scanners type the code then send Enter. When the code alone already added the product,
+  // that trailing Enter must not be treated as "leave the search field".
+  const lastAutoAddAtRef = useRef(0);
+  // Keyboard highlight inside the results list (up / down move it, Enter picks it).
+  const [highlightedIndex, setHighlightedIndex] = useState(0);
+  // True once the user moved the highlight with the arrows for the current query.
+  const highlightMovedRef = useRef(false);
+  // Whenever the list closes (Okay button, outside click, Escape...), forget the old highlight
+  // so reopening it never lets a stray Enter toggle a product.
+  const [prevDropdownOpen, setPrevDropdownOpen] = useState(isDropdownOpen);
+  if (prevDropdownOpen !== isDropdownOpen) {
+    setPrevDropdownOpen(isDropdownOpen);
+    if (!isDropdownOpen) setHighlightedIndex(0);
+  }
+  useEffect(() => {
+    if (!isDropdownOpen) highlightMovedRef.current = false;
+  }, [isDropdownOpen]);
 
   // Close dropdown on click outside
   useEffect(() => {
@@ -200,6 +217,13 @@ export const useTradeProductSearch = ({
     [filteredProducts, searchQuery, allProducts, onToggleProduct, onAddProduct]
   );
 
+  const safeHighlightedIndex = Math.min(highlightedIndex, Math.max(0, filteredProducts.length - 1));
+
+  const resetHighlight = useCallback(() => {
+    setHighlightedIndex(0);
+    highlightMovedRef.current = false;
+  }, []);
+
   const resetSearch = useCallback(() => {
     setSearchQuery("");
     setBarcodeInput("");
@@ -225,6 +249,7 @@ export const useTradeProductSearch = ({
       if (trimmed && findProductByBarcode(trimmed)) {
         const added = processBarcodeMatch(trimmed);
         if (added) {
+          lastAutoAddAtRef.current = Date.now();
           setSearchQuery("");
           setIsDropdownOpen(false);
           return;
@@ -232,22 +257,86 @@ export const useTradeProductSearch = ({
       }
 
       setSearchQuery(val);
+      resetHighlight();
 
       // Auto-open dropdown when user types so matching products appear immediately!
       if (trimmed.length > 0) {
         setIsDropdownOpen(true);
       }
     },
-    [findProductByBarcode, processBarcodeMatch]
+    [findProductByBarcode, processBarcodeMatch, resetHighlight]
   );
 
   const handleUnifiedKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLInputElement>) => {
+      const hasResults = isDropdownOpen && filteredProducts.length > 0;
+
+      // Up / Down walk the open results list; with it closed they fall through to form navigation.
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        if (!hasResults) return;
+        e.preventDefault();
+        highlightMovedRef.current = true;
+        const last = filteredProducts.length - 1;
+        setHighlightedIndex((prev) => {
+          const current = Math.min(prev, last);
+          return e.key === "ArrowDown" ? Math.min(current + 1, last) : Math.max(current - 1, 0);
+        });
+        return;
+      }
+
+      if (e.key === "Escape") {
+        if (isDropdownOpen) {
+          e.preventDefault();
+          setIsDropdownOpen(false);
+        }
+        return;
+      }
+
       if (e.key !== "Enter") return;
-      e.preventDefault();
 
       const q = searchQuery.trim().toLowerCase();
-      if (!q) return;
+      if (!q) {
+        // Scanner's trailing Enter right after an auto-add: swallow it, stay in the field.
+        if (Date.now() - lastAutoAddAtRef.current < 400) {
+          e.preventDefault();
+          return;
+        }
+        // Empty box, list closed: Enter opens the full list.
+        if (!isDropdownOpen) {
+          e.preventDefault();
+          resetHighlight();
+          setIsDropdownOpen(true);
+          return;
+        }
+        // List open and a product picked with the arrows: Enter toggles it (same as a click).
+        const target = filteredProducts[safeHighlightedIndex];
+        if (highlightMovedRef.current && target) {
+          e.preventDefault();
+          (onToggleProduct || onAddProduct)(target);
+          // One Enter = one pick. The next Enter (without moving the arrows again) closes the
+          // list and moves on, so holding / repeating Enter can't flip the product on and off.
+          highlightMovedRef.current = false;
+          return;
+        }
+        // List open but nothing picked (e.g. clicked into the box, or after "Okay"): close it and
+        // leave Enter to form navigation so the cursor moves on instead of getting stuck here.
+        resetHighlight();
+        setIsDropdownOpen(false);
+        return;
+      }
+      e.preventDefault();
+
+      // 0. Product picked with the arrows from the filtered list
+      if (hasResults && highlightMovedRef.current) {
+        const target = filteredProducts[safeHighlightedIndex];
+        if (target) {
+          onAddProduct(target);
+          setSearchQuery("");
+          resetHighlight();
+          setIsDropdownOpen(false);
+          return;
+        }
+      }
 
       // 1. Exact barcode or product code match
       if (findProductByBarcode(q)) {
@@ -290,12 +379,16 @@ export const useTradeProductSearch = ({
     },
     [
       searchQuery,
+      isDropdownOpen,
+      safeHighlightedIndex,
       findProductByBarcode,
       findProductByName,
       processBarcodeMatch,
       filteredProducts,
       mode,
       onAddProduct,
+      onToggleProduct,
+      resetHighlight,
     ]
   );
 
@@ -305,6 +398,7 @@ export const useTradeProductSearch = ({
       if (!pasted) return;
       if (findProductByBarcode(pasted) && processBarcodeMatch(pasted)) {
         e.preventDefault();
+        lastAutoAddAtRef.current = Date.now();
         setSearchQuery("");
         setIsDropdownOpen(false);
         return;
@@ -323,6 +417,8 @@ export const useTradeProductSearch = ({
     setIsDropdownOpen,
     searchRef,
     filteredProducts,
+    highlightedIndex: safeHighlightedIndex,
+    setHighlightedIndex,
     handleBarcodeChange,
     handleBarcodeScan,
     handleBarcodePaste,

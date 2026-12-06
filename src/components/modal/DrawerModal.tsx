@@ -53,7 +53,7 @@ const DrawerModal: React.FC<DrawerModalProps> = ({
 
   useFormKeyboardNavigation(drawerRef, {
     autoFocusFirst,
-    enableArrowKeys,
+    enableArrowNavigation: enableArrowKeys,
     enableEnterNavigation,
     isActive: isOpen,
   });
@@ -124,6 +124,7 @@ const DrawerModal: React.FC<DrawerModalProps> = ({
                 </div>
                 <button
                   type="button"
+                  data-nav-skip="true"
                   onClick={onClose}
                   className="p-1 rounded-lg text-gray-400 hover:text-red-500 hover:bg-gray-100 transition-colors cursor-pointer"
                   title={t("Close")}

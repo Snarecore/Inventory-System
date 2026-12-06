@@ -153,6 +153,8 @@ const SelectInput: React.FC<SelectInputProps> = ({
                                     setHighlightedIndex((prev) => Math.min(prev + 1, filteredOptions.length - 1));
                                 }
                             } else if (e.key === 'ArrowUp') {
+                                // With the list closed, ↑ falls through to form navigation.
+                                if (!openDropdown) return;
                                 e.preventDefault();
                                 setHighlightedIndex((prev) => Math.max(prev - 1, 0));
                             } else if (e.key === 'Enter') {
@@ -196,7 +198,8 @@ const SelectInput: React.FC<SelectInputProps> = ({
                             handleClear();
                         } else if (e.key === 'Enter' && !openDropdown) {
                             return;
-                        } else if (e.key === 'Enter' || e.key === ' ' || (!openDropdown && e.key === 'ArrowDown')) {
+                        } else if (e.key === 'Enter' || e.key === ' ' || (e.altKey && e.key === 'ArrowDown')) {
+                            // Space / Alt+↓ open the list; plain arrows move between fields.
                             e.preventDefault();
                             setOpenDropdown((prev) => !prev);
                         } else if (e.key === 'Escape') {

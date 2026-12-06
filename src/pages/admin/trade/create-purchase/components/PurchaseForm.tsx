@@ -865,7 +865,10 @@ const CreatePurchaseForm: React.FC = () => {
   ].some(Boolean);
 
   return (
-    <FormKeyboardNav className="flex flex-col gap-2 px-2 py-1.5 sm:px-3 sm:py-2 max-w-[1600px] mx-auto w-full">
+    <FormKeyboardNav
+      autoFocusFirst={false}
+      className="flex flex-col gap-2 px-2 py-1.5 sm:px-3 sm:py-2 max-w-[1600px] mx-auto w-full"
+    >
       {/* Top Header Bar */}
       <TradeFormHeader
         title={isEditMode ? t("Edit Purchase Invoice") : t("Create New Purchase")}
@@ -903,6 +906,7 @@ const CreatePurchaseForm: React.FC = () => {
                 onSelectParty={handleSelectSupplier}
                 onOpenNewPartyModal={handleOpenPartyModal}
                 allowWalkIn={false}
+                autoFocus
               />
 
               {/* Invoice No */}
@@ -1025,6 +1029,7 @@ const CreatePurchaseForm: React.FC = () => {
             isProductAlreadyInList={isProductAlreadyInList}
             onToggleProduct={handleToggleProductInList}
             onUpdateLineItem={handleUpdateLineItem}
+            autoFocus={false}
           />
 
           {/* Dynamic Line Items Table */}
@@ -1052,6 +1057,7 @@ const CreatePurchaseForm: React.FC = () => {
                 label={t("Overall Discount (৳):")}
                 value={invoiceDiscount}
                 onChange={setInvoiceDiscount}
+                navAnchor="after-items"
               />
 
               {/* Invoice VAT (Fixed Amount) */}
@@ -1080,7 +1086,7 @@ const CreatePurchaseForm: React.FC = () => {
                       {t("Attachment")}
                     </span>
                   </div>
-                  <div className="h-[84px] flex items-center">
+                  <div className="h-[84px] flex items-center" data-nav-skip="true">
                     <ImageUpload
                       value={attachment}
                       onChange={handleAttachmentChange}

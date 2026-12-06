@@ -816,7 +816,10 @@ export const CreateSaleForm: React.FC = () => {
   };
 
   return (
-    <FormKeyboardNav className="flex w-full flex-col gap-2 px-2 py-1.5 sm:px-3 sm:py-2">
+    <FormKeyboardNav
+      autoFocusFirst={false}
+      className="flex w-full flex-col gap-2 px-2 py-1.5 sm:px-3 sm:py-2"
+    >
       {/* Top Header Bar */}
       <TradeFormHeader
         title={isEditMode ? t("Edit Sales Invoice") : t("Create New Sale")}
@@ -850,6 +853,7 @@ export const CreateSaleForm: React.FC = () => {
           onChangeWalkInPhone={setWalkInPhone}
           previousDue={customerApiId ? previousDue : null}
           isLoadingDue={isLoadingCustomerDue}
+          autoFocus
         />
 
         {/* Invoice No */}
@@ -891,6 +895,7 @@ export const CreateSaleForm: React.FC = () => {
         isProductAlreadyInList={isProductAlreadyInList}
         onToggleProduct={handleToggleProductInList}
         onUpdateLineItem={handleUpdateLineItem}
+        autoFocus={false}
       />
 
       {/* Dynamic Line Items Table */}
@@ -916,6 +921,7 @@ export const CreateSaleForm: React.FC = () => {
               label={t("Overall Discount (৳):")}
               value={discountValue}
               onChange={setDiscountValue}
+              navAnchor="after-items"
             />
 
             {/* Invoice VAT (Fixed Amount) */}
