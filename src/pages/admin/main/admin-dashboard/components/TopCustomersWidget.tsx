@@ -39,7 +39,7 @@ export const TopCustomersWidget: React.FC<TopCustomersWidgetProps> = ({ data: pr
                 <th className="pb-1.5">{t('Customer', 'Customer')}</th>
                 <th className="pb-1.5">{t('Phone', 'Phone')}</th>
                 <th className="pb-1.5 text-center">{t('Orders', 'Orders')}</th>
-                <th className="pb-1.5 text-right">{t('Total Spent', 'Total Spent')}</th>
+                <th className="pb-1.5 text-right">{t('Total', 'Total')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
