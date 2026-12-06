@@ -109,11 +109,11 @@ export const PersonFormModal: React.FC<PersonFormModalProps> = ({
         })
           .then((smsRes) => {
             if (!smsRes.success) {
-              showErrorToast(smsRes.message || "এসএমএস পাঠানো সম্ভব হয়নি।");
+              showErrorToast(smsRes.message || "Could not send the SMS.");
             }
           })
           .catch(() => {
-            showErrorToast("ব্যক্তি যুক্ত হয়েছে কিন্তু এসএমএস পাঠাতে সমস্যা হয়েছে।");
+            showErrorToast("Person added, but the SMS could not be sent.");
           });
       }
 

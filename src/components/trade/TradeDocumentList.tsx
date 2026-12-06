@@ -92,7 +92,7 @@ const TRADE_DOCUMENT_LIST_CONFIG: Record<TradeDocumentType, TradeDocumentListCon
     hasDeliveryDate: false,
     createPath: "/admin/create-quotation",
     editPath: (id) => `/admin/edit-quotation/${id}`,
-    tableMinWidth: 720,
+    tableMinWidth: 780,
     columnCount: 7,
     useListQuery: useQuotationListQuery,
     useDeleteMutation: useDeleteQuotationMutation,
@@ -125,7 +125,7 @@ const TRADE_DOCUMENT_LIST_CONFIG: Record<TradeDocumentType, TradeDocumentListCon
     hasDeliveryDate: true,
     createPath: "/admin/create-work-order",
     editPath: (id) => `/admin/edit-work-order/${id}`,
-    tableMinWidth: 760,
+    tableMinWidth: 820,
     columnCount: 8,
     useListQuery: useWorkOrderListQuery,
     useDeleteMutation: useDeleteWorkOrderMutation,
@@ -389,6 +389,7 @@ export const TradeDocumentList: React.FC<TradeDocumentListProps> = ({ docType })
                 <TableTh align="center" width={40}>
                   {t("SL")}
                 </TableTh>
+                <TableTh align="left">{t("Ref No")}</TableTh>
                 <TableTh align="left">{t(text.partyColumn)}</TableTh>
                 <TableTh align="left">{t("Phone")}</TableTh>
                 <TableTh align="left">{t(text.dateColumn)}</TableTh>
@@ -412,6 +413,9 @@ export const TradeDocumentList: React.FC<TradeDocumentListProps> = ({ docType })
                     >
                       <td className="py-2 px-2.5 text-center text-[11px] font-normal text-[var(--ui-text-muted)]">
                         {sl}
+                      </td>
+                      <td className="py-2 px-2.5 text-xs font-semibold tabular-nums text-[var(--ui-text)] whitespace-nowrap">
+                        {item.localId ?? item.local_id ?? "—"}
                       </td>
                       <td className="py-2 px-2.5 text-xs font-normal text-[var(--ui-text)] whitespace-nowrap">
                         {partyName(item) ||

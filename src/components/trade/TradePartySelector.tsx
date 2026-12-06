@@ -438,24 +438,17 @@ export const TradePartySelector: React.FC<TradePartySelectorProps> = ({
                         : "hover:bg-[var(--primary-color-light)]"
                     }`}
                   >
-                    <div className="flex flex-col min-w-0 pr-2">
-                      <div className="flex items-center gap-1.5 truncate">
-                        <span className="font-semibold text-[var(--ui-text)]">{p.name}</span>
-                        {p.phone && (
-                          <span className="text-[11px] text-[var(--ui-text)]">({p.phone})</span>
-                        )}
-                      </div>
+                    <div className="flex items-center gap-1.5 min-w-0 truncate">
+                      <span className="font-semibold text-[var(--ui-text)] shrink-0">{p.name}</span>
+                      {p.phone && (
+                        <span className="text-[11px] text-[var(--ui-text)] shrink-0">({p.phone})</span>
+                      )}
                       {p.address && (
-                        <span className="text-[10px] text-[var(--ui-text)] truncate mt-0.5">
-                          {p.address}
+                        <span className="text-[11px] text-[var(--ui-text-subtle)] truncate">
+                          - {p.address}
                         </span>
                       )}
                     </div>
-                    {balance !== undefined && balance !== null && balance !== "" && (
-                      <span className="text-[10px] text-[var(--ui-danger)] bg-[var(--ui-danger-light)] px-1.5 py-0.5 rounded-[var(--ui-radius-sm)] shrink-0 ml-1">
-                        Bal: ৳{balance}
-                      </span>
-                    )}
                   </div>
                 );
               })

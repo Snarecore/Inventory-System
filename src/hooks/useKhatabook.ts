@@ -203,7 +203,7 @@ export const useDeleteLedgerPersonMutation = (
     mutationFn: deleteLedgerPerson,
     onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({ queryKey: [ledgerPersonListQueryKey] });
-      showSuccessToast(data.msg || "ব্যক্তিটি তালিকা থেকে সফলভাবে ডিলিট করা হয়েছে");
+      showSuccessToast(data.msg || "Person deleted from the list successfully");
       callbacks?.onSuccess?.(data, variables, context);
     },
     onError: (error, variables, context) => {
@@ -217,8 +217,8 @@ export const useDeleteLedgerPersonMutation = (
 
       showErrorToast(
         isTxnError
-          ? "এই ব্যক্তির সাথে লেনদেন রয়েছে। ব্যক্তি ডিলিট করার আগে তার সকল লেনদেন ডিলিট করতে হবে।"
-          : errMsg || "ব্যক্তি ডিলিট করা সম্ভব হয়নি।"
+          ? "This person has transactions. Delete all of their transactions before deleting the person."
+          : errMsg || "Could not delete the person."
       );
       callbacks?.onError?.(error, variables, context);
     },
@@ -347,11 +347,11 @@ export const useDeleteAllTransactionsOfPersonMutation = (
       queryClient.invalidateQueries({ queryKey: [dashboardQueryKey] });
       queryClient.invalidateQueries({ queryKey: [financeDashboardQueryKey] });
 
-      showSuccessToast(data.message || "সকল লেনদেন সফলভাবে ডিলিট করা হয়েছে");
+      showSuccessToast(data.message || "All transactions deleted successfully");
       callbacks?.onSuccess?.(data, variables, context);
     },
     onError: (error, variables, context) => {
-      showErrorToast(error?.message || "লেনদেনগুলো ডিলিট করতে সমস্যা হয়েছে");
+      showErrorToast(error?.message || "Failed to delete the transactions");
       callbacks?.onError?.(error, variables, context);
     },
     onSettled: callbacks?.onSettled,

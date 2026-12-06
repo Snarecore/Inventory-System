@@ -160,11 +160,11 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
       })
         .then((smsRes) => {
           if (!smsRes.success) {
-            showErrorToast(smsRes.message || "এসএমএস পাঠানো সম্ভব হয়নি।");
+            showErrorToast(smsRes.message || "Could not send the SMS.");
           }
         })
         .catch(() => {
-          showErrorToast("এসএমএস পাঠাতে ত্রুটি হয়েছে।");
+          showErrorToast("An error occurred while sending the SMS.");
         });
     }
   };

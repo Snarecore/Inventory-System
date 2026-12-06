@@ -470,7 +470,10 @@ export const TradeDocumentForm: React.FC<TradeDocumentFormProps> = ({
   };
 
   return (
-    <FormKeyboardNav className="flex w-full flex-col gap-2 px-2 py-1.5 sm:px-3 sm:py-2">
+    <FormKeyboardNav
+      autoFocusFirst={false}
+      className="flex w-full flex-col gap-2 px-2 py-1.5 sm:px-3 sm:py-2"
+    >
       {/* Top Header Bar */}
       <TradeFormHeader
         title={isEdit ? text.headerEdit : text.headerCreate}
@@ -512,17 +515,20 @@ export const TradeDocumentForm: React.FC<TradeDocumentFormProps> = ({
                   }}
                   onOpenNewPartyModal={() => setIsPartyModalOpen(true)}
                   allowWalkIn={false}
+                  autoFocus
                 />
 
-                {/* Local Ref / ID */}
+                {/* Local Ref / ID (auto-generated, read-only so keyboard navigation skips it) */}
                 <TextInput
                   label={t(text.refLabel)}
                   required
                   type="number"
                   size="sm"
                   value={localId}
-                  onChange={(val) => setLocalId(Number(val) || 1)}
-                  inputClass="font-bold tabular-nums"
+                  readOnly
+                  tabIndex={-1}
+                  wrapperClass="!bg-[var(--ui-border)] cursor-default"
+                  inputClass="font-bold tabular-nums !cursor-default pointer-events-none select-none"
                 />
 
                 {/* Document Date */}
@@ -585,6 +591,7 @@ export const TradeDocumentForm: React.FC<TradeDocumentFormProps> = ({
                 )
               }
               onToggleProduct={(product) => handleAddProduct(product)}
+              autoFocus={false}
             />
 
             {/* Line Items Table using Shared TradeLineItemsTable */}
@@ -633,6 +640,7 @@ export const TradeDocumentForm: React.FC<TradeDocumentFormProps> = ({
                   label={t(text.discountLabel)}
                   value={discount ? String(discount) : ""}
                   onChange={(val) => setDiscount(Number(val) || 0)}
+                  navAnchor="after-items"
                 />
 
                 <CurrencyInput
@@ -671,6 +679,21 @@ export const TradeDocumentForm: React.FC<TradeDocumentFormProps> = ({
                   setSignatureDesignation(typeof val === "string" ? val : (val as any)?.target?.value || "")
                 }
                 placeholder={t(text.signatureDesignationPlaceholder)}
+              />
+            </div>
+
+            {/* Primary action at the end of the keyboard flow: Enter on the last field moves here,
+                Enter here submits (the header button sits outside the form and is skipped). */}
+            <div className="ui-card flex items-center p-2 sm:p-2.5">
+              <Button
+                type="submit"
+                label={isEdit ? t(text.updateLabel) : t(text.saveLabel)}
+                color="var(--primary-color)"
+                hoverColor="var(--primary-color-hover)"
+                icon={<FaSave className="text-white text-xs" />}
+                isLoading={isSubmitting}
+                disabled={isSubmitting}
+                buttonClass="flex-1 !w-auto justify-center !py-2 text-[length:var(--ui-font-size-sm)] font-semibold !text-white"
               />
             </div>
           </aside>
