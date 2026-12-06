@@ -231,7 +231,7 @@ export const KpiCardsGrid: React.FC<KpiCardsGridProps> = ({ data }) => {
                 {formatCurrency(data.denaPawnaDena ?? data.denaPawnaPabo ?? 0)}
               </p>
               <p className="text-xs sm:text-[13px] font-medium truncate opacity-90">
-                {t("Dena Pawna (Dena)", "Dena Pawna (Dena)")}
+                {t("Dena", "Dena")}
               </p>
             </div>
             <div className="text-3xl sm:text-4xl shrink-0 opacity-80 group-hover:scale-110 transition-all ease-in duration-300">
@@ -254,7 +254,7 @@ export const KpiCardsGrid: React.FC<KpiCardsGridProps> = ({ data }) => {
                 {formatCurrency(data.denaPawnaPawna ?? data.denaPawnaDibo ?? 0)}
               </p>
               <p className="text-xs sm:text-[13px] font-medium truncate opacity-90">
-                {t("Dena Pawna (Pawna)", "Dena Pawna (Pawna)")}
+                {t("Pawna", "Pawna")}
               </p>
             </div>
             <div className="text-3xl sm:text-4xl shrink-0 opacity-80 group-hover:scale-110 transition-all ease-in duration-300">
