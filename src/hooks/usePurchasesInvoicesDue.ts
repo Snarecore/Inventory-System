@@ -1,5 +1,6 @@
 import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import { purchasesInvoicesDueQueryKey } from "@/config/query-key";
+import { pickArray } from "@/utils/api-response-utils";
 import { fetchPurchasesInvoicesDueResponse } from "@/services/trade-finance-query-service";
 import type { PurchaseInvoiceDueItem } from "@/types/payment.types";
 
@@ -9,13 +10,7 @@ import type { PurchaseInvoiceDueItem } from "@/types/payment.types";
 export const normalizePurchasesInvoicesDue = (raw: any): PurchaseInvoiceDueItem[] => {
   if (!raw) return [];
 
-  const list: any[] = Array.isArray(raw)
-    ? raw
-    : Array.isArray(raw?.data)
-    ? raw.data
-    : Array.isArray(raw?.invoicesDueList)
-    ? raw.invoicesDueList
-    : [];
+  const list: any[] = pickArray(raw, ["data", "invoicesDueList"]);
 
   return list
     .filter((inv: any) => inv && (inv.invoiceNo || inv.purchaseNo || inv.orderNo))

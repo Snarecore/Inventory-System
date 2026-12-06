@@ -1,6 +1,8 @@
 import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import moment from "moment";
 import { customerLedgerQueryKey } from "@/config/query-key";
+import { extractPartyRecords, pickArray } from "@/utils/api-response-utils";
+import { formatLedgerDate } from "@/utils/date-utils";
 import { buildAccessUser } from "@/utils/access-user";
 import { fetchCustomerLedgerResponse } from "@/services/trade-finance-query-service";
 import type {
@@ -9,46 +11,6 @@ import type {
   CustomerLedgerStats,
   CustomerLedgerBreakdownItem,
 } from "@/types/customer-ledger.types";
-
-type PartyLookupEntry = Record<string, unknown>;
-
-const extractPartyRecords = (
-  response: unknown,
-  collectionKeys: string[]
-): PartyLookupEntry[] => {
-  if (Array.isArray(response)) {
-    return response.filter(
-      (item): item is PartyLookupEntry =>
-        Boolean(item) && typeof item === "object" && !Array.isArray(item)
-    );
-  }
-  if (!response || typeof response !== "object") return [];
-
-  const record = response as Record<string, unknown>;
-  for (const key of collectionKeys) {
-    const collection = record[key];
-    if (Array.isArray(collection)) return extractPartyRecords(collection, collectionKeys);
-  }
-  return extractPartyRecords(record.data, collectionKeys);
-};
-
-/**
- * Formats any date into strict API requirement format (DD-MM-YYYY)
- */
-export const formatLedgerDate = (dateStr?: string, defaultDate: string = ""): string => {
-  if (!dateStr || dateStr.trim() === "" || dateStr === "ALL") return defaultDate;
-  const trimmed = dateStr.trim();
-  // Already in DD-MM-YYYY
-  if (/^\d{2}-\d{2}-\d{4}$/.test(trimmed)) return trimmed;
-  // In ISO YYYY-MM-DD
-  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-    const [y, m, d] = trimmed.split("-");
-    return `${d}-${m}-${y}`;
-  }
-  const m = moment(trimmed);
-  if (m.isValid()) return m.format("DD-MM-YYYY");
-  return defaultDate;
-};
 
 /**
  * Resolves the true customerId from customer records, salesList, or partyList
@@ -109,17 +71,7 @@ export const resolveCustomerId = (
 export const normalizeCustomerLedger = (raw: any): CustomerLedgerEntry[] => {
   if (!raw) return [];
 
-  const list: any[] = Array.isArray(raw)
-    ? raw
-    : Array.isArray(raw?.data)
-    ? raw.data
-    : Array.isArray(raw?.customerLedger)
-    ? raw.customerLedger
-    : Array.isArray(raw?.ledger)
-    ? raw.ledger
-    : Array.isArray(raw?.reportData)
-    ? raw.reportData
-    : [];
+  const list: any[] = pickArray(raw, ["data", "customerLedger", "ledger", "reportData"]);
 
   return list.map((item: any) => {
     const debit = Number(item.debit ?? item.salesAmount ?? 0);

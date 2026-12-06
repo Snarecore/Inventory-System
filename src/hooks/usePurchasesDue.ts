@@ -1,5 +1,6 @@
 import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import { purchasesDueQueryKey } from "@/config/query-key";
+import { pickArray } from "@/utils/api-response-utils";
 import { fetchPurchasesDueResponse } from "@/services/trade-finance-query-service";
 import type { SupplierDueItem } from "@/types/payment.types";
 
@@ -9,15 +10,7 @@ import type { SupplierDueItem } from "@/types/payment.types";
 export const normalizePurchasesDue = (raw: any): SupplierDueItem[] => {
   if (!raw) return [];
 
-  const list: any[] = Array.isArray(raw)
-    ? raw
-    : Array.isArray(raw?.data)
-    ? raw.data
-    : Array.isArray(raw?.supplierDueList)
-    ? raw.supplierDueList
-    : Array.isArray(raw?.purchaseDueList)
-    ? raw.purchaseDueList
-    : [];
+  const list: any[] = pickArray(raw, ["data", "supplierDueList", "purchaseDueList"]);
 
   return list.map((item: any) => {
     const supplierId = item.supplierId || item.id || "";

@@ -1,37 +1,21 @@
 import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import { collectionReportQueryKey } from "@/config/query-key";
+import { pickArray } from "@/utils/api-response-utils";
+import { toApiDate } from "@/utils/date-utils";
 import { buildAccessUser } from "@/utils/access-user";
 import { getUserInfo } from "@/utils/auth-storage";
 import { fetchCollectionReportResponse } from "@/services/trade-finance-query-service";
 import type { CollectionReportItem } from "@/types/collection.types";
 
 export interface CollectionReportFilterParams {
-  startDate?: string; // YYYY-MM-DD
-  endDate?: string;   // YYYY-MM-DD
+  startDate?: string;
+  endDate?: string;   
 }
-
-export const toApiDate = (isoDate?: string): string => {
-  if (!isoDate || !isoDate.includes("-")) return "";
-  const parts = isoDate.split("-");
-  if (parts.length === 3) {
-    const [year, month, day] = parts;
-    return `${day}-${month}-${year}`;
-  }
-  return isoDate;
-};
 
 export const normalizeCollectionReport = (raw: any): CollectionReportItem[] => {
   if (!raw) return [];
 
-  const list: any[] = Array.isArray(raw)
-    ? raw
-    : Array.isArray(raw?.data)
-    ? raw.data
-    : Array.isArray(raw?.reportData)
-    ? raw.reportData
-    : Array.isArray(raw?.collectionList)
-    ? raw.collectionList
-    : [];
+  const list: any[] = pickArray(raw, ["data", "reportData", "collectionList"]);
 
   return list.map((item: any) => {
     const rawDetails = Array.isArray(item.details)
