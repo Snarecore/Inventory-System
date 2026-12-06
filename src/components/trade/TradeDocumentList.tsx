@@ -421,7 +421,7 @@ export const TradeDocumentList: React.FC<TradeDocumentListProps> = ({ docType })
                         {sl}
                       </td>
                       <td className="py-2 px-2.5 text-xs font-semibold tabular-nums text-[var(--ui-text)] whitespace-nowrap">
-                        {item.localId ?? item.local_id ?? "—"}
+                        {item.id ?? "—"}
                       </td>
                       <td className="py-2 px-2.5 text-xs font-normal text-[var(--ui-text)] whitespace-nowrap">
                         {partyName(item) ||
