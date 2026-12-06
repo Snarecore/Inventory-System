@@ -98,7 +98,7 @@ const TRADE_DOCUMENT_CONFIG: Record<TradeDocumentType, TradeDocumentConfig> = {
     defaultUnit: "Pcs",
     getProductPrice: (product) => Number(product.sellPrice || 0),
     listPath: "/admin/quotations",
-    metaGridClass: "grid grid-cols-1 gap-2.5 sm:grid-cols-3",
+    metaGridClass: "grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4",
     notePresets: [
       "• This quotation is valid for 7 days.",
       "• Delivery upon full payment.",
@@ -232,6 +232,16 @@ export const TradeDocumentForm: React.FC<TradeDocumentFormProps> = ({
         }, 0) + 1
       : 1;
   }, [documentList]);
+
+  const nextId = useMemo(() => {
+    return documentList.length > 0
+      ? documentList.reduce((max, item: any) => {
+          const val = Number(item.id) || 0;
+          return val > max ? val : max;
+        }, 0) + 1
+      : 1;
+  }, [documentList]);
+  const displayRefId = initialData?.id ?? nextId;
 
   const [userSelectedParty, setUserSelectedParty] = useState<PartyItem | null | undefined>(undefined);
   const selectedParty = useMemo(() => {
@@ -476,7 +486,13 @@ export const TradeDocumentForm: React.FC<TradeDocumentFormProps> = ({
     >
       {/* Top Header Bar */}
       <TradeFormHeader
-        title={isEdit ? text.headerEdit : text.headerCreate}
+        title={
+          docType === "workOrder"
+            ? `${t(isEdit ? text.headerEdit : text.headerCreate)} (#${displayRefId})`
+            : isEdit
+            ? text.headerEdit
+            : text.headerCreate
+        }
         onReset={handleReset}
         onCancel={() => navigate(cfg.listPath)}
         extraActions={
@@ -518,18 +534,20 @@ export const TradeDocumentForm: React.FC<TradeDocumentFormProps> = ({
                   autoFocus
                 />
 
-                {/* Local Ref / ID (auto-generated, read-only so keyboard navigation skips it) */}
-                <TextInput
-                  label={t(text.refLabel)}
-                  required
-                  type="number"
-                  size="sm"
-                  value={localId}
-                  readOnly
-                  tabIndex={-1}
-                  wrapperClass="!bg-[var(--ui-border)] cursor-default"
-                  inputClass="font-bold tabular-nums !cursor-default pointer-events-none select-none"
-                />
+                {/* Ref ID (shown in grid for quotation; shown in header for workOrder) */}
+                {docType !== "workOrder" && (
+                  <TextInput
+                    label={t(text.refLabel)}
+                    required
+                    type="number"
+                    size="sm"
+                    value={displayRefId}
+                    readOnly
+                    tabIndex={-1}
+                    wrapperClass="!bg-[var(--ui-border)] cursor-default"
+                    inputClass="font-bold tabular-nums !cursor-default pointer-events-none select-none"
+                  />
+                )}
 
                 {/* Document Date */}
                 <div>
@@ -564,14 +582,11 @@ export const TradeDocumentForm: React.FC<TradeDocumentFormProps> = ({
                     />
                   </div>
                 )}
-              </div>
-
-              {/* Party Address */}
-              <div className="mt-2">
+                {/* Party Address */}
                 <TextInput
                   label={t(text.addressLabel)}
                   size="sm"
-                  placeholder={t(text.addressPlaceholder)}
+                  placeholder={t("Address")}
                   value={partyAddress}
                   onChange={(val) =>
                     setPartyAddress(typeof val === "string" ? val : (val as any)?.target?.value || "")
