@@ -1,5 +1,10 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { menu } from "@/navigation/sidebar";
+import {
+    isRestrictedNavigationItem,
+    mapAppMenuToNavigation,
+} from "@/navigation/app-menu-navigation";
+import { useAppMenuQuery } from "@/hooks/useAppMenuQuery";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { MotionDiv } from "@/utils/framer.motion";
 import {
@@ -15,6 +20,7 @@ import {
     FaChevronRight,
     FaCircle,
     FaCrown,
+    FaLock,
 } from "react-icons/fa";
 import { getUserInfo, removeStoredUser } from "@/utils/auth-storage";
 import { showSuccessToast } from "@/utils/toast-utils";
@@ -27,7 +33,6 @@ import logoImg from "@/assets/logo.jpeg";
 import BranchSwitcher from "@/components/admin/BranchSwitcher";
 import NoticeBell from "@/components/admin/NoticeBell";
 import { usePermission } from "@/hooks/usePermission";
-import { canAccessMenuItem } from "@/utils/permission-utils";
 import { useTranslation } from "react-i18next";
 
 const MenuItem = ({
@@ -68,11 +73,20 @@ const Header = ({ sidebarClick }: { sidebarClick: boolean }) => {
         setOverrides({ colorMode: isDark ? "light" : "dark" });
     };
 
-    const { permissions, isAdmin } = usePermission();
-    const { t } = useTranslation();
+    const { isAdmin } = usePermission();
+    const { t, i18n } = useTranslation();
+    const {
+        data: apiMenuItems = [],
+        isPending: isAppMenuPending,
+        error: appMenuError,
+    } = useAppMenuQuery();
+    const apiMenu = useMemo(
+        () => mapAppMenuToNavigation(menu, apiMenuItems),
+        [apiMenuItems]
+    );
 
     const filteredMenu = useMemo(() => {
-        return menu
+        return apiMenu
             .map((section) => {
                 // Strict multi-tenant security: non-admins cannot manage employees, branches, or system administration
                 if (!isAdmin && (section.sectionName === "Administration" || section.sectionName === "System")) {
@@ -82,24 +96,14 @@ const Header = ({ sidebarClick }: { sidebarClick: boolean }) => {
                 const items = section.items
                     .map((item) => {
                         // Strict multi-tenant security: non-admins cannot manage branches or system administration
-                        if (
-                            !isAdmin &&
-                            (item.path?.includes("/branches") ||
-                                item.name === "Branch Management" ||
-                                item.name === "Administration" ||
-                                item.name === "Roles & Permissions" ||
-                                item.path?.includes("/roles") ||
-                                item.path?.includes("/users"))
-                        ) {
-                            return null;
-                        }
-
-                        if (!canAccessMenuItem(item, permissions, isAdmin)) {
+                        if (!isAdmin && isRestrictedNavigationItem(item)) {
                             return null;
                         }
 
                         if (item.subItems && item.subItems.length > 0) {
-                            const sub = item.subItems.filter((s) => canAccessMenuItem(s, permissions, isAdmin));
+                            const sub = item.subItems.filter(
+                                (subItem) => isAdmin || !isRestrictedNavigationItem(subItem)
+                            );
                             if (sub.length === 0) return null;
                             return { ...item, subItems: sub };
                         }
@@ -111,8 +115,13 @@ const Header = ({ sidebarClick }: { sidebarClick: boolean }) => {
                 if (items.length === 0) return null;
                 return { ...section, items: items as any[] };
             })
-            .filter(Boolean) as typeof menu;
-    }, [isAdmin, permissions]);
+            .filter((section) => section !== null);
+    }, [apiMenu, isAdmin]);
+
+    const getMenuLabel = (item: { name: string; apiNameEn?: string; apiNameBn?: string }) =>
+        i18n.resolvedLanguage?.toLowerCase().startsWith("bn")
+            ? item.apiNameBn || t(item.name)
+            : item.apiNameEn || t(item.name);
 
     const userInfo = getUserInfo();
     const displayName = userProfile?.fullName || userInfo?.fullName || "Admin";
@@ -242,7 +251,7 @@ const Header = ({ sidebarClick }: { sidebarClick: boolean }) => {
                                             shape="rounded"
                                         />
                                         <div className="flex items-center gap-1.5 min-w-0">
-                                            <span className="text-xs font-semibold text-gray-800 dark:text-[var(--ui-text)] truncate">
+                                            <span className="text-xs font-semibold text-black dark:text-[var(--ui-text)] truncate">
                                                 {displayName}
                                             </span>
                                             <Badge variant="primary" size="sm" className="text-[9px] px-1.5 py-0.5 uppercase tracking-wider shrink-0">
@@ -285,6 +294,16 @@ const Header = ({ sidebarClick }: { sidebarClick: boolean }) => {
                             }`}
                     >
                         <div className="p-4">
+                            {isAppMenuPending && (
+                                <p className="px-2 py-3 text-xs text-gray-500" role="status">
+                                    Loading menu...
+                                </p>
+                            )}
+                            {appMenuError && (
+                                <p className="px-2 py-3 text-xs text-red-600" role="alert">
+                                    {appMenuError instanceof Error ? appMenuError.message : "Failed to load menu"}
+                                </p>
+                            )}
                             {filteredMenu.map((section) => (
                                 <div key={section.sectionName} className="p-2 mb-2">
                                     <p className="text-[12px] text-[#092c4c] font-bold mb-2">
@@ -297,22 +316,34 @@ const Header = ({ sidebarClick }: { sidebarClick: boolean }) => {
                                         );
                                         const isOpen = openSubMenu === item.id;
                                         const Icon = item.icon;
+                                        const isLocked = item.isLock === true;
+                                        const label = getMenuLabel(item);
+                                        const menuIcon = item.iconUrl ? (
+                                            <img src={item.iconUrl} alt="" className="h-[18px] w-[18px] object-contain" />
+                                        ) : (
+                                            <Icon />
+                                        );
 
                                         return (
                                             <div key={item.id}>
                                                 {item.subItems && item.subItems.length > 0 ? (
                                                     <div
                                                         onClick={() => {
+                                                            if (isLocked) return;
                                                             toggleSubMenu(item.id);
                                                             if (item.path) {
                                                                 navigate(item.path);
                                                                 closeSidebarWithTransition();
                                                             }
                                                         }}
-                                                        className={`w-full group px-[12px] py-[8px] flex items-center justify-between cursor-pointer rounded-md transition-all mb-[2px] ${isOpen || isParentActive
+                                                        aria-disabled={isLocked}
+                                                        title={isLocked ? `${label} (locked)` : undefined}
+                                                        className={`w-full group px-[12px] py-[8px] flex items-center justify-between rounded-md transition-all mb-[2px] ${isLocked
+                                                            ? "cursor-not-allowed opacity-60"
+                                                            : `cursor-pointer ${isOpen || isParentActive
                                                             ? "bg-[#FFF7F0] text-[var(--color-primary)]"
                                                             : "hover:bg-gray-100"
-                                                            }`}
+                                                            }`}`}
                                                     >
                                                         <div className="flex items-center gap-2">
                                                             <span
@@ -321,7 +352,7 @@ const Header = ({ sidebarClick }: { sidebarClick: boolean }) => {
                                                                     : "text-[#5b6670] group-hover:text-[var(--color-primary)]"
                                                                     }`}
                                                             >
-                                                                <Icon />
+                                                                {menuIcon}
                                                             </span>
                                                             <span
                                                                 className={`text-[14px] font-medium transition-all ${isOpen || isParentActive
@@ -329,12 +360,14 @@ const Header = ({ sidebarClick }: { sidebarClick: boolean }) => {
                                                                     : "text-[#5b6670] group-hover:text-[var(--color-primary)]"
                                                                     }`}
                                                             >
-                                                                {t(item.name)}
+                                                                {label}
                                                             </span>
                                                         </div>
 
                                                         <span className="text-xs bg-gray-100 rounded-full p-1.5 flex items-center justify-center">
-                                                            {isOpen ? (
+                                                            {isLocked ? (
+                                                                <FaLock className="text-gray-500" />
+                                                            ) : isOpen ? (
                                                                 <FaChevronDown className="text-[var(--color-primary)] text-[10px]" />
                                                             ) : (
                                                                 <FaChevronRight className="text-gray-600 text-[10px]" />
@@ -342,6 +375,19 @@ const Header = ({ sidebarClick }: { sidebarClick: boolean }) => {
                                                         </span>
                                                     </div>
                                                 ) : (
+                                                    isLocked ? (
+                                                    <div
+                                                        aria-disabled="true"
+                                                        title={`${label} (locked)`}
+                                                        className="w-full group px-[12px] py-[8px] flex items-center justify-between cursor-not-allowed rounded-md transition-all mb-[2px] opacity-60"
+                                                    >
+                                                        <div className="flex items-center gap-2">
+                                                            <span className="text-[18px] text-[#5b6670]">{menuIcon}</span>
+                                                            <span className="text-[14px] font-medium text-[#5b6670]">{label}</span>
+                                                        </div>
+                                                        <FaLock className="mr-1 text-gray-500" />
+                                                    </div>
+                                                    ) : (
                                                     <Link
                                                         to={item.path}
                                                         onClick={closeSidebarWithTransition}
@@ -357,7 +403,7 @@ const Header = ({ sidebarClick }: { sidebarClick: boolean }) => {
                                                                     : "text-[#5b6670] group-hover:text-[var(--color-primary)]"
                                                                     }`}
                                                             >
-                                                                <Icon />
+                                                                {menuIcon}
                                                             </span>
                                                             <span
                                                                 className={`text-[14px] font-medium transition-all ${pathname === item.path
@@ -365,19 +411,38 @@ const Header = ({ sidebarClick }: { sidebarClick: boolean }) => {
                                                                     : "text-[#5b6670] group-hover:text-[var(--color-primary)]"
                                                                     }`}
                                                             >
-                                                                {t(item.name)}
+                                                                {label}
                                                             </span>
                                                         </div>
                                                     </Link>
+                                                    )
                                                 )}
 
                                                 {Boolean(item.subItems && item.subItems.length > 0) && isOpen && (
                                                     <ul>
                                                         {item.subItems?.map((subItem) => {
                                                             const isActive = pathname === subItem.path;
+                                                            const label = getMenuLabel(subItem);
                                                             return (
                                                                 <li
                                                                     key={subItem.id}>
+                                                                    {subItem.isLock ? (
+                                                                    <span
+                                                                        aria-disabled="true"
+                                                                        title={`${label} (locked)`}
+                                                                        className="flex w-full items-center justify-between rounded-md pl-6 py-2.5 pr-2 text-[13px] text-gray-400 cursor-not-allowed"
+                                                                    >
+                                                                        <span className="flex justify-start items-center gap-2">
+                                                                            {subItem.iconUrl ? (
+                                                                                <img src={subItem.iconUrl} alt="" className="h-3 w-3 shrink-0 object-contain" />
+                                                                            ) : (
+                                                                                <FaCircle className="text-[7px]" />
+                                                                            )}
+                                                                            {label}
+                                                                        </span>
+                                                                        <FaLock className="mr-1" size={11} />
+                                                                    </span>
+                                                                    ) : (
                                                                     <Link
                                                                         to={subItem.path}
                                                                         onClick={closeSidebarWithTransition}
@@ -386,10 +451,15 @@ const Header = ({ sidebarClick }: { sidebarClick: boolean }) => {
                                                                             ${isActive ? "text-[var(--color-primary)] font-medium" : "text-[#646b72]"}`}
                                                                     >
                                                                         <span className="flex justify-start items-center gap-2">
-                                                                            <FaCircle className="text-[7px]" />
-                                                                            {t(subItem.name)}
+                                                                            {subItem.iconUrl ? (
+                                                                                <img src={subItem.iconUrl} alt="" className="h-3 w-3 shrink-0 object-contain" />
+                                                                            ) : (
+                                                                                <FaCircle className="text-[7px]" />
+                                                                            )}
+                                                                            {label}
                                                                         </span>
                                                                     </Link>
+                                                                    )}
                                                                 </li>
                                                             )
                                                         })}
@@ -440,7 +510,7 @@ const Header = ({ sidebarClick }: { sidebarClick: boolean }) => {
                                 size="sm"
                                 shape="rounded"
                             />
-                            <span className="text-sm font-medium text-gray-800 dark:text-[var(--ui-text)]">
+                            <span className="text-sm font-medium text-black dark:text-[var(--ui-text)]">
                                 {displayName}
                             </span>
                             <FaChevronDown
@@ -471,7 +541,7 @@ const Header = ({ sidebarClick }: { sidebarClick: boolean }) => {
                                 shape="rounded"
                             />
                             <div className="flex items-center gap-1.5 min-w-0">
-                                <span className="text-xs font-semibold text-gray-800 dark:text-[var(--ui-text)] truncate">
+                                <span className="text-xs font-semibold text-black dark:text-[var(--ui-text)] truncate">
                                     {displayName}
                                 </span>
                                 <span className="text-[9px] font-bold text-white bg-[#009fe3] px-2 py-0.5 rounded-full uppercase tracking-wider shrink-0 shadow-2xs">

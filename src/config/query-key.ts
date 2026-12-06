@@ -84,6 +84,7 @@ export const referralWithdrawalsQueryKey = "referral-withdrawals";
 export const referralEarningsQueryKey = "referral-earnings";
 export const referralTransactionsQueryKey = "referral-transactions";
 export const noticesQueryKey = "notices";
+export const appMenuQueryKey = "get-app-menu";
 
 export const quotationListQueryKey = "view-quotation";
 export const saveQuotationQueryKey = "save-quotation";

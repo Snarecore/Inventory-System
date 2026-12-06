@@ -211,6 +211,9 @@
         "listUrl": "notices",
         "markReadUrl": "notices"
     },
+    "appMenu": {
+        "getAppMenuUrl": "get-app-menu"
+    },
     "quotation": {
         "saveQuotationUrl": "save-quotation",
         "updateQuotationUrl": "update-quotation",

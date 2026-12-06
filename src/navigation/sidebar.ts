@@ -16,8 +16,40 @@ import {
 	FaLandmark,
 	FaPaperPlane,
 } from "react-icons/fa";
+import type { IconType } from "react-icons";
 
-export const menu = [
+export interface NavigationSubItem {
+	id: number;
+	name: string;
+	title?: string;
+	apiNameEn?: string;
+	apiNameBn?: string;
+	iconUrl?: string;
+	path: string;
+	permissionKey?: string;
+	isLock?: boolean;
+}
+
+export interface NavigationMenuItem {
+	id: number;
+	name: string;
+	title?: string;
+	apiNameEn?: string;
+	apiNameBn?: string;
+	iconUrl?: string;
+	icon: IconType;
+	path: string;
+	permissionKey?: string;
+	subItems: NavigationSubItem[];
+	isLock?: boolean;
+}
+
+export interface NavigationSection {
+	sectionName: string;
+	items: NavigationMenuItem[];
+}
+
+export const menu: NavigationSection[] = [
 	{
 		sectionName: "Main",
 		items: [
@@ -100,13 +132,12 @@ export const menu = [
 		items: [
 			{
 				id: 4,
-				name: "Inventory",
-				title: "Inventory",
+				name: "Product",
+				title: "Product",
 				icon: FaBoxes,
 				path: "/admin/products",
 				permissionKey: "inventory.view",
 				subItems: [
-					{ id: 301, name: "Product", path: "/admin/products", permissionKey: "products.view" },
 					{ id: 302, name: "Create Product", path: "/admin/create-product", permissionKey: "products.create.view" },
 					{ id: 37, name: "Stock Adjustment", path: "/admin/inventory/adjustment", permissionKey: "inventory.adjustment.view" },
 				],

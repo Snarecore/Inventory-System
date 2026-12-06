@@ -80,6 +80,7 @@ GET  /get-usertrack-dashboard
 GET  /recent-users
 GET  /user-feedback
 GET  /user-feedback-by-user
+GET  /get-app-menu?accountType={PERSONAL|BUSINESS|ALL}&userId={optional}
 GET  /public/* (cms)
 DELETE /employee-branch-permissions/{id}
 ```
@@ -123,6 +124,18 @@ envelope-গুলো reject করুন, আর feature hook-এ user feedback
 `src/services/api-service.ts` stored token থাকলে `Authorization: Bearer <token>` header
 যোগ করে। Business endpoint-এ `accessUser` body-ও লাগতে পারে; endpoint contract অনুযায়ী
 `buildAccessUser()` ব্যবহার করুন।
+
+---
+
+### App menu — `GET /get-app-menu`
+
+The app menu query always includes `accountType` (`PERSONAL`, `BUSINESS`, or `ALL`).
+`userId` is optional and asks the API to include that user's package and granted-menu
+state. The response puts the selected account information in `data` and the menu rows
+in `data.menus`; rows provide localized labels, icons (`menuIcone`), `accountType`,
+status, sort order, and lock state. Only active rows matching the requested account
+type are shown. The sidebar uses `isLock: true` to disable navigation; route targets
+come from the frontend navigation configuration.
 
 ---
 
