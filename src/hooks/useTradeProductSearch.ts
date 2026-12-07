@@ -27,7 +27,8 @@ export const useTradeProductSearch = ({
   // that trailing Enter must not be treated as "leave the search field".
   const lastAutoAddAtRef = useRef(0);
   // Keyboard highlight inside the results list (up / down move it, Enter picks it).
-  const [highlightedIndex, setHighlightedIndex] = useState(0);
+  // -1 = nothing highlighted yet, so the first Down lands on the first product instead of the second.
+  const [highlightedIndex, setHighlightedIndex] = useState(-1);
   // True once the user moved the highlight with the arrows for the current query.
   const highlightMovedRef = useRef(false);
   // Whenever the list closes (Okay button, outside click, Escape...), forget the old highlight
@@ -35,7 +36,7 @@ export const useTradeProductSearch = ({
   const [prevDropdownOpen, setPrevDropdownOpen] = useState(isDropdownOpen);
   if (prevDropdownOpen !== isDropdownOpen) {
     setPrevDropdownOpen(isDropdownOpen);
-    if (!isDropdownOpen) setHighlightedIndex(0);
+    if (!isDropdownOpen) setHighlightedIndex(-1);
   }
   useEffect(() => {
     if (!isDropdownOpen) highlightMovedRef.current = false;
@@ -217,10 +218,13 @@ export const useTradeProductSearch = ({
     [filteredProducts, searchQuery, allProducts, onToggleProduct, onAddProduct]
   );
 
-  const safeHighlightedIndex = Math.min(highlightedIndex, Math.max(0, filteredProducts.length - 1));
+  const safeHighlightedIndex =
+    highlightedIndex < 0 || filteredProducts.length === 0
+      ? -1
+      : Math.min(highlightedIndex, filteredProducts.length - 1);
 
   const resetHighlight = useCallback(() => {
-    setHighlightedIndex(0);
+    setHighlightedIndex(-1);
     highlightMovedRef.current = false;
   }, []);
 
@@ -278,6 +282,8 @@ export const useTradeProductSearch = ({
         highlightMovedRef.current = true;
         const last = filteredProducts.length - 1;
         setHighlightedIndex((prev) => {
+          // Nothing highlighted yet: the first arrow press selects the first product.
+          if (prev < 0) return 0;
           const current = Math.min(prev, last);
           return e.key === "ArrowDown" ? Math.min(current + 1, last) : Math.max(current - 1, 0);
         });

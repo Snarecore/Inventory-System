@@ -64,6 +64,15 @@ export const TradeDueInvoiceAllocationTable: React.FC<TradeDueInvoiceAllocationT
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [dateFilter, setDateFilter] = useState<string>("");
 
+  // Enter on a bill checkbox ticks / unticks it (like Space) instead of letting the form-wide
+  // Enter navigation jump to the next field. Up / Down still move between the bills.
+  const handleCheckboxKeyDown = (e: React.KeyboardEvent<HTMLInputElement>, toggle: () => void) => {
+    if (e.key !== "Enter" || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
+    e.preventDefault();
+    e.stopPropagation();
+    toggle();
+  };
+
   const isCustomer = partyType === "customer";
   const dateColHeader = isCustomer ? t("Sale Date") : t("Purchase Date");
   const billColHeader = isCustomer ? t("Invoice No") : t("Bill No");
@@ -196,6 +205,7 @@ export const TradeDueInvoiceAllocationTable: React.FC<TradeDueInvoiceAllocationT
                     type="checkbox"
                     checked={isAllSelected}
                     onChange={onToggleSelectAll}
+                    onKeyDown={(e) => handleCheckboxKeyDown(e, onToggleSelectAll)}
                     className="rounded border-[var(--ui-border-strong)] text-[var(--primary-color)] focus:ring-0 cursor-pointer"
                     title={t("Select / Unselect All Bills")}
                   />
@@ -242,7 +252,7 @@ export const TradeDueInvoiceAllocationTable: React.FC<TradeDueInvoiceAllocationT
                     <tr
                       key={invNo}
                       onClick={() => onToggleInvoice(invNo)}
-                      className={`hover:bg-[var(--ui-surface-muted)]/60 cursor-pointer transition-colors ${
+                      className={`hover:bg-[var(--ui-surface-muted)]/60 cursor-pointer transition-colors focus-within:outline focus-within:outline-1 focus-within:-outline-offset-1 focus-within:outline-[var(--primary-color)] focus-within:bg-[var(--primary-color)]/10 ${
                         isChecked ? "bg-[var(--primary-color)]/5" : ""
                       }`}
                     >
@@ -255,7 +265,9 @@ export const TradeDueInvoiceAllocationTable: React.FC<TradeDueInvoiceAllocationT
                           type="checkbox"
                           checked={isChecked}
                           onChange={() => onToggleInvoice(invNo)}
-                          className="rounded border-[var(--ui-border-strong)] text-[var(--primary-color)] focus:ring-0 cursor-pointer"
+                          onKeyDown={(e) => handleCheckboxKeyDown(e, () => onToggleInvoice(invNo))}
+                          // Keeps the focused row clear of the sticky header while scrolling with the arrows.
+                          className="scroll-mt-9 rounded border-[var(--ui-border-strong)] text-[var(--primary-color)] focus:ring-0 cursor-pointer"
                         />
                       </td>
 

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import moment from "moment";
 import {
@@ -40,6 +40,14 @@ export const TradeInvoiceReturnSelector: React.FC<TradeInvoiceReturnSelectorProp
   const { t } = useTranslation();
   const isSale = mode === "sale";
   const [searchQuery, setSearchQuery] = useState("");
+  // Keyboard highlight in the invoice list: -1 = none yet, so the first Down lands on the first invoice.
+  const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const handleSearchChange = (val: string) => {
+    setSearchQuery(val);
+    setHighlightedIndex(-1);
+  };
 
   // Extract ONLY returnable candidate invoices (strictly filter out returns and already returned invoices)
   const candidateInvoices = useMemo(() => {
@@ -106,6 +114,54 @@ export const TradeInvoiceReturnSelector: React.FC<TradeInvoiceReturnSelectorProp
     return list.slice(0, 30); // Show up to 30 most relevant returnable invoices
   }, [candidateInvoices, searchQuery, isSale]);
 
+  const safeHighlightedIndex =
+    highlightedIndex < 0 || filteredInvoices.length === 0
+      ? -1
+      : Math.min(highlightedIndex, filteredInvoices.length - 1);
+
+  // Keep the keyboard-highlighted invoice in view while up / down move through the list.
+  useEffect(() => {
+    if (safeHighlightedIndex < 0) return;
+    listRef.current
+      ?.querySelector<HTMLElement>(`[data-invoice-index="${safeHighlightedIndex}"]`)
+      ?.scrollIntoView({ block: "nearest" });
+  }, [safeHighlightedIndex]);
+
+  // Up / Down walk the invoice list and Enter loads the highlighted one. preventDefault keeps the
+  // form-wide Enter / Arrow navigation from jumping past the list to the fields below.
+  const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    const count = filteredInvoices.length;
+    if (count === 0) return;
+
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      setHighlightedIndex((prev) => {
+        const current = prev < 0 ? -1 : Math.min(prev, count - 1);
+        if (current < 0) return 0;
+        return e.key === "ArrowDown" ? Math.min(current + 1, count - 1) : Math.max(current - 1, 0);
+      });
+      return;
+    }
+
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (safeHighlightedIndex >= 0) {
+        onSelectOrder(filteredInvoices[safeHighlightedIndex]);
+      } else if (count === 1) {
+        onSelectOrder(filteredInvoices[0]);
+      } else {
+        // Nothing picked yet: highlight the first invoice; the next Enter loads it.
+        setHighlightedIndex(0);
+      }
+      return;
+    }
+
+    if (e.key === "Escape" && safeHighlightedIndex >= 0) {
+      e.preventDefault();
+      setHighlightedIndex(-1);
+    }
+  };
+
   // If order is already selected, this component renders in "compact / change" mode
   if (selectedOrder) {
     return (
@@ -135,7 +191,8 @@ export const TradeInvoiceReturnSelector: React.FC<TradeInvoiceReturnSelectorProp
         <input
           type="text"
           value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
+          onChange={(e) => handleSearchChange(e.target.value)}
+          onKeyDown={handleSearchKeyDown}
           placeholder={
             isSale
               ? t("Search sales invoice (#000354, 017..., customer name)...")
@@ -147,7 +204,7 @@ export const TradeInvoiceReturnSelector: React.FC<TradeInvoiceReturnSelectorProp
         {searchQuery && (
           <button
             type="button"
-            onClick={() => setSearchQuery("")}
+            onClick={() => handleSearchChange("")}
             className="absolute inset-y-0 right-0 pr-3 flex items-center text-[var(--ui-text-muted)] hover:text-[var(--ui-text)] cursor-pointer"
             title="Clear search"
           >
@@ -169,7 +226,7 @@ export const TradeInvoiceReturnSelector: React.FC<TradeInvoiceReturnSelectorProp
           </span>
         </div>
 
-        <div className="max-h-[340px] overflow-y-auto overflow-x-auto divide-y divide-[var(--ui-border)]">
+        <div ref={listRef} className="max-h-[340px] overflow-y-auto overflow-x-auto divide-y divide-[var(--ui-border)]">
           {isLoading && filteredInvoices.length === 0 ? (
             <div className="p-8 text-center flex flex-col items-center justify-center gap-2 text-[var(--ui-text-muted)]">
               <FaSpinner className="animate-spin text-[var(--primary-color)] text-lg" />
@@ -193,8 +250,13 @@ export const TradeInvoiceReturnSelector: React.FC<TradeInvoiceReturnSelectorProp
               return (
                 <div
                   key={inv.id || invNo || idx}
+                  data-invoice-index={idx}
                   onClick={() => onSelectOrder(inv)}
-                  className="px-3 py-2 flex items-center justify-between gap-4 flex-nowrap whitespace-nowrap min-w-full transition-all bg-[var(--ui-surface)] hover:bg-[var(--primary-color-light)]/25 cursor-pointer hover:border-[var(--primary-color)]/30"
+                  className={`px-3 py-2 flex items-center justify-between gap-4 flex-nowrap whitespace-nowrap min-w-full transition-all cursor-pointer hover:border-[var(--primary-color)]/30 ${
+                    idx === safeHighlightedIndex
+                      ? "bg-[var(--primary-color-light)]/40 ring-1 ring-inset ring-[var(--primary-color)]"
+                      : "bg-[var(--ui-surface)] hover:bg-[var(--primary-color-light)]/25"
+                  }`}
                 >
                   {/* Single Line Info: Invoice No, Order, Date, Customer & Phone */}
                   <div className="flex items-center gap-2.5 sm:gap-3.5 flex-nowrap whitespace-nowrap min-w-0 shrink">

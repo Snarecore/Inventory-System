@@ -3,8 +3,9 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import moment from "moment";
-import { FaUndoAlt, FaBoxOpen, FaPrint, FaCalendarAlt, FaSpinner } from "react-icons/fa";
+import { FaUndoAlt, FaBoxOpen, FaCalendarAlt, FaSpinner } from "react-icons/fa";
 import Button from "@/components/button/Button";
+import TradeActionButtons from "@/components/trade/TradeActionButtons";
 import ConfirmModal from "@/components/modal/ConfirmModal";
 import DatePicker from "@/components/common/DatePicker";
 import TextInput from "@/components/form/TextInput";
@@ -125,6 +126,7 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
   const [hasJustSubmitted, setHasJustSubmitted] = useState(false);
   const lastLoadedOrderKeyRef = useRef<string>("");
   const lastEnrichedOrderKeyRef = useRef<string>("");
+  const itemsTableRef = useRef<HTMLDivElement>(null);
 
   // Modals
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
@@ -1137,6 +1139,21 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
     navigate(isSale ? "/admin/sales?tab=returns" : "/admin/purchases?tab=returns");
   };
 
+  // Picking an invoice unmounts its search box, which left focus on <body> so Enter did nothing.
+  // Once the invoice's items are on screen, put the cursor on the first editable return quantity
+  // (or the return date in Full mode) so the Enter flow continues down to Save Return.
+  const selectedOrderKey = selectedOrder ? String(selectedOrder.id ?? selectedOrder.orderNo ?? invoiceNo ?? "") : "";
+  const hasLines = lines.length > 0;
+  useEffect(() => {
+    if (!selectedOrderKey || !hasLines) return;
+    const active = document.activeElement;
+    if (active && active !== document.body) return; // never steal focus the user already placed
+    const target =
+      itemsTableRef.current?.querySelector<HTMLElement>("input[data-return-qty]:not([disabled])") ??
+      document.querySelector<HTMLElement>("[data-return-details] [tabindex], [data-return-details] input");
+    target?.focus();
+  }, [selectedOrderKey, hasLines]);
+
   const invoiceModalData = useMemo(() => {
     if (!createdReturnItem) return null;
     return isSale
@@ -1168,21 +1185,6 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
             variant="outline"
             size="sm"
             onClick={() => navigate(isSale ? "/admin/sales" : "/admin/purchases")}
-          />
-          <Button
-            label={t("Save Return")}
-            size="sm"
-            color="var(--primary-color)"
-            onClick={() => handlePreSubmit(false)}
-            disabled={!selectedOrder || lines.filter((l) => l.isSelected && l.quantity > 0).length === 0 || isCashRefundExceeded || isDueAdjustInvalid}
-          />
-          <Button
-            label={t("Save & Print")}
-            size="sm"
-            color="var(--primary-color)"
-            icon={<FaPrint size={12} />}
-            onClick={() => handlePreSubmit(true)}
-            disabled={!selectedOrder || lines.filter((l) => l.isSelected && l.quantity > 0).length === 0 || isCashRefundExceeded || isDueAdjustInvalid}
           />
         </div>
       </div>
@@ -1307,7 +1309,7 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
             </div>
 
             {/* Line Items Table */}
-            <div className="overflow-x-auto">
+            <div ref={itemsTableRef} className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="border-b border-[var(--ui-border-strong)] bg-[var(--ui-surface-muted)] text-[var(--ui-text)]">
@@ -1355,6 +1357,7 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
                           }`}>
                             <button
                               type="button"
+                              data-nav-skip="true"
                               onClick={() => handleQuantityChange(idx, item.quantity - 1)}
                               disabled={returnType === "FULL" || item.quantity <= 0}
                               className="px-2 py-0.5 bg-[var(--ui-surface-sunken)] hover:bg-[var(--ui-border)] disabled:opacity-40 disabled:cursor-not-allowed"
@@ -1365,6 +1368,7 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
                               type="text"
                               inputMode="numeric"
                               pattern="[0-9]*"
+                              data-return-qty="true"
                               value={String(Number(item.quantity) || 0)}
                               disabled={returnType === "FULL"}
                               readOnly={returnType === "FULL"}
@@ -1379,6 +1383,7 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
                             />
                             <button
                               type="button"
+                              data-nav-skip="true"
                               onClick={() => handleQuantityChange(idx, item.quantity + 1)}
                               disabled={returnType === "FULL" || item.quantity >= item.availableQuantity}
                               className="px-2 py-0.5 bg-[var(--ui-surface-sunken)] hover:bg-[var(--ui-border)] disabled:opacity-40 disabled:cursor-not-allowed"
@@ -1431,7 +1436,7 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
         {/* Right Column: Return Info, Totals & Refund (4 cols) */}
         <div className="lg:col-span-4 flex flex-col gap-2.5">
           {/* Header Settings Card */}
-          <div className="bg-[var(--ui-surface)] p-3 rounded-lg border border-[var(--ui-border)] shadow-xs flex flex-col gap-2.5">
+          <div data-return-details="true" className="bg-[var(--ui-surface)] p-3 rounded-lg border border-[var(--ui-border)] shadow-xs flex flex-col gap-2.5">
             <h3 className="text-xs font-bold text-[var(--ui-text)] flex items-center gap-1.5 border-b border-[var(--ui-border)] pb-2">
               <FaCalendarAlt className="text-[var(--primary-color)]" />
               {t("Return Details")}
@@ -1504,28 +1509,15 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
             </div>
           </div>
 
-          {/* Action Buttons in One Line */}
-          <div className="grid grid-cols-2 gap-2">
-            <Button
-              label={`Confirm & Save ${isSale ? "Sales" : "Purchase"}`}
-              color="var(--primary-color)"
-              size="md"
-              className="w-full justify-center !px-2 text-xs font-semibold whitespace-nowrap truncate"
-              title={`Confirm & Save ${isSale ? "Sales" : "Purchase"} Return`}
-              onClick={() => handlePreSubmit(false)}
-              disabled={!canCreateReturn || !selectedOrder || lines.filter((l) => l.isSelected && l.quantity > 0).length === 0 || isCashRefundExceeded || isDueAdjustInvalid}
-            />
-            <Button
-              label="Save & Print"
-              variant="outline"
-              size="md"
-              icon={<FaPrint size={12} />}
-              className="w-full justify-center !px-2 text-xs font-semibold whitespace-nowrap truncate"
-              title="Save & Print Receipt"
-              onClick={() => handlePreSubmit(true)}
-              disabled={!canCreateReturn || !selectedOrder || lines.filter((l) => l.isSelected && l.quantity > 0).length === 0 || isCashRefundExceeded || isDueAdjustInvalid}
-            />
-          </div>
+          {/* Primary actions live with the refund totals they commit (same as the Sale / Purchase forms) */}
+          <TradeActionButtons
+            isSubmitting={isSubmitting}
+            isEditMode={false}
+            saveLabel="Return"
+            disabled={!canCreateReturn || !selectedOrder || lines.filter((l) => l.isSelected && l.quantity > 0).length === 0 || isCashRefundExceeded || isDueAdjustInvalid}
+            onSave={() => handlePreSubmit(false)}
+            onSaveAndPrint={() => handlePreSubmit(true)}
+          />
         </div>
       </div>
 
