@@ -62,8 +62,8 @@ export const normalizeUserDashboardData = (raw: any): UserDashboardData => {
   const rawKpi = root.kpiData || {};
   const kpiData: DashboardKpiData = {
     todaysSale: Number(rawKpi.todaysSale ?? 0),
-    todaysPurchase: Number(rawKpi.todaysPurchase ?? rawKpi.todaysExpense ?? 0),
-    todaysExpense: Number(rawKpi.todaysExpense ?? rawKpi.todaysPurchase ?? 0),
+    todaysPurchase: Number(rawKpi.todaysPurchase ?? 0),
+    todaysExpense: Number(rawKpi.todaysExpense ?? 0),
     customerDue: Number(rawKpi.customerDue ?? 0),
     supplierDue: Number(rawKpi.supplierDue ?? 0),
     denaPawnaDena: Number(rawKpi.denaPawnaDena ?? 0),

@@ -55,13 +55,18 @@ export const useTradeProductSearch = ({
 
   // Filtered Products for Search Dropdown (Instant O(N) in-memory filter)
   const filteredProducts = useMemo(() => {
+    const baseProducts =
+      mode === "sale"
+        ? allProducts.filter((p) => Number(p.quantity ?? 0) > 0)
+        : allProducts;
+
     const q = searchQuery.toLowerCase().trim();
     if (!q) {
       return typeof maxResults === "number" && maxResults > 0
-        ? allProducts.slice(0, maxResults)
-        : allProducts;
+        ? baseProducts.slice(0, maxResults)
+        : baseProducts;
     }
-    const matched = allProducts.filter((p) => {
+    const matched = baseProducts.filter((p) => {
       const name = String(p.name || p.productName || (p as any).product_name || "").toLowerCase();
       const code = String(p.productCode || p.pcode || (p as any).product_code || "").toLowerCase();
       const barcode = String(p.barcode || "").toLowerCase();
@@ -78,7 +83,7 @@ export const useTradeProductSearch = ({
     return typeof maxResults === "number" && maxResults > 0
       ? matched.slice(0, maxResults)
       : matched;
-  }, [allProducts, searchQuery, maxResults]);
+  }, [allProducts, mode, searchQuery, maxResults]);
 
   // Find Product STRICTLY By barcode or pcode
   const findProductByBarcode = useCallback(

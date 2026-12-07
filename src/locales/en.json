@@ -1186,5 +1186,9 @@
   "Failed to update employee status": "Failed to update employee status",
   "No employee records to export.": "No employee records to export.",
   "Exported {{count}} employee records to Excel!": "Exported {{count}} employee records to Excel!",
-  "Failed to export employees to Excel": "Failed to export employees to Excel"
+  "Failed to export employees to Excel": "Failed to export employees to Excel",
+  "select / unselect": "select / unselect",
+  "move": "move",
+  "choose": "choose",
+  "load": "load"
 }

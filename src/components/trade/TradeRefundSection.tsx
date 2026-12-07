@@ -1,5 +1,4 @@
-import React, { useRef } from "react";
-import { focusAdjacentField } from "@/hooks/useFormKeyboardNavigation";
+import React from "react";
 import { useTranslation } from "react-i18next";
 import {
   FaMoneyBillWave,
@@ -53,8 +52,6 @@ export const TradeRefundSection: React.FC<TradeRefundSectionProps> = ({
   ...flatProps
 }) => {
   const { t } = useTranslation();
-  const dueBtnRef = useRef<HTMLButtonElement>(null);
-  const cashBtnRef = useRef<HTMLButtonElement>(null);
   const adjustmentTarget: RefundAdjustmentTarget =
     refund?.adjustmentTarget ?? flatProps.adjustmentTarget ?? "due";
   const onSelectAdjustmentTarget =
@@ -93,26 +90,6 @@ export const TradeRefundSection: React.FC<TradeRefundSectionProps> = ({
       Math.max(0, refundAmount - totalRefundAllocated)
   );
 
-  // Enter on an adjustment option picks it and moves on past both options (to the refund amounts),
-  // instead of re-clicking the same button forever and trapping the Enter flow.
-  const handleOptionKeyDown = (
-    e: React.KeyboardEvent<HTMLButtonElement>,
-    target: RefundAdjustmentTarget,
-    blocked: boolean
-  ) => {
-    if (e.key !== "Enter" || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
-    e.preventDefault();
-    e.stopPropagation();
-    if (e.repeat) return;
-    if (!blocked) onSelectAdjustmentTarget?.(target);
-    const lastOption =
-      cashBtnRef.current && !cashBtnRef.current.disabled ? cashBtnRef.current : dueBtnRef.current;
-    // Let React apply the new allocation (it can enable / disable amount boxes) before moving.
-    requestAnimationFrame(() => {
-      if (lastOption) focusAdjacentField(lastOption, 1);
-    });
-  };
-
   return (
     <>
       {/* Header & Status */}
@@ -127,14 +104,12 @@ export const TradeRefundSection: React.FC<TradeRefundSectionProps> = ({
         </span>
       </div>
 
-      {/* 2 Adjustment Options: Adjust Outstanding vs Adjust Cash */}
-      <div className="grid grid-cols-2 gap-2">
+      {/* 2 Adjustment Options: Adjust Outstanding vs Adjust Cash (Enter picks one and moves on) */}
+      <div className="grid grid-cols-2 gap-2" data-nav-choice-group="true">
         {/* Option 1: Adjust Outstanding */}
         <button
-          ref={dueBtnRef}
           type="button"
           disabled={hasNoDue}
-          onKeyDown={(e) => handleOptionKeyDown(e, "due", hasNoDue)}
           title={hasNoDue ? "No outstanding due — cannot adjust against due" : undefined}
           onClick={() => {
             if (!hasNoDue) onSelectAdjustmentTarget?.("due");
@@ -164,10 +139,8 @@ export const TradeRefundSection: React.FC<TradeRefundSectionProps> = ({
 
         {/* Option 2: Adjust Cash */}
         <button
-          ref={cashBtnRef}
           type="button"
           disabled={isFullCredit}
-          onKeyDown={(e) => handleOptionKeyDown(e, "cash", isFullCredit)}
           title={isFullCredit ? "Full credit order — cannot switch to cash refund" : undefined}
           onClick={() => {
             if (!isFullCredit) onSelectAdjustmentTarget?.("cash");

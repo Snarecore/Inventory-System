@@ -9,6 +9,7 @@ import {
   FaCalendarAlt,
 } from "react-icons/fa";
 import { formatMoney } from "@/utils/formatters";
+import KeyboardHint from "@/components/common/KeyboardHint";
 
 export interface TradeDueInvoiceItem {
   id?: string | number;
@@ -63,15 +64,6 @@ export const TradeDueInvoiceAllocationTable: React.FC<TradeDueInvoiceAllocationT
   const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [dateFilter, setDateFilter] = useState<string>("");
-
-  // Enter on a bill checkbox ticks / unticks it (like Space) instead of letting the form-wide
-  // Enter navigation jump to the next field. Up / Down still move between the bills.
-  const handleCheckboxKeyDown = (e: React.KeyboardEvent<HTMLInputElement>, toggle: () => void) => {
-    if (e.key !== "Enter" || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
-    e.preventDefault();
-    e.stopPropagation();
-    toggle();
-  };
 
   const isCustomer = partyType === "customer";
   const dateColHeader = isCustomer ? t("Sale Date") : t("Purchase Date");
@@ -132,6 +124,12 @@ export const TradeDueInvoiceAllocationTable: React.FC<TradeDueInvoiceAllocationT
             <FaFileInvoiceDollar className="text-[var(--primary-color)]" />
             {isCustomer ? t("Due Bills") : t("Due Purchase Bills")} ({invoices.length} {invoices.length === 1 ? t("Bill") : t("Bills")})
           </span>
+          <KeyboardHint
+            items={[
+              { keys: "Enter", label: "select / unselect" },
+              { keys: "↑↓", label: "move" },
+            ]}
+          />
           {selectedInvoiceNos.size > 0 && (
             <span className="text-[10px] bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 px-2 py-0.5 rounded-full font-bold border border-emerald-200 dark:border-emerald-800">
               {selectedInvoiceNos.size} {t("selected")}
@@ -205,7 +203,7 @@ export const TradeDueInvoiceAllocationTable: React.FC<TradeDueInvoiceAllocationT
                     type="checkbox"
                     checked={isAllSelected}
                     onChange={onToggleSelectAll}
-                    onKeyDown={(e) => handleCheckboxKeyDown(e, onToggleSelectAll)}
+                    data-nav-toggle="true"
                     className="rounded border-[var(--ui-border-strong)] text-[var(--primary-color)] focus:ring-0 cursor-pointer"
                     title={t("Select / Unselect All Bills")}
                   />
@@ -265,7 +263,8 @@ export const TradeDueInvoiceAllocationTable: React.FC<TradeDueInvoiceAllocationT
                           type="checkbox"
                           checked={isChecked}
                           onChange={() => onToggleInvoice(invNo)}
-                          onKeyDown={(e) => handleCheckboxKeyDown(e, () => onToggleInvoice(invNo))}
+                          // Enter ticks / unticks this bill and moves to the next one (Up / Down just move).
+                          data-nav-toggle="true"
                           // Keeps the focused row clear of the sticky header while scrolling with the arrows.
                           className="scroll-mt-9 rounded border-[var(--ui-border-strong)] text-[var(--primary-color)] focus:ring-0 cursor-pointer"
                         />

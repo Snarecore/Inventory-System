@@ -35,8 +35,8 @@ export const TradePaymentTenderSection: React.FC<TradePaymentTenderSectionProps>
         {t("Payment Tender")} <span className="text-red-500">*</span>
       </label>
 
-      {/* Tender Mode Selector Buttons */}
-      <div className="grid grid-cols-3 gap-1.5">
+      {/* Tender Mode Selector Buttons (Enter picks one and moves on, Left / Right switch) */}
+      <div className="grid grid-cols-3 gap-1.5" data-nav-choice-group="true">
         <button
           type="button"
           onClick={() => onPaymentModeChange("Cash")}

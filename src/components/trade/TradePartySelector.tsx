@@ -360,15 +360,6 @@ export const TradePartySelector: React.FC<TradePartySelectorProps> = ({
         </div>
       )}
 
-      {/* Customer Previous Due Banner (Loaded from Backend /customer-invoices-due) */}
-      {!isWalkIn && selectedParty && previousDue !== undefined && previousDue !== null && (
-        <div className="mt-1 flex items-center justify-between px-2.5 py-1 bg-[var(--ui-warning-light)]/80 border border-[var(--ui-warning-border)]/90 rounded-[var(--ui-radius-sm)] text-[11px]">
-          <span className="text-[var(--ui-warning-dark)] font-medium">Previous Due:</span>
-          <span className={`font-bold ${previousDue > 0 ? "text-[var(--ui-danger)]" : "text-[var(--ui-success)]"}`}>
-            {isLoadingDue ? "Loading..." : formatMoney(previousDue)}
-          </span>
-        </div>
-      )}
 
       {/* Optional Walk-in Inputs */}
       {isWalkIn && (

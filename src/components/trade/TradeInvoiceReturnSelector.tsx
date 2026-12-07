@@ -12,6 +12,7 @@ import {
   FaPhoneAlt,
 } from "react-icons/fa";
 import { formatMoney } from "@/utils/formatters";
+import KeyboardHint from "@/components/common/KeyboardHint";
 
 export interface TradeInvoiceReturnSelectorProps {
   mode: "sale" | "purchase";
@@ -167,6 +168,8 @@ export const TradeInvoiceReturnSelector: React.FC<TradeInvoiceReturnSelectorProp
     return (
       <button
         type="button"
+        // Mouse / Tab only: the Enter flow must not land here and reopen the invoice search.
+        data-nav-skip="true"
         onClick={onClearOrder}
         className="px-2.5 py-1 text-xs font-semibold rounded-md border border-[var(--ui-border)] bg-[var(--ui-surface-sunken)] hover:bg-[var(--ui-border)] text-[var(--ui-text)] flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
         title={t("Search or select another invoice")}
@@ -221,8 +224,14 @@ export const TradeInvoiceReturnSelector: React.FC<TradeInvoiceReturnSelectorProp
               ? `${t("Matching Invoices")} (${filteredInvoices.length})`
               : `${t("Recent Invoices")} (${filteredInvoices.length})`}
           </span>
-          <span className="hidden sm:inline text-[10px] text-[var(--ui-text-muted)]">
-            {t("Click an invoice to load return items")}
+          <span className="hidden sm:inline-flex items-center gap-2 text-[10px] text-[var(--ui-text-muted)]">
+            <KeyboardHint
+              items={[
+                { keys: "↑↓", label: "choose" },
+                { keys: "Enter", label: "load" },
+              ]}
+            />
+            <span>{t("Click an invoice to load return items")}</span>
           </span>
         </div>
 

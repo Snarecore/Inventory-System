@@ -6,6 +6,7 @@ import moment from "moment";
 import { FaUndoAlt, FaBoxOpen, FaCalendarAlt, FaSpinner } from "react-icons/fa";
 import Button from "@/components/button/Button";
 import TradeActionButtons from "@/components/trade/TradeActionButtons";
+import KeyboardHint from "@/components/common/KeyboardHint";
 import ConfirmModal from "@/components/modal/ConfirmModal";
 import DatePicker from "@/components/common/DatePicker";
 import TextInput from "@/components/form/TextInput";
@@ -554,13 +555,15 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
           originalQuantity: originalQty,
           alreadyReturnedQuantity: alreadyReturned,
           availableQuantity: availableQty,
-          quantity: availableQty > 0 ? availableQty : 0,
+          // A freshly loaded invoice opens in Partial mode: nothing is ticked until the user picks
+          // the items being returned (ticking one fills its full returnable qty).
+          quantity: 0,
           sellPrice: price,
           discount: Number(item.discount || 0),
           vat: Number(item.vat || 0),
-          lineTotal: Number((availableQty * price).toFixed(2)),
+          lineTotal: 0,
           returnReason: reasonsList[0]?.value || (isSale ? "wrong_order" : "damaged_product"),
-          isSelected: availableQty > 0,
+          isSelected: false,
         };
       });
 
@@ -1139,20 +1142,101 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
     navigate(isSale ? "/admin/sales?tab=returns" : "/admin/purchases?tab=returns");
   };
 
-  // Picking an invoice unmounts its search box, which left focus on <body> so Enter did nothing.
-  // Once the invoice's items are on screen, put the cursor on the first editable return quantity
-  // (or the return date in Full mode) so the Enter flow continues down to Save Return.
+  // Enter flow after an invoice loads: Return Type (Partial / Full) -> each item (checkbox, qty,
+  // reason) -> return date, notes, refund -> Save Return. Picking an invoice unmounts its search
+  // box, which used to leave focus on <body> where Enter did nothing.
   const selectedOrderKey = selectedOrder ? String(selectedOrder.id ?? selectedOrder.orderNo ?? invoiceNo ?? "") : "";
   const hasLines = lines.length > 0;
+  const returnTypeRef = useRef<HTMLDivElement>(null);
+
+  const focusFirstItemOrDetails = () => {
+    const target =
+      itemsTableRef.current?.querySelector<HTMLElement>("tbody input:not([disabled])") ??
+      document.querySelector<HTMLElement>("[data-return-details] [tabindex], [data-return-details] input");
+    target?.focus();
+  };
+
   useEffect(() => {
     if (!selectedOrderKey || !hasLines) return;
     const active = document.activeElement;
     if (active && active !== document.body) return; // never steal focus the user already placed
-    const target =
-      itemsTableRef.current?.querySelector<HTMLElement>("input[data-return-qty]:not([disabled])") ??
-      document.querySelector<HTMLElement>("[data-return-details] [tabindex], [data-return-details] input");
-    target?.focus();
+    returnTypeRef.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
   }, [selectedOrderKey, hasLines]);
+
+  // On the Partial / Full switch: Left / Right pick the other option, Enter keeps the focused one
+  // and moves on to the items (or straight to the return details in Full mode, where items are locked).
+  // Items, keyboard only:
+  //   Enter  -> tick / untick the item. Ticked: go to its Qty (then Reason). Unticked: go to the next item.
+  //   Down / Up -> move to the next / previous item without changing it (past the last item: return details).
+  //   Space  -> native tick / untick, cursor stays.
+  const getItemBoxes = () =>
+    Array.from(
+      itemsTableRef.current?.querySelectorAll<HTMLInputElement>('tbody input[type="checkbox"]:not([disabled])') ?? []
+    );
+  const focusReturnDetails = () =>
+    document.querySelector<HTMLElement>("[data-return-details] [tabindex], [data-return-details] input")?.focus();
+
+  const handleItemCheckboxKeyDown = (e: React.KeyboardEvent<HTMLInputElement>, idx: number, isSelected: boolean) => {
+    if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+    const box = e.currentTarget;
+
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      e.stopPropagation();
+      const boxes = getItemBoxes();
+      const pos = boxes.indexOf(box);
+      if (e.key === "ArrowDown") {
+        const next = boxes[pos + 1];
+        if (next) next.focus();
+        else focusReturnDetails();
+      } else {
+        const prev = boxes[pos - 1];
+        if (prev) prev.focus();
+        else returnTypeRef.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
+      }
+      return;
+    }
+
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.repeat) return;
+    handleToggleLine(idx);
+    const willBeSelected = !isSelected;
+    // After React applies the toggle, carry on: into this item's Qty, or on to the next item.
+    setTimeout(() => {
+      if (willBeSelected) {
+        const qty = box.closest("tr")?.querySelector<HTMLInputElement>("input[data-return-qty]:not([disabled])");
+        if (qty) {
+          qty.focus();
+          qty.select();
+          return;
+        }
+      }
+      const boxes = getItemBoxes();
+      const next = boxes[boxes.indexOf(box) + 1];
+      if (next) next.focus();
+      else focusReturnDetails();
+    }, 0);
+  };
+
+  const handleReturnTypeKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, modeType: "FULL" | "PARTIAL") => {
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault();
+      const next = modeType === "PARTIAL" ? "FULL" : "PARTIAL";
+      handleSetReturnMode(next);
+      returnTypeRef.current?.querySelector<HTMLElement>(`[data-return-type="${next}"]`)?.focus();
+      return;
+    }
+    if (e.key !== "Enter" || e.shiftKey) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.repeat) return;
+    if (returnType !== modeType) handleSetReturnMode(modeType);
+    // Wait for the mode change to enable / lock the item inputs before choosing where to go.
+    setTimeout(focusFirstItemOrDetails, 0);
+  };
 
   const invoiceModalData = useMemo(() => {
     if (!createdReturnItem) return null;
@@ -1223,9 +1307,12 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
           <div className="flex items-center gap-2 whitespace-nowrap">
             <div className="flex items-center gap-1.5">
               <span className="text-[11px] font-semibold text-[var(--ui-text-muted)]">{t("Return Type:")}</span>
-              <div className="inline-flex p-0.5 bg-[var(--ui-surface-sunken)] rounded-md border border-[var(--ui-border)]">
+              <div ref={returnTypeRef} className="inline-flex p-0.5 bg-[var(--ui-surface-sunken)] rounded-md border border-[var(--ui-border)]">
                 <button
                   type="button"
+                  data-return-type="PARTIAL"
+                  aria-pressed={returnType === "PARTIAL"}
+                  onKeyDown={(e) => handleReturnTypeKeyDown(e, "PARTIAL")}
                   onClick={() => handleSetReturnMode("PARTIAL")}
                   className={`px-3 py-1 text-xs font-semibold rounded transition-all cursor-pointer ${
                     returnType === "PARTIAL"
@@ -1237,6 +1324,9 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
                 </button>
                 <button
                   type="button"
+                  data-return-type="FULL"
+                  aria-pressed={returnType === "FULL"}
+                  onKeyDown={(e) => handleReturnTypeKeyDown(e, "FULL")}
                   onClick={() => handleSetReturnMode("FULL")}
                   className={`px-3 py-1 text-xs font-semibold rounded transition-all cursor-pointer ${
                     returnType === "FULL"
@@ -1290,8 +1380,16 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
 
               {selectedOrder && returnType === "PARTIAL" && (
                 <div className="flex items-center gap-1.5">
+                  <KeyboardHint
+                    className="mr-1"
+                    items={[
+                      { keys: "Enter", label: "select / unselect" },
+                      { keys: "↑↓", label: "move" },
+                    ]}
+                  />
                   <button
                     type="button"
+                    data-nav-skip="true"
                     onClick={handleSelectAllInPartial}
                     className="px-2 py-1 text-[11px] font-semibold bg-[var(--primary-color-light)] text-[var(--primary-color)] hover:bg-[var(--primary-color-muted)] rounded transition-colors cursor-pointer"
                   >
@@ -1299,6 +1397,7 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
                   </button>
                   <button
                     type="button"
+                    data-nav-skip="true"
                     onClick={handleClearAllQty}
                     className="px-2 py-1 text-[11px] font-semibold bg-[var(--ui-surface-sunken)] hover:bg-[var(--ui-border)] text-[var(--ui-text-muted)] rounded transition-colors cursor-pointer"
                   >
@@ -1337,6 +1436,7 @@ export const TradeReturnForm: React.FC<TradeReturnFormProps> = ({ mode }) => {
                             checked={item.isSelected}
                             disabled={returnType === "FULL" || item.availableQuantity <= 0}
                             onChange={() => handleToggleLine(idx)}
+                            onKeyDown={(e) => handleItemCheckboxKeyDown(e, idx, item.isSelected)}
                             className={`rounded border-[var(--ui-border-strong)] text-[var(--primary-color)] focus:ring-0 ${
                               returnType === "FULL" ? "cursor-not-allowed opacity-60" : "cursor-pointer"
                             }`}

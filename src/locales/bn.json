@@ -1399,5 +1399,9 @@
   "Failed to delete the transactions": "লেনদেনগুলো ডিলিট করতে সমস্যা হয়েছে",
   "Could not send the SMS.": "এসএমএস পাঠানো সম্ভব হয়নি।",
   "Person added, but the SMS could not be sent.": "ব্যক্তি যুক্ত হয়েছে কিন্তু এসএমএস পাঠাতে সমস্যা হয়েছে।",
-  "An error occurred while sending the SMS.": "এসএমএস পাঠাতে ত্রুটি হয়েছে।"
+  "An error occurred while sending the SMS.": "এসএমএস পাঠাতে ত্রুটি হয়েছে।",
+  "select / unselect": "সিলেক্ট / আনসিলেক্ট",
+  "move": "সরান",
+  "choose": "বাছাই",
+  "load": "লোড"
 }

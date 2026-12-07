@@ -495,19 +495,6 @@ export const TradeDocumentForm: React.FC<TradeDocumentFormProps> = ({
         }
         onReset={handleReset}
         onCancel={() => navigate(cfg.listPath)}
-        extraActions={
-          <Button
-            type="button"
-            onClick={() => handleSubmit()}
-            label={isEdit ? t(text.updateLabel) : t(text.saveLabel)}
-            color="var(--primary-color)"
-            hoverColor="var(--primary-color-hover)"
-            icon={<FaSave className="text-white text-xs" />}
-            isLoading={isSubmitting}
-            disabled={isSubmitting}
-            className="!h-[var(--ui-control-h-xs)] !py-0 !px-3 text-[length:var(--ui-font-size-xs)] font-medium !rounded-md"
-          />
-        }
       />
 
       <form onSubmit={handleSubmit} className="w-full">
