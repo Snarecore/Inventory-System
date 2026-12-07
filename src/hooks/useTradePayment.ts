@@ -100,92 +100,51 @@ export const useTradePayment = ({
     [grandTotal]
   );
 
-  // Amount box text for card / MFS: empty instead of "0" so the box shows its placeholder.
-  const toOptionalAmount = (n: number) => (n > 0 ? String(roundMoney(n)) : "");
-
-  /**
-   * Re-balancing rule shared by all three boxes: the box being edited wins. It may hold up to the
-   * whole bill, and whatever the three boxes would then pay above the bill is taken back from the
-   * other boxes in the given order. So a wrong amount can be corrected from any box (e.g. go back to
-   * Cash and type the real figure) and the total paid still never exceeds the bill.
-   */
-  const takeBackExcess = (excess: number, amounts: number[]): number[] => {
-    let left = roundMoney(excess);
-    return amounts.map((amt) => {
-      if (left <= 0) return amt;
-      const cut = Math.min(amt, left);
-      left = roundMoney(left - cut);
-      return roundMoney(amt - cut);
-    });
-  };
-
-  // Card / Bank amount. Auto cash: cash is simply what card + MFS leave. Typed cash: card takes its
-  // share from cash first, then from MFS.
+  // Each box may take at most what the other boxes leave unpaid (the Outstanding plus its own value).
+  // A bigger figure is cut down to that limit; the other boxes are never changed by it.
+  // Only exception: while cash was never typed it is "auto" and simply holds whatever card + MFS leave.
   const handleBankAmountChange = useCallback(
     (rawVal: string) => {
       if (!selectedBankId) {
         showErrorToast("Please select a bank first before entering card/bank amount");
         return;
       }
-      const normalized = normalizePaymentValue(rawVal, grandTotal);
-      const card = Number(normalized) || 0;
+      const currentMfs = Number(mfsAmount) || 0;
+      const currentCash = cashManualRef.current ? Number(cashAmount) || 0 : 0;
+      const maxForCard = roundMoney(Math.max(0, grandTotal - currentMfs - currentCash));
+      const normalized = normalizePaymentValue(rawVal, maxForCard);
       setBankAmount(normalized);
 
-      const currentMfs = Number(mfsAmount) || 0;
-      if (!cashManualRef.current) {
-        const [mfs] = takeBackExcess(card + currentMfs - grandTotal, [currentMfs]);
-        if (mfs !== currentMfs) setMfsAmount(toOptionalAmount(mfs));
-        syncAutoCash(card, mfs);
-        return;
-      }
-      const currentCash = Number(cashAmount) || 0;
-      const [cash, mfs] = takeBackExcess(card + currentCash + currentMfs - grandTotal, [currentCash, currentMfs]);
-      if (cash !== currentCash) setCashAmount(String(cash));
-      if (mfs !== currentMfs) setMfsAmount(toOptionalAmount(mfs));
+      if (!cashManualRef.current) syncAutoCash(Number(normalized) || 0, currentMfs);
     },
     [selectedBankId, mfsAmount, cashAmount, grandTotal, normalizePaymentValue, syncAutoCash]
   );
 
-  // MFS amount: same rules as card (takes its share from cash first, then from card).
   const handleMfsAmountChange = useCallback(
     (rawVal: string) => {
       if (!selectedMfsId) {
         showErrorToast("Please select an MFS provider first before entering MFS amount");
         return;
       }
-      const normalized = normalizePaymentValue(rawVal, grandTotal);
-      const mfs = Number(normalized) || 0;
+      const currentCard = Number(bankAmount) || 0;
+      const currentCash = cashManualRef.current ? Number(cashAmount) || 0 : 0;
+      const maxForMfs = roundMoney(Math.max(0, grandTotal - currentCard - currentCash));
+      const normalized = normalizePaymentValue(rawVal, maxForMfs);
       setMfsAmount(normalized);
 
-      const currentCard = Number(bankAmount) || 0;
-      if (!cashManualRef.current) {
-        const [card] = takeBackExcess(mfs + currentCard - grandTotal, [currentCard]);
-        if (card !== currentCard) setBankAmount(toOptionalAmount(card));
-        syncAutoCash(card, mfs);
-        return;
-      }
-      const currentCash = Number(cashAmount) || 0;
-      const [cash, card] = takeBackExcess(mfs + currentCash + currentCard - grandTotal, [currentCash, currentCard]);
-      if (cash !== currentCash) setCashAmount(String(cash));
-      if (card !== currentCard) setBankAmount(toOptionalAmount(card));
+      if (!cashManualRef.current) syncAutoCash(currentCard, Number(normalized) || 0);
     },
     [selectedMfsId, bankAmount, cashAmount, grandTotal, normalizePaymentValue, syncAutoCash]
   );
 
-  // Typed cash: kept exactly as entered (up to the whole bill). Anything it pushes above the bill
-  // comes off MFS first, then card; anything it leaves unpaid shows as Outstanding.
   const handleCashAmountChange = useCallback(
     (rawVal: string) => {
       cashManualRef.current = true;
-      const normalized = normalizePaymentValue(rawVal, grandTotal);
-      const cash = Number(normalized) || 0;
-      setCashAmount(normalized);
-
       const currentCard = Number(bankAmount) || 0;
       const currentMfs = Number(mfsAmount) || 0;
-      const [mfs, card] = takeBackExcess(cash + currentCard + currentMfs - grandTotal, [currentMfs, currentCard]);
-      if (mfs !== currentMfs) setMfsAmount(toOptionalAmount(mfs));
-      if (card !== currentCard) setBankAmount(toOptionalAmount(card));
+      const maxForCash = roundMoney(Math.max(0, grandTotal - currentCard - currentMfs));
+      const normalized = normalizePaymentValue(rawVal, maxForCash);
+      setCashAmount(normalized);
     },
     [bankAmount, mfsAmount, grandTotal, normalizePaymentValue]
   );
