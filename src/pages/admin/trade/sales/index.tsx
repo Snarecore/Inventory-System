@@ -2,13 +2,14 @@ import React, { useState, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useLocation } from "react-router-dom";
 import moment from "moment";
-import { FaPlus, FaShoppingCart, FaUndoAlt } from "react-icons/fa";
+import { FaPlus, FaShoppingCart, FaSlidersH, FaUndoAlt } from "react-icons/fa";
 import PageHeader from "@/components/page-header/PageHeader";
 import Button from "@/components/button/Button";
 import RefreshButton from "@/components/table-components/RefreshButton";
 import SaleStats from "./components/SaleStats";
 import SaleTable from "./components/SaleTable";
 import SaleInvoiceModal from "./components/SaleInvoiceModal";
+import SalesChallanSettingsModal from "./components/SalesChallanSettingsModal";
 import OrderDeleteModal from "@/components/modal/OrderDeleteModal";
 import TradeReturnStats from "@/components/trade/TradeReturnStats";
 import SalesReturnTable from "@/pages/admin/trade/sales-return/components/SalesReturnTable";
@@ -75,6 +76,7 @@ const Sales: React.FC = () => {
   const [isSaleInvoiceModalOpen, setIsSaleInvoiceModalOpen] = useState<boolean>(false);
   const [selectedSaleForInvoice, setSelectedSaleForInvoice] = useState<SaleItem | null>(null);
   const [autoPrintSaleModal, setAutoPrintSaleModal] = useState<boolean>(false);
+  const [isChallanSettingsOpen, setIsChallanSettingsOpen] = useState<boolean>(false);
   const deleteMutation = useDeleteSalesOrderMutation();
   const {
     isOpen: isDeleteModalOpen,
@@ -1029,6 +1031,16 @@ const Sales: React.FC = () => {
 
         <div className="flex items-center gap-2 self-end sm:self-auto">
           <RefreshButton onClick={handleRefetchAll} isLoading={isGlobalLoading || isGlobalFetching} />
+          {activeTab === "sales" && (
+            <button
+              type="button"
+              onClick={() => setIsChallanSettingsOpen(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[var(--ui-text)] bg-[var(--ui-surface)] hover:bg-[var(--ui-surface-muted)] border border-[var(--ui-border)] rounded-lg shadow-xs transition-colors cursor-pointer"
+            >
+              <FaSlidersH className="text-[var(--ui-text-muted)]" size={13} />
+              <span className="hidden sm:inline">Challan Settings</span>
+            </button>
+          )}
           {activeTab === "sales" && canCreate("sales") && (
             <Button
               label="New Sale"
@@ -1176,6 +1188,11 @@ const Sales: React.FC = () => {
       )}
 
       {/* Sale Invoice Modal */}
+      <SalesChallanSettingsModal
+        isOpen={isChallanSettingsOpen}
+        onClose={() => setIsChallanSettingsOpen(false)}
+      />
+
       <SaleInvoiceModal
         isOpen={isSaleInvoiceModalOpen}
         onClose={() => {

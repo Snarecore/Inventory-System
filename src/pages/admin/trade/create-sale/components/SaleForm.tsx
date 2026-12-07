@@ -8,6 +8,11 @@ import PartyModal from "@/pages/admin/people/parties/components/PartyModal";
 import SaleInvoiceModal from "@/pages/admin/trade/sales/components/SaleInvoiceModal";
 import DatePicker from "@/components/common/DatePicker";
 import CurrencyInput from "@/components/form/CurrencyInput";
+import TextInput from "@/components/form/TextInput";
+import { FaSlidersH } from "react-icons/fa";
+import SalesChallanSettingsModal from "@/pages/admin/trade/sales/components/SalesChallanSettingsModal";
+import { usePurchaseChallanSettingsQuery } from "@/hooks/usePurchaseChallanSettings";
+import { normalizePurchaseChallanSettings } from "@/services/purchase-challan-settings-service";
 import { FormKeyboardNav } from "@/components/common/FormKeyboardNav";
 import apiConfig from "@/config/api.json";
 import {
@@ -62,6 +67,13 @@ import type { SaleItem, PartyItem } from "@/types";
 
 type FormLineItem = TradeLineItem;
 
+/** Backend returns 0 / "null" for empty challan fields; show those as empty so the placeholder appears. */
+const toChallanText = (value: unknown): string => {
+  if (value == null) return "";
+  const text = String(value).trim();
+  return text === "0" || text.toLowerCase() === "null" ? "" : text;
+};
+
 export const WALK_IN_CUSTOMER: PartyItem = {
   id: 0,
   partyId: 0,
@@ -112,6 +124,25 @@ export const CreateSaleForm: React.FC = () => {
   const [vatAmount, setVatAmount] = useState<string>("");
   const [deliveryCharge, setDeliveryCharge] = useState<string>("");
   const [notes, setNotes] = useState<string>("");
+
+  // Challan / logistics fields (visibility controlled by Challan Settings)
+  const [vehicleNo, setVehicleNo] = useState<string>("");
+  const [capacityCft, setCapacityCft] = useState<string>("");
+  const [driverName, setDriverName] = useState<string>("");
+  const [driverPhone, setDriverPhone] = useState<string>("");
+  const [isChallanSettingsOpen, setIsChallanSettingsOpen] = useState<boolean>(false);
+  const { data: rawChallanSettings } = usePurchaseChallanSettingsQuery();
+  const challanSettings = useMemo(
+    () => normalizePurchaseChallanSettings(rawChallanSettings),
+    [rawChallanSettings]
+  );
+  // Hidden until settings load, so disabled fields don't flash in.
+  const hasAnyChallanField = Boolean(rawChallanSettings) && Boolean(
+    challanSettings.vehicleNumber ||
+      challanSettings.capacityCft ||
+      challanSettings.driverName ||
+      challanSettings.driverPhone
+  );
 
   // Modals & Submitting
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -261,6 +292,10 @@ export const CreateSaleForm: React.FC = () => {
         setSalesDate(String(data.salesDate).substring(0, 10));
       }
       setNotes(data.note || "");
+      setVehicleNo(toChallanText(data.vehicleNumber ?? data.vehicleNo));
+      setCapacityCft(toChallanText(data.capacityCft));
+      setDriverName(toChallanText(data.driverName));
+      setDriverPhone(toChallanText(data.driverPhone));
 
       const disc = data.discount ?? "";
       setDiscountValue(disc !== "" && disc !== null && Number(disc) > 0 ? String(disc) : "");
@@ -647,6 +682,11 @@ export const CreateSaleForm: React.FC = () => {
         inv_type: invType,
         status: paymentStatus,
         note: notes.trim(),
+        vehicleNo: vehicleNo.trim() || null,
+        vehicleNumber: vehicleNo.trim() || null,
+        capacityCft: capacityCft.trim() || null,
+        driverName: driverName.trim() || null,
+        driverPhone: driverPhone.trim() || null,
         vat: totalVat,
         osType: "WEB",
         delivery_charge: calculatedDelivery,
@@ -804,6 +844,10 @@ export const CreateSaleForm: React.FC = () => {
     setVatAmount("");
     setDeliveryCharge("");
     setNotes("");
+    setVehicleNo("");
+    setCapacityCft("");
+    setDriverName("");
+    setDriverPhone("");
     resetPayment();
     const bCode = getBusinessCode();
     if (bCode) {
@@ -826,6 +870,17 @@ export const CreateSaleForm: React.FC = () => {
         invoiceNo={invoiceNo}
         onReset={handleReset}
         onCancel={() => navigate("/admin/sales")}
+        extraActions={
+          <button
+            type="button"
+            onClick={() => setIsChallanSettingsOpen(true)}
+            className="ui-btn ui-btn-secondary h-[var(--ui-control-h-xs)] px-2.5 text-[length:var(--ui-font-size-xs)] font-normal flex items-center gap-1.5 cursor-pointer"
+            title={t("Challan Settings")}
+          >
+            <FaSlidersH size={12} />
+            <span className="hidden sm:inline">{t("Challan Settings")}</span>
+          </button>
+        }
       />
 
       {/* Workspace: entry flow on the left, pinned summary rail on the right.
@@ -884,6 +939,44 @@ export const CreateSaleForm: React.FC = () => {
           />
         </div>
         </div>
+
+        {/* Optional challan / logistics fields (if enabled in Challan Settings) */}
+        {hasAnyChallanField && (
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-4 mt-2.5">
+            {challanSettings.driverName && (
+              <TextInput
+                label={t("Driver Name")}
+                value={driverName}
+                onChange={(value: string) => setDriverName(value)}
+                placeholder="e.g. Rafiq Hossain"
+              />
+            )}
+            {challanSettings.driverPhone && (
+              <TextInput
+                label={t("Driver Phone")}
+                value={driverPhone}
+                onChange={(value: string) => setDriverPhone(value)}
+                placeholder="017xxxxxxxx"
+              />
+            )}
+            {challanSettings.capacityCft && (
+              <TextInput
+                label={t("Capacity (CFT)")}
+                value={capacityCft}
+                onChange={(value: string) => setCapacityCft(value)}
+                placeholder="0"
+              />
+            )}
+            {challanSettings.vehicleNumber && (
+              <TextInput
+                label={t("Vehicle / Truck No")}
+                value={vehicleNo}
+                onChange={(value: string) => setVehicleNo(value)}
+                placeholder="e.g. DHAKA-METRO-11-2233"
+              />
+            )}
+          </div>
+        )}
 
       </div>
 
@@ -1000,6 +1093,11 @@ export const CreateSaleForm: React.FC = () => {
           />
         </aside>
       </div>
+
+      <SalesChallanSettingsModal
+        isOpen={isChallanSettingsOpen}
+        onClose={() => setIsChallanSettingsOpen(false)}
+      />
 
       {/* Save Confirm Modal */}
       {isSaveConfirmModalOpen && (

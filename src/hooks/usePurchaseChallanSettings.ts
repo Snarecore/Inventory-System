@@ -25,13 +25,15 @@ export const usePurchaseChallanSettingsQuery = (enabled = true) => {
   return query;
 };
 
-export const useSavePurchaseChallanSettingsMutation = () => {
+export const useSavePurchaseChallanSettingsMutation = (
+  successMessage = "Purchase challan settings saved successfully"
+) => {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: savePurchaseChallanSettings,
     onSuccess: (_response, settings: PurchaseChallanSettings) => {
-      showSuccessToast("Purchase challan settings saved successfully");
+      showSuccessToast(successMessage);
       queryClient.setQueryData([purchaseChallanSettingsQueryKey], {
         status: "Success",
         data: settings,
