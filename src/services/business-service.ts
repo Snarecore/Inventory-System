@@ -31,7 +31,13 @@ export async function getBusinessProfile(
     const rawLogo = data.businessLogoRefNo || data.businessLogo || "";
     const cleanRef = rawLogo.replace(/.*\/files\/file\//, "").trim();
     data.businessLogoRefNo = cleanRef;
-    data.businessLogoUrl = data.businessLogoUrl || (cleanRef ? getFileViewUrl(cleanRef) : "");
+    // Build the URL from the file reference against the API this build talks to.
+    // The stored businessLogoUrl is an absolute URL saved by whichever build
+    // (local/test/live) last saved the profile, so it can point to the wrong
+    // server on another environment.
+    data.businessLogoUrl = cleanRef
+      ? getFileViewUrl(cleanRef)
+      : getFileViewUrl(data.businessLogoUrl);
   }
 
   return data;

@@ -168,26 +168,86 @@ export async function fetchLogoBase64(
       return base64 ? { base64, extension: ext } : null;
     }
 
-    const res = await fetch(url, { mode: "cors" });
-    if (!res.ok) return null;
-    const blob = await res.blob();
-    const mime = blob.type.toLowerCase();
-    const extension: "png" | "jpeg" =
-      mime.includes("jpeg") || mime.includes("jpg") ? "jpeg" : "png";
-    return await new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const result = (reader.result as string) || "";
-        const base64 = result.split(",")[1];
-        resolve(base64 ? { base64, extension } : null);
-      };
-      reader.onerror = () => resolve(null);
-      reader.readAsDataURL(blob);
-    });
+    // An https page cannot fetch an http image (mixed content), so upgrade it.
+    let targetUrl = url;
+    if (
+      typeof window !== "undefined" &&
+      window.location.protocol === "https:" &&
+      /^http:\/\//i.test(targetUrl)
+    ) {
+      targetUrl = targetUrl.replace(/^http:\/\//i, "https://");
+    }
+
+    try {
+      // no-store: the same URL is usually already cached by an <img> tag
+      // (a no-CORS request). Reusing that cached copy makes this CORS fetch
+      // fail on deployed builds, which is why the logo vanished only on live.
+      const res = await fetch(targetUrl, { mode: "cors", cache: "no-store" });
+      if (res.ok) {
+        const blob = await res.blob();
+        const fromBlob = await blobToLogoBase64(blob);
+        if (fromBlob) return fromBlob;
+      } else {
+        console.warn(`Logo request failed (${res.status}): ${targetUrl}`);
+      }
+    } catch (err) {
+      console.warn("Logo fetch failed, trying image fallback:", err);
+    }
+
+    return await loadLogoViaImage(targetUrl);
   } catch (err) {
-    console.warn("Could not fetch logo for Excel export:", err);
+    console.warn("Could not fetch logo for export:", err);
     return null;
   }
+}
+
+async function blobToLogoBase64(
+  blob: Blob
+): Promise<{ base64: string; extension: "png" | "jpeg" } | null> {
+  const mime = blob.type.toLowerCase();
+  // A JSON/HTML body means the server returned an error page, not an image.
+  if (mime.includes("json") || mime.includes("html") || blob.size === 0) return null;
+  const extension: "png" | "jpeg" =
+    mime.includes("jpeg") || mime.includes("jpg") ? "jpeg" : "png";
+  return await new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const result = (reader.result as string) || "";
+      const base64 = result.split(",")[1];
+      resolve(base64 ? { base64, extension } : null);
+    };
+    reader.onerror = () => resolve(null);
+    reader.readAsDataURL(blob);
+  });
+}
+
+/** Fallback: load through an <img crossOrigin> and read the pixels via canvas. */
+function loadLogoViaImage(
+  url: string
+): Promise<{ base64: string; extension: "png" | "jpeg" } | null> {
+  if (typeof document === "undefined") return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth || 100;
+        canvas.height = img.naturalHeight || 100;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return resolve(null);
+        ctx.drawImage(img, 0, 0);
+        const base64 = canvas.toDataURL("image/png").split(",")[1];
+        resolve(base64 ? { base64, extension: "png" } : null);
+      } catch (err) {
+        console.warn("Could not read logo pixels:", err);
+        resolve(null);
+      }
+    };
+    img.onerror = () => resolve(null);
+    // Cache-buster so the browser does not reuse a cached non-CORS response.
+    img.src = `${url}${url.includes("?") ? "&" : "?"}_cb=${Date.now()}`;
+  });
 }
 
 /**

@@ -226,35 +226,21 @@ export const TradeInvoiceDocument: React.FC<TradeInvoiceDocumentProps> = ({
     return numberToWords(grandTotal);
   }, [grandTotal]);
 
-  // Business details
+  // Business details (no dummy fallbacks: the settings preview must match the real invoice)
   const businessName =
-    businessProfile?.businessName ||
-    userInfo?.businessName ||
-    (isPreview ? "Your Business Name" : "Shaha Enterprise");
+    businessProfile?.businessName || userInfo?.businessName || "";
 
   const user = getStoredUser();
-  const businessAddress =
-    businessProfile?.address || (isPreview ? "123 Commercial Road, Dhaka" : "");
+  const businessAddress = businessProfile?.address || "";
 
   const phone1 =
-    businessProfile?.businessPhone1 ||
-    userInfo?.phone ||
-    userInfo?.phoneNumber ||
-    (isPreview ? "01700000000" : "");
-  const phone2 =
-    businessProfile?.businessPhone2 || (isPreview ? "01800000000" : "");
-  const businessEmail =
-    businessProfile?.businessEmail ||
-    user?.email ||
-    (isPreview ? "info@business.com" : "");
-  const businessWebsite =
-    businessProfile?.website || (isPreview ? "www.business.com" : "");
-  const tradeLicenseNo =
-    businessProfile?.tradeLicenseNo || (isPreview ? "TRAD-12345" : "");
-  const tinNo =
-    businessProfile?.tinNo || (isPreview ? "123456789012" : "");
-  const binNo =
-    businessProfile?.binNo || (isPreview ? "9876543210" : "");
+    businessProfile?.businessPhone1 || userInfo?.phone || userInfo?.phoneNumber || "";
+  const phone2 = businessProfile?.businessPhone2 || "";
+  const businessEmail = businessProfile?.businessEmail || user?.email || "";
+  const businessWebsite = businessProfile?.website || "";
+  const tradeLicenseNo = businessProfile?.tradeLicenseNo || "";
+  const tinNo = businessProfile?.tinNo || "";
+  const binNo = businessProfile?.binNo || "";
 
   return (
         <div
@@ -296,24 +282,6 @@ export const TradeInvoiceDocument: React.FC<TradeInvoiceDocumentProps> = ({
                   flexShrink: 0,
                 }}
               />
-            ) : showLogo && isPreview ? (
-              <div
-                style={{
-                  width: "46px",
-                  height: "46px",
-                  borderRadius: "6px",
-                  border: "1px dashed #94a3b8",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: "9px",
-                  fontWeight: 600,
-                  color: "#64748b",
-                  flexShrink: 0,
-                }}
-              >
-                LOGO
-              </div>
             ) : null}
             <div style={{ flex: 1 }}>
               {showBusinessName && (

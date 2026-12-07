@@ -59,7 +59,7 @@ export const CollectionReceiptModal: React.FC<CollectionReceiptModalProps> = ({
   const businessName =
     receiptData.businessName ||
     userInfo?.businessName ||
-    "Cash-Boi Business";
+    "";
   const businessPhone =
     receiptData.businessPhone || userInfo?.phone || userInfo?.phoneNumber || "";
 

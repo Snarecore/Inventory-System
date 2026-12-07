@@ -22,6 +22,9 @@ import type { CollectionReceiptData } from "@/pages/admin/trade/customer-collect
 import type { PaymentReceiptData } from "@/types/payment.types";
 import type { QuotationItem } from "@/types/quotation.types";
 import type { WorkOrderItem } from "@/types/work-order.types";
+import type { InvoiceProfileSetupData } from "@/types/invoice-profile.types";
+import { getBusinessProfile } from "@/services/business-service";
+import { getInvoiceProfileSetup } from "@/services/invoice-profile-service";
 
 interface LogoDimensions {
   dataUri: string;
@@ -35,21 +38,66 @@ function formatUnitLabel(unit?: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
 }
 
+/**
+ * Invoice PDFs must follow the saved Invoice Profile Setup toggles. When the
+ * caller's React Query data has not loaded yet, fetch it here instead of
+ * silently falling back to "show everything".
+ */
+async function resolveInvoiceContext(params: {
+  businessProfile?: any;
+  invoiceSetup?: any;
+}): Promise<{ businessProfile: any; invoiceSetup: InvoiceProfileSetupData | null }> {
+  const [businessProfile, invoiceSetup] = await Promise.all([
+    params.businessProfile
+      ? Promise.resolve(params.businessProfile)
+      : getBusinessProfile().catch((err) => {
+          console.warn("Could not load business profile for invoice PDF:", err);
+          return null;
+        }),
+    params.invoiceSetup
+      ? Promise.resolve(params.invoiceSetup)
+      : getInvoiceProfileSetup().catch((err) => {
+          console.warn("Could not load invoice profile setup for invoice PDF:", err);
+          return null;
+        }),
+  ]);
+  return { businessProfile, invoiceSetup };
+}
+
 async function getInvoiceLogo(url?: string): Promise<LogoDimensions | null> {
   const logo = await fetchLogoBase64(url);
   if (!logo) return null;
 
-  const format = logo.extension === "jpeg" ? "JPEG" : "PNG";
   const mime = logo.extension === "jpeg" ? "image/jpeg" : "image/png";
-  const dataUri = `data:${mime};base64,${logo.base64}`;
+  const sourceUri = `data:${mime};base64,${logo.base64}`;
 
-  const dims = await new Promise<{ w: number; h: number }>((resolve) => {
+  // Decode the image in the browser and re-encode it as PNG. The file server
+  // may send a wrong/generic content-type (or a webp/gif), in which case
+  // jsPDF's addImage silently fails and the logo never appears in the PDF.
+  const decoded = await new Promise<HTMLImageElement | null>((resolve) => {
     const img = new Image();
-    img.onload = () =>
-      resolve({ w: img.naturalWidth || 100, h: img.naturalHeight || 100 });
-    img.onerror = () => resolve({ w: 100, h: 100 });
-    img.src = dataUri;
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = sourceUri;
   });
+  if (!decoded) return null;
+
+  const dims = { w: decoded.naturalWidth || 100, h: decoded.naturalHeight || 100 };
+  let dataUri = sourceUri;
+  let format: "PNG" | "JPEG" = logo.extension === "jpeg" ? "JPEG" : "PNG";
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = dims.w;
+    canvas.height = dims.h;
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      ctx.drawImage(decoded, 0, 0);
+      dataUri = canvas.toDataURL("image/png");
+      format = "PNG";
+    }
+  } catch (err) {
+    console.warn("Could not normalize invoice logo, using original data:", err);
+  }
 
   const maxH = 14;
   const maxW = 16;
@@ -144,7 +192,8 @@ export async function buildTradeInvoicePdfDoc(params: {
   businessProfile?: any;
   invoiceSetup?: any;
 }): Promise<{ doc: jsPDF; fileName: string }> {
-  const { invoice: inv, businessProfile, invoiceSetup } = params;
+  const { invoice: inv } = params;
+  const { businessProfile, invoiceSetup } = await resolveInvoiceContext(params);
   await ensureBengaliFontLoaded();
 
   const userInfo = getUserInfo();
@@ -209,7 +258,7 @@ export async function buildTradeInvoicePdfDoc(params: {
       : { label: "PENDING", color: [185, 28, 28] as [number, number, number] };
 
   const businessName =
-    businessProfile?.businessName || userInfo?.businessName || "Shaha Enterprise";
+    businessProfile?.businessName || userInfo?.businessName || "";
   const businessAddress = businessProfile?.address || "";
   const phone1 =
     businessProfile?.businessPhone1 || userInfo?.phone || userInfo?.phoneNumber || "";
@@ -237,7 +286,7 @@ export async function buildTradeInvoicePdfDoc(params: {
   if (logo) {
     try {
       doc.addImage(logo.dataUri, logo.format, marginX, headerStartY, logo.widthMm, logo.heightMm);
-      textStartX = marginX + logo.widthMm + 3;
+      textStartX = marginX + logo.widthMm + 1.5;
     } catch {
       // ignore logo draw error
     }
@@ -836,6 +885,26 @@ export async function buildTradeInvoicePdfDoc(params: {
     { align: "center" }
   );
 
+  // Footer note (same text as the on-screen invoice), controlled by
+  // Invoice Profile Setup -> "Footer Note & Terms".
+  if (showFooterMessage) {
+    const footerText =
+      String(businessProfile?.description || "").trim() ||
+      "Goods once sold are not returnable. Thank you for your business!";
+    const footerY = pageHeight - 5;
+    doc.setDrawColor(203, 213, 225);
+    doc.setLineDashPattern([0.8, 0.8], 0);
+    doc.line(marginX, footerY - 3.5, pageWidth - marginX, footerY - 3.5);
+    doc.setLineDashPattern([], 0);
+    drawPdfTextSmart(doc, footerText, pageWidth / 2, footerY, {
+      fontSize: 7.5,
+      fontStyle: "bold",
+      textColor: [51, 65, 85],
+      align: "center",
+      maxAllowedWidthMm: contentWidth,
+    });
+  }
+
   const safeInvNo = String(inv.invoiceNo || "invoice")
     .replace(/[^a-zA-Z0-9-_]/g, "_")
     .replace(/_+/g, "_");
@@ -866,7 +935,7 @@ export async function buildCollectionReceiptPdfDoc(params: {
 
   const userInfo = getUserInfo();
   const businessName =
-    receiptData.businessName || userInfo?.businessName || "Cash-Boi Business";
+    receiptData.businessName || userInfo?.businessName || "";
   const businessPhone =
     receiptData.businessPhone || userInfo?.phone || userInfo?.phoneNumber || "";
 
@@ -1475,7 +1544,8 @@ export async function buildQuotationPdfDoc(params: {
   businessProfile?: any;
   invoiceSetup?: any;
 }): Promise<{ doc: jsPDF; fileName: string }> {
-  const { quotation: q, businessProfile, invoiceSetup } = params;
+  const { quotation: q } = params;
+  const { businessProfile, invoiceSetup } = await resolveInvoiceContext(params);
   await ensureBengaliFontLoaded();
 
   const userInfo = getUserInfo();
@@ -1498,7 +1568,7 @@ export async function buildQuotationPdfDoc(params: {
   const grandTotal = Number(q.totalAmount ?? 0);
 
   const businessName =
-    businessProfile?.businessName || userInfo?.businessName || "Cash Boi Business";
+    businessProfile?.businessName || userInfo?.businessName || "";
   const businessAddress = businessProfile?.address || "";
   const phone1 =
     businessProfile?.businessPhone1 || userInfo?.phone || userInfo?.phoneNumber || "";
@@ -1526,7 +1596,7 @@ export async function buildQuotationPdfDoc(params: {
   if (logo) {
     try {
       doc.addImage(logo.dataUri, logo.format, marginX, headerStartY, logo.widthMm, logo.heightMm);
-      textStartX = marginX + logo.widthMm + 3;
+      textStartX = marginX + logo.widthMm + 1.5;
     } catch {
       // ignore
     }
@@ -1827,15 +1897,18 @@ export async function buildQuotationPdfDoc(params: {
 
   cursorY = Math.max(leftY, rightY) + 6;
 
-  if (showFooterMessage && invoiceSetup?.footerMessage) {
+  const footerText = String(businessProfile?.description || "").trim();
+  if (showFooterMessage && footerText) {
     if (cursorY > pageHeight - 30) {
       doc.addPage();
       cursorY = 14;
     }
-    doc.setFont("helvetica", "italic");
-    doc.setFontSize(8);
-    doc.setTextColor(100, 116, 139);
-    doc.text(invoiceSetup.footerMessage, pageWidth / 2, cursorY, { align: "center" });
+    drawPdfTextSmart(doc, footerText, pageWidth / 2, cursorY, {
+      fontSize: 8,
+      textColor: [100, 116, 139],
+      align: "center",
+      maxAllowedWidthMm: contentWidth,
+    });
     cursorY += 6;
   }
 
@@ -1883,7 +1956,8 @@ export async function buildWorkOrderPdfDoc(params: {
   businessProfile?: any;
   invoiceSetup?: any;
 }): Promise<{ doc: jsPDF; fileName: string }> {
-  const { workOrder: w, businessProfile, invoiceSetup } = params;
+  const { workOrder: w } = params;
+  const { businessProfile, invoiceSetup } = await resolveInvoiceContext(params);
   await ensureBengaliFontLoaded();
 
   const userInfo = getUserInfo();
@@ -1906,7 +1980,7 @@ export async function buildWorkOrderPdfDoc(params: {
   const grandTotal = Number(w.totalAmount ?? 0);
 
   const businessName =
-    businessProfile?.businessName || userInfo?.businessName || "Cash Boi Business";
+    businessProfile?.businessName || userInfo?.businessName || "";
   const businessAddress = businessProfile?.address || "";
   const phone1 =
     businessProfile?.businessPhone1 || userInfo?.phone || userInfo?.phoneNumber || "";
@@ -1934,7 +2008,7 @@ export async function buildWorkOrderPdfDoc(params: {
   if (logo) {
     try {
       doc.addImage(logo.dataUri, logo.format, marginX, headerStartY, logo.widthMm, logo.heightMm);
-      textStartX = marginX + logo.widthMm + 3;
+      textStartX = marginX + logo.widthMm + 1.5;
     } catch {
       // ignore
     }
@@ -2241,15 +2315,18 @@ export async function buildWorkOrderPdfDoc(params: {
 
   cursorY = Math.max(leftY, rightY) + 6;
 
-  if (showFooterMessage && invoiceSetup?.footerMessage) {
+  const footerText = String(businessProfile?.description || "").trim();
+  if (showFooterMessage && footerText) {
     if (cursorY > pageHeight - 30) {
       doc.addPage();
       cursorY = 14;
     }
-    doc.setFont("helvetica", "italic");
-    doc.setFontSize(8);
-    doc.setTextColor(100, 116, 139);
-    doc.text(invoiceSetup.footerMessage, pageWidth / 2, cursorY, { align: "center" });
+    drawPdfTextSmart(doc, footerText, pageWidth / 2, cursorY, {
+      fontSize: 8,
+      textColor: [100, 116, 139],
+      align: "center",
+      maxAllowedWidthMm: contentWidth,
+    });
     cursorY += 6;
   }
 
