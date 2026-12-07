@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { showErrorToast } from "@/utils/toast-utils";
 
 export interface TradePaymentAccount {
@@ -63,6 +63,11 @@ export const useTradePayment = ({
   const [mfsName, setMfsName] = useState<string>("");
   const [mfsPhone, setMfsPhone] = useState<string>("");
 
+  // Cash starts as "auto": it holds whatever the card / MFS amounts leave of the total.
+  // Once the user types a cash amount it becomes "manual" and is never rewritten by
+  // card / MFS changes, so a short payment shows as Outstanding until card / MFS cover it.
+  const cashManualRef = useRef(false);
+
   // Numeric computations
   const numCash = Math.max(0, Number(cashAmount) || 0);
   const numBank = Math.max(0, Number(bankAmount) || 0);
@@ -84,7 +89,19 @@ export const useTradePayment = ({
     return val;
   }, []);
 
-  // Card / Bank amount change with auto-deduction from cash
+  const roundMoney = (n: number) => Math.round(n * 100) / 100;
+
+  // Auto cash = whatever card + MFS leave of the total.
+  const syncAutoCash = useCallback(
+    (card: number, mfs: number) => {
+      const remainingCash = roundMoney(Math.max(0, grandTotal - card - mfs));
+      setCashAmount(remainingCash > 0 ? String(remainingCash) : "0");
+    },
+    [grandTotal]
+  );
+
+  // Card / Bank amount. Auto cash: card is taken out of cash. Manual cash: cash stays as typed and
+  // card may only cover what is still unpaid. Either way the total paid never exceeds the bill.
   const handleBankAmountChange = useCallback(
     (rawVal: string) => {
       if (!selectedBankId) {
@@ -92,18 +109,17 @@ export const useTradePayment = ({
         return;
       }
       const currentMfs = Number(mfsAmount) || 0;
-      const maxForCard = Math.max(0, grandTotal - currentMfs);
+      const currentCash = cashManualRef.current ? Number(cashAmount) || 0 : 0;
+      const maxForCard = roundMoney(Math.max(0, grandTotal - currentMfs - currentCash));
       const normalized = normalizePaymentValue(rawVal, maxForCard);
       setBankAmount(normalized);
 
-      const numCard = Number(normalized) || 0;
-      const remainingCash = Math.max(0, grandTotal - numCard - currentMfs);
-      setCashAmount(remainingCash > 0 ? String(Math.round(remainingCash * 100) / 100) : "0");
+      if (!cashManualRef.current) syncAutoCash(Number(normalized) || 0, currentMfs);
     },
-    [selectedBankId, mfsAmount, grandTotal, normalizePaymentValue]
+    [selectedBankId, mfsAmount, cashAmount, grandTotal, normalizePaymentValue, syncAutoCash]
   );
 
-  // MFS amount change with auto-deduction from cash
+  // MFS amount: same rules as card.
   const handleMfsAmountChange = useCallback(
     (rawVal: string) => {
       if (!selectedMfsId) {
@@ -111,23 +127,23 @@ export const useTradePayment = ({
         return;
       }
       const currentCard = Number(bankAmount) || 0;
-      const maxForMfs = Math.max(0, grandTotal - currentCard);
+      const currentCash = cashManualRef.current ? Number(cashAmount) || 0 : 0;
+      const maxForMfs = roundMoney(Math.max(0, grandTotal - currentCard - currentCash));
       const normalized = normalizePaymentValue(rawVal, maxForMfs);
       setMfsAmount(normalized);
 
-      const numMfsVal = Number(normalized) || 0;
-      const remainingCash = Math.max(0, grandTotal - currentCard - numMfsVal);
-      setCashAmount(remainingCash > 0 ? String(Math.round(remainingCash * 100) / 100) : "0");
+      if (!cashManualRef.current) syncAutoCash(currentCard, Number(normalized) || 0);
     },
-    [selectedMfsId, bankAmount, grandTotal, normalizePaymentValue]
+    [selectedMfsId, bankAmount, cashAmount, grandTotal, normalizePaymentValue, syncAutoCash]
   );
 
-  // Cash amount change capped to remaining
+  // Typed cash: kept exactly as entered (capped to what card + MFS leave), the rest shows as Outstanding.
   const handleCashAmountChange = useCallback(
     (rawVal: string) => {
+      cashManualRef.current = true;
       const currentCard = Number(bankAmount) || 0;
       const currentMfs = Number(mfsAmount) || 0;
-      const maxForCash = Math.max(0, grandTotal - currentCard - currentMfs);
+      const maxForCash = roundMoney(Math.max(0, grandTotal - currentCard - currentMfs));
       const normalized = normalizePaymentValue(rawVal, maxForCash);
       setCashAmount(normalized);
     },
@@ -140,6 +156,14 @@ export const useTradePayment = ({
 
     const currentCard = Number(bankAmount) || 0;
     const currentMfs = Number(mfsAmount) || 0;
+
+    // Typed cash stays; it is only trimmed when the bill shrinks below what is already paid.
+    if (cashManualRef.current) {
+      const maxCash = roundMoney(Math.max(0, grandTotal - currentCard - currentMfs));
+      const currentCash = Number(cashAmount) || 0;
+      if (currentCash > maxCash) setCashAmount(String(maxCash));
+      return;
+    }
 
     if (currentCard === 0 && currentMfs === 0) {
       if (grandTotal > 0) {
@@ -170,12 +194,11 @@ export const useTradePayment = ({
         setBankRef("");
         if (bankAmount) {
           setBankAmount("");
-          const remCash = Math.max(0, grandTotal - (Number(mfsAmount) || 0));
-          setCashAmount(remCash > 0 ? String(remCash) : "");
+          if (!cashManualRef.current) syncAutoCash(0, Number(mfsAmount) || 0);
         }
       }
     },
-    [registeredBankAccounts, bankAmount, grandTotal, mfsAmount]
+    [registeredBankAccounts, bankAmount, mfsAmount, syncAutoCash]
   );
 
   // MFS selection
@@ -193,16 +216,16 @@ export const useTradePayment = ({
         setMfsPhone("");
         if (mfsAmount) {
           setMfsAmount("");
-          const remCash = Math.max(0, grandTotal - (Number(bankAmount) || 0));
-          setCashAmount(remCash > 0 ? String(remCash) : "");
+          if (!cashManualRef.current) syncAutoCash(Number(bankAmount) || 0, 0);
         }
       }
     },
-    [registeredMfsAccounts, mfsAmount, grandTotal, bankAmount]
+    [registeredMfsAccounts, mfsAmount, bankAmount, syncAutoCash]
   );
 
   // Quick Action Presets
   const handlePayFullCash = useCallback(() => {
+    cashManualRef.current = false;
     setCashAmount(grandTotal > 0 ? String(grandTotal) : "");
     setBankAmount("");
     setMfsAmount("");
@@ -224,6 +247,7 @@ export const useTradePayment = ({
         return;
       }
     }
+    cashManualRef.current = false;
     setBankAmount(grandTotal > 0 ? String(grandTotal) : "");
     setCashAmount("0");
     setMfsAmount("");
@@ -240,12 +264,15 @@ export const useTradePayment = ({
         return;
       }
     }
+    cashManualRef.current = false;
     setMfsAmount(grandTotal > 0 ? String(grandTotal) : "");
     setCashAmount("0");
     setBankAmount("");
   }, [selectedMfsId, registeredMfsAccounts, grandTotal, handleSelectMfs]);
 
   const handlePayFullCredit = useCallback(() => {
+    // Credit = nothing collected now; keep cash at 0 instead of letting card / MFS edits refill it.
+    cashManualRef.current = true;
     setCashAmount("0");
     setBankAmount("");
     setMfsAmount("");
@@ -253,6 +280,7 @@ export const useTradePayment = ({
   }, []);
 
   const resetPayment = useCallback(() => {
+    cashManualRef.current = false;
     setCashAmount("");
     setBankAmount("");
     setMfsAmount("");
@@ -267,6 +295,8 @@ export const useTradePayment = ({
   }, []);
 
   const initializePayment = useCallback((data: TradePaymentInitData) => {
+    // Saved payments (edit mode) are kept exactly as stored.
+    if (data.cashAmount !== undefined) cashManualRef.current = true;
     if (data.cashAmount !== undefined) setCashAmount(String(data.cashAmount || "0"));
     if (data.bankAmount !== undefined) setBankAmount(String(data.bankAmount || "0"));
     if (data.mfsAmount !== undefined) setMfsAmount(String(data.mfsAmount || "0"));
