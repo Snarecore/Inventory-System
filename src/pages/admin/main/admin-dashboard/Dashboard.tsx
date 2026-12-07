@@ -39,6 +39,7 @@ const AdminDashboard: React.FC = () => {
   const activeKpiData = useMemo(() => {
     const base = userDashboard?.kpiData;
     const todaysSale = Number(base?.todaysSale) || 0;
+    const todaysPurchase = Number(base?.todaysPurchase) || 0;
     const todaysExpense = Number(base?.todaysExpense ?? base?.todaysPurchase) || 0;
     const customerDue = Number(base?.customerDue) || 0;
     const supplierDue = Number(base?.supplierDue) || 0;
@@ -50,7 +51,7 @@ const AdminDashboard: React.FC = () => {
 
     return {
       todaysSale,
-      todaysPurchase: todaysExpense,
+      todaysPurchase,
       todaysExpense,
       customerDue,
       supplierDue,
