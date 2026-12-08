@@ -34,9 +34,14 @@ export const BranchSelectModal: React.FC<BranchSelectModalProps> = ({ onSelected
     return [];
   }, [apiBranches, isError, isLoading, storedBranches]);
 
-  // Strictly filter branches by user's assigned permissions
+  // Strictly filter branches by user's assigned permissions, with main branch always first
   const branches = useMemo(() => {
-    return filterBranchesByPermission(rawBranches);
+    const filtered = filterBranchesByPermission(rawBranches);
+    const isMainBranch = (b: any) =>
+      Boolean(b?.isMain) ||
+      String(b?.branchCode || "").toUpperCase().startsWith("MAIN") ||
+      String(b?.branchName || "").toLowerCase().includes("main");
+    return [...filtered].sort((a, b) => Number(isMainBranch(b)) - Number(isMainBranch(a)));
   }, [rawBranches]);
 
   // Keep localStorage updated with only permitted active branches
