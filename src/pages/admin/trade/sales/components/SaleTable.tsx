@@ -545,7 +545,7 @@ export const SaleTable: React.FC<SaleTableProps> = ({
                       <td className="py-2.5 px-3 text-[var(--ui-text)] text-xs font-normal whitespace-nowrap">
                         <div className="flex items-center gap-1.5 group/ord">
                           <span className="font-medium">
-                            {displayOrderId}
+                            {displayOrderId ? `#${displayOrderId}` : ""}
                           </span>
                           {displayOrderId && (
                             <button

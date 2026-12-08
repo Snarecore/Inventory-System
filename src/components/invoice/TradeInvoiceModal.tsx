@@ -445,7 +445,9 @@ export const TradeInvoiceDocument: React.FC<TradeInvoiceDocumentProps> = ({
                   Invoice No
                 </span>
                 <span style={{ flexShrink: 0 }}>:</span>
-                <span style={{ fontFamily: "monospace", color: "#000" }}>{inv.invoiceNo}</span>
+                <span style={{ fontFamily: "monospace", color: "#000" }}>
+                  {inv.invoiceNo ? (String(inv.invoiceNo).startsWith("#") ? inv.invoiceNo : `#${inv.invoiceNo}`) : ""}
+                </span>
               </div>
               <div style={{ display: "flex", alignItems: "flex-start", gap: "4px" }}>
                 <span style={{ width: "70px", flexShrink: 0, whiteSpace: "nowrap", color: "#000" }}>

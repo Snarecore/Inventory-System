@@ -40,6 +40,16 @@ interface SaleAnalysisChartProps {
   data?: Record<SalesTimeframe, SalesTimeframeData>;
 }
 
+const formatChartLabel = (label: string, timeframe: SalesTimeframe): string => {
+  if (timeframe !== 'daily') return label;
+  const startPart = label.split(' - ')[0]?.trim() || label;
+  const match = startPart.match(/^0?(\d{1,2})(?::00)?\s*(AM|PM)$/i);
+  if (match) {
+    return `${parseInt(match[1], 10)} ${match[2].toUpperCase()}`;
+  }
+  return startPart.replace(/^0(\d):/, '$1:');
+};
+
 export const SaleAnalysisChart: React.FC<SaleAnalysisChartProps> = ({ data: propData }) => {
   const { t } = useTranslation();
   const chartRef = useRef(null);
@@ -52,7 +62,9 @@ export const SaleAnalysisChart: React.FC<SaleAnalysisChartProps> = ({ data: prop
   const { data, totalOrders, maxVal, hasPoints } = useMemo(() => {
     const rawPoints = Array.isArray(points) ? points : [];
     const hasPoints = rawPoints.length > 0;
-    const labels = hasPoints ? rawPoints.map((p) => p.label) : [t('No Data', 'No Data')];
+    const labels = hasPoints
+      ? rawPoints.map((p) => formatChartLabel(p.label, timeframe))
+      : [t('No Data', 'No Data')];
     const values = hasPoints ? rawPoints.map((p) => p.sales) : [0];
     const computedTotalOrders = rawPoints.reduce((acc, p) => acc + (p.orders || 0), 0);
     const computedMax = Math.max(100, ...values);
@@ -92,7 +104,7 @@ export const SaleAnalysisChart: React.FC<SaleAnalysisChartProps> = ({ data: prop
       maxVal: computedMax,
       hasPoints,
     };
-  }, [points, t]);
+  }, [points, t, timeframe]);
 
   const options = useMemo(
     () => ({
