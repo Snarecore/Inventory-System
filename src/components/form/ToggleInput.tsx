@@ -38,6 +38,8 @@ const ToggleInput: React.FC<ToggleInputProps> = ({
     >
       <input
         type="checkbox"
+        data-nav-toggle="true"
+        aria-label={translatedLabel}
         name={name}
         checked={checked}
         onChange={handleSwitchChange}

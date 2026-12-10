@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useRef } from "react";
 import { Modal, Button } from "@/components/common";
 import CategoryFormModal from "../category/components/CategoryFormModal";
 import type { CategoryItem, CategoryType } from "@/types";
@@ -23,6 +23,7 @@ export const CategoryPickerModal: React.FC<CategoryPickerModalProps> = ({
 }) => {
   const [search, setSearch] = useState("");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const advanceOnCloseRef = useRef(false);
 
   const activeCategories = useMemo(() => {
     return categories.filter(
@@ -46,6 +47,7 @@ export const CategoryPickerModal: React.FC<CategoryPickerModalProps> = ({
         isOpen={isOpen}
         onClose={onClose}
         title={`Select ${type} Category`}
+        advanceOnCloseRef={advanceOnCloseRef}
         width="w-full max-w-lg"
       >
         <div className="flex flex-col gap-3.5 py-1">
@@ -59,11 +61,11 @@ export const CategoryPickerModal: React.FC<CategoryPickerModalProps> = ({
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={`Search ${type.toLowerCase()} categories...`}
                 className="w-full pl-9 pr-9 py-2.5 text-xs border border-gray-200 rounded-xl focus:outline-none focus:border-[var(--color-primary)] transition-colors focus:ring-2 focus:ring-[var(--color-primary)]/20"
-                autoFocus
               />
               {search && (
                 <button
                   type="button"
+                  data-nav-skip="true"
                   onClick={() => setSearch("")}
                   className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
                 >
@@ -73,6 +75,7 @@ export const CategoryPickerModal: React.FC<CategoryPickerModalProps> = ({
             </div>
             <Button
               label="Add New"
+              data-nav-skip="true"
               size="sm"
               icon={<FaPlus className="text-xs" />}
               onClick={() => setIsCreateOpen(true)}
@@ -105,20 +108,22 @@ export const CategoryPickerModal: React.FC<CategoryPickerModalProps> = ({
               filteredCategories.map((c) => {
                 const isSelected = c.categoryId === selectedCategoryId;
                 return (
-                  <div
+                  <button
+                    type="button"
                     key={c.categoryId}
                     onClick={() => {
+                      advanceOnCloseRef.current = true;
                       onSelectCategory(c);
                       onClose();
                     }}
-                    className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer transition-all ${
+                    className={`flex w-full text-left items-center justify-between p-3 rounded-xl border cursor-pointer transition-all ${
                       isSelected
                         ? "border-[var(--color-primary)] bg-sky-50/70 ring-1 ring-[var(--color-primary)] shadow-xs"
                         : "border-gray-200 hover:border-gray-300 hover:bg-gray-50/80"
                     }`}
                   >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div
+                    <span className="flex items-center gap-3 min-w-0">
+                      <span
                         className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                           isSelected
                             ? "bg-[var(--color-primary)] text-white"
@@ -128,17 +133,17 @@ export const CategoryPickerModal: React.FC<CategoryPickerModalProps> = ({
                         }`}
                       >
                         <FaTag className="text-xs" />
-                      </div>
-                      <div className="min-w-0 flex items-center gap-1.5">
+                      </span>
+                      <span className="min-w-0 flex items-center gap-1.5">
                         <span className="text-xs sm:text-sm font-bold text-black truncate">
                           {c.categoryName}
                         </span>
                         {isSelected && (
                           <FaCheckCircle className="text-[var(--color-primary)] text-xs shrink-0" />
                         )}
-                      </div>
-                    </div>
-                  </div>
+                      </span>
+                    </span>
+                  </button>
                 );
               })
             )}

@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useMemo } from "react";
+import { useDialogKeyboard } from "@/hooks/useDialogKeyboard";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
   FiMessageSquare,
   FiX,
@@ -117,16 +118,6 @@ export const PartyMessageModal: React.FC<PartyMessageModalProps> = ({
     }
   }, [isOpen, party, partyName, partyBalance, businessName]);
 
-  // Handle ESC key
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
-
   // Apply Quick Template
   const handleSelectTemplate = (tmpl: QuickTemplate) => {
     setActiveTemplateId(tmpl.id);
@@ -181,6 +172,8 @@ export const PartyMessageModal: React.FC<PartyMessageModalProps> = ({
     );
   };
 
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogKeyboard(panelRef, { isOpen: isOpen && Boolean(party), onEscape: onClose });
   if (!isOpen || !party) return null;
 
   const isCustomer = String(party.type || "CUSTOMER").toUpperCase().includes("CUSTOMER");
@@ -192,6 +185,9 @@ export const PartyMessageModal: React.FC<PartyMessageModalProps> = ({
     >
       <div
         className="ui-modal-panel bg-[var(--ui-surface)] text-[var(--ui-text)] rounded-xl shadow-2xl w-[420px] max-w-[95vw] p-3.5 relative border border-[var(--ui-border)] flex flex-col gap-2.5 animate-in fade-in zoom-in-95 duration-150"
+        ref={panelRef}
+        tabIndex={-1}
+        aria-modal="true"
         role="dialog"
         aria-labelledby="message-modal-title"
         onClick={(e) => e.stopPropagation()}

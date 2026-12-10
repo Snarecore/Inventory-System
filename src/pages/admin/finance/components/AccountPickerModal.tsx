@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useRef } from "react";
 import { Modal } from "@/components/common";
 import { formatMoney } from "@/utils/formatters";
 import type { BankAccountItem, MfsUserItem } from "@/types";
@@ -28,6 +28,7 @@ export const AccountPickerModal: React.FC<AccountPickerModalProps> = ({
   onSelectWallet,
 }) => {
   const [search, setSearch] = useState("");
+  const advanceOnCloseRef = useRef(false);
 
   const filteredBanks = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -56,7 +57,7 @@ export const AccountPickerModal: React.FC<AccountPickerModalProps> = ({
   const title = type === "BANK" ? "Select Bank Account" : "Select MFS Wallet";
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={title} width="w-full max-w-lg">
+    <Modal isOpen={isOpen} onClose={onClose} title={title} width="w-full max-w-lg" advanceOnCloseRef={advanceOnCloseRef}>
       <div className="flex flex-col gap-3 py-1">
         {/* Search Input */}
         <div className="relative">
@@ -71,11 +72,11 @@ export const AccountPickerModal: React.FC<AccountPickerModalProps> = ({
                 : "Search bKash, Nagad, mobile number..."
             }
             className="w-full pl-9 pr-9 py-2.5 text-xs border border-[var(--ui-border)] bg-[var(--ui-surface)] text-[var(--ui-text)] rounded-xl focus:outline-none focus:border-[var(--color-primary)] transition-colors focus:ring-2 focus:ring-[var(--color-primary)]/20"
-            autoFocus
           />
           {search && (
             <button
               type="button"
+              data-nav-skip="true"
               onClick={() => setSearch("")}
               className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--ui-text-subtle)] hover:text-[var(--ui-text)] cursor-pointer"
             >
@@ -96,43 +97,45 @@ export const AccountPickerModal: React.FC<AccountPickerModalProps> = ({
               filteredBanks.map((b) => {
                 const isSelected = b.bankId === selectedBankId;
                 return (
-                  <div
+                  <button
+                    type="button"
                     key={b.bankId}
                     onClick={() => {
+                      advanceOnCloseRef.current = true;
                       onSelectBank(b);
                       onClose();
                     }}
-                    className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer transition-all ${
+                    className={`flex w-full text-left items-center justify-between p-3 rounded-xl border cursor-pointer transition-all ${
                       isSelected
                         ? "border-[var(--color-primary)] bg-sky-50/70 dark:bg-sky-950/40 ring-1 ring-[var(--color-primary)] shadow-xs"
                         : "border-gray-200 dark:border-[var(--ui-border)] bg-white dark:bg-[var(--ui-surface)] hover:border-gray-300 dark:hover:border-[var(--ui-border-strong)] hover:bg-gray-50/80 dark:hover:bg-[var(--ui-surface-muted)]"
                     }`}
                   >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div
+                    <span className="flex items-center gap-3 min-w-0">
+                      <span
                         className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
                           isSelected ? "bg-[var(--color-primary)] text-white" : "bg-purple-100 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300"
                         }`}
                       >
                         <FaLandmark className="text-sm" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold text-[var(--ui-text)] truncate">
+                      </span>
+                      <span className="min-w-0">
+                        <span className="text-xs font-bold text-[var(--ui-text)] truncate">
                           {b.bankName}
-                        </div>
-                        <div className="text-[11px] text-[var(--ui-text-muted)] truncate mt-0.5">
+                        </span>
+                        <span className="text-[11px] text-[var(--ui-text-muted)] truncate mt-0.5">
                           A/C: <span className="font-bold text-[var(--ui-text)]">{b.accountNo}</span>
                           {b.branchName ? ` · ${b.branchName}` : ""}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="text-right shrink-0 ml-3">
-                      <div className="text-xs sm:text-sm font-bold text-[var(--ui-text)]">
+                        </span>
+                      </span>
+                    </span>
+                    <span className="text-right shrink-0 ml-3">
+                      <span className="text-xs sm:text-sm font-bold text-[var(--ui-text)]">
                         ৳ {formatMoney(b.currentBalance)}
-                      </div>
-                      <div className="text-[10px] text-[var(--ui-text-subtle)] font-medium mt-0.5">Available Balance</div>
-                    </div>
-                  </div>
+                      </span>
+                      <span className="text-[10px] text-[var(--ui-text-subtle)] font-medium mt-0.5">Available Balance</span>
+                    </span>
+                  </button>
                 );
               })
             )
@@ -154,40 +157,42 @@ export const AccountPickerModal: React.FC<AccountPickerModalProps> = ({
                 : "bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300";
 
               return (
-                <div
+                <button
+                  type="button"
                   key={w.id}
                   onClick={() => {
+                    advanceOnCloseRef.current = true;
                     onSelectWallet(w);
                     onClose();
                   }}
-                  className={`flex items-center justify-between p-2.5 rounded-xl border cursor-pointer transition-all ${
+                  className={`flex w-full text-left items-center justify-between p-2.5 rounded-xl border cursor-pointer transition-all ${
                     isSelected
                       ? "border-[var(--color-primary)] bg-sky-50/70 dark:bg-sky-950/40 ring-1 ring-[var(--color-primary)] shadow-xs"
                       : "border-gray-200 dark:border-[var(--ui-border)] bg-white dark:bg-[var(--ui-surface)] hover:border-gray-300 dark:hover:border-[var(--ui-border-strong)] hover:bg-gray-50/80 dark:hover:bg-[var(--ui-surface-muted)]"
                   }`}
                 >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${badgeStyle}`}>
+                  <span className="flex items-center gap-3 min-w-0">
+                    <span className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${badgeStyle}`}>
                       <FaMobileAlt className="text-sm" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-xs font-bold text-[var(--ui-text)] truncate flex items-center gap-1.5">
+                    </span>
+                    <span className="min-w-0">
+                      <span className="text-xs font-bold text-[var(--ui-text)] truncate flex items-center gap-1.5">
                         <span>{w.method}</span>
                         {w.name && <span className="text-[var(--ui-text-muted)] font-normal">({w.name})</span>}
                         {isSelected && <FaCheckCircle className="text-[var(--color-primary)] dark:text-sky-400 text-xs" />}
-                      </div>
-                      <div className="text-[11px] text-[var(--ui-text-muted)] font-medium truncate mt-0.5">
+                      </span>
+                      <span className="text-[11px] text-[var(--ui-text-muted)] font-medium truncate mt-0.5">
                         {w.phoneNumber}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="text-right shrink-0 ml-3">
-                    <div className="text-xs sm:text-sm font-bold text-[var(--ui-text)]">
+                      </span>
+                    </span>
+                  </span>
+                  <span className="text-right shrink-0 ml-3">
+                    <span className="text-xs sm:text-sm font-bold text-[var(--ui-text)]">
                       ৳ {formatMoney(w.currentBalance)}
-                    </div>
-                    <div className="text-[10px] text-[var(--ui-text-subtle)] font-medium mt-0.5">Available Balance</div>
-                  </div>
-                </div>
+                    </span>
+                    <span className="text-[10px] text-[var(--ui-text-subtle)] font-medium mt-0.5">Available Balance</span>
+                  </span>
+                </button>
               );
             })
           )}

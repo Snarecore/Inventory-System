@@ -424,6 +424,7 @@ export const FundTransferPage: React.FC = () => {
               {/* Swap Direction Button */}
               <button
                 type="button"
+                data-nav-skip="true"
                 onClick={handleSwap}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-sky-300 dark:border-sky-700 bg-sky-100/70 dark:bg-sky-950/70 text-[var(--color-primary)] dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/60 hover:border-sky-400 dark:hover:border-sky-600 hover:shadow-2xs transition-all cursor-pointer text-xs font-bold shrink-0"
                 title="Swap source and destination"
@@ -488,10 +489,11 @@ export const FundTransferPage: React.FC = () => {
                   </div>
 
                   {/* 3 Source Method Options */}
-                  <div className="grid grid-cols-3 gap-1.5 pt-0.5">
+                  <div data-nav-choice-group="enter" className="grid grid-cols-3 gap-1.5 pt-0.5">
                     {/* Cash Drawer */}
                     <button
                       type="button"
+                      aria-pressed={fromMethod === "CASH"}
                       onClick={() => handleSwitchFromMethod("CASH")}
                       className={`p-2 rounded-lg border text-center transition-all cursor-pointer flex flex-col items-center justify-center ${
                         fromMethod === "CASH"
@@ -506,6 +508,7 @@ export const FundTransferPage: React.FC = () => {
                     {/* Bank Account */}
                     <button
                       type="button"
+                      aria-pressed={fromMethod === "BANK"}
                       onClick={() => handleSwitchFromMethod("BANK")}
                       className={`p-2 rounded-lg border text-center transition-all cursor-pointer flex flex-col items-center justify-center ${
                         fromMethod === "BANK"
@@ -520,6 +523,7 @@ export const FundTransferPage: React.FC = () => {
                     {/* MFS Wallet */}
                     <button
                       type="button"
+                      aria-pressed={fromMethod === "MFS"}
                       onClick={() => handleSwitchFromMethod("MFS")}
                       className={`p-2 rounded-lg border text-center transition-all cursor-pointer flex flex-col items-center justify-center ${
                         fromMethod === "MFS"
@@ -592,10 +596,11 @@ export const FundTransferPage: React.FC = () => {
                   </div>
 
                   {/* 3 Destination Method Options */}
-                  <div className="grid grid-cols-3 gap-1.5 pt-0.5">
+                  <div data-nav-choice-group="enter" className="grid grid-cols-3 gap-1.5 pt-0.5">
                     {/* Cash Drawer */}
                     <button
                       type="button"
+                      aria-pressed={toMethod === "CASH"}
                       onClick={() => handleSwitchToMethod("CASH")}
                       className={`p-2 rounded-lg border text-center transition-all cursor-pointer flex flex-col items-center justify-center ${
                         toMethod === "CASH"
@@ -610,6 +615,7 @@ export const FundTransferPage: React.FC = () => {
                     {/* Bank Account */}
                     <button
                       type="button"
+                      aria-pressed={toMethod === "BANK"}
                       onClick={() => handleSwitchToMethod("BANK")}
                       className={`p-2 rounded-lg border text-center transition-all cursor-pointer flex flex-col items-center justify-center ${
                         toMethod === "BANK"
@@ -624,6 +630,7 @@ export const FundTransferPage: React.FC = () => {
                     {/* MFS Wallet */}
                     <button
                       type="button"
+                      aria-pressed={toMethod === "MFS"}
                       onClick={() => handleSwitchToMethod("MFS")}
                       className={`p-2 rounded-lg border text-center transition-all cursor-pointer flex flex-col items-center justify-center ${
                         toMethod === "MFS"
@@ -724,6 +731,7 @@ export const FundTransferPage: React.FC = () => {
 
               <div className="flex items-center gap-1.5 self-end sm:self-auto shrink-0">
                 <button
+                  data-nav-skip="true"
                   type="button"
                   disabled={insertMutation.isPending}
                   onClick={() => {

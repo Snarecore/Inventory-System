@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import { useDialogKeyboard } from "@/hooks/useDialogKeyboard";
+import React, { useEffect, useRef, useState } from "react";
 import moment from "moment";
 import { FiX } from "react-icons/fi";
 import {
@@ -74,15 +75,8 @@ export const DenominationBreakdownModal: React.FC<DenominationBreakdownModalProp
 }) => {
   const [detailData, setDetailData] = useState<CashClosingData | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogKeyboard(panelRef, { isOpen: isOpen && Boolean(record), onEscape: onClose });
 
   const targetDate = record ? (record.closingDate || (record as any).date || "") : "";
 
@@ -155,6 +149,9 @@ export const DenominationBreakdownModal: React.FC<DenominationBreakdownModalProp
     >
       <div
         className="bg-[var(--ui-surface)] text-[var(--ui-text)] border border-[var(--ui-border)] rounded-2xl shadow-2xl w-[560px] max-w-[95vw] p-4 sm:p-5 flex flex-col gap-3.5 my-auto animate-in fade-in zoom-in-95 duration-150"
+        ref={panelRef}
+        tabIndex={-1}
+        aria-modal="true"
         role="dialog"
         aria-labelledby="denom-modal-title"
         onClick={(e) => e.stopPropagation()}

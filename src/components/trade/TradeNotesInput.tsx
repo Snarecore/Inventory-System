@@ -44,6 +44,7 @@ export const TradeNotesInput: React.FC<TradeNotesInputProps> = ({
 }) => {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
+  const presetButtonRef = useRef<HTMLButtonElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const activePresets =
@@ -73,16 +74,31 @@ export const TradeNotesInput: React.FC<TradeNotesInputProps> = ({
       onChange(`${value}, ${preset}`);
     }
     setIsOpen(false);
+    presetButtonRef.current?.focus();
   };
 
   return (
-    <div className={`relative flex flex-col ${className}`} ref={containerRef}>
+    <div
+      className={`relative flex flex-col ${className}`}
+      ref={containerRef}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setIsOpen(false);
+      }}
+      onKeyDown={(e) => {
+        if (!isOpen || e.key !== "Escape") return;
+        e.preventDefault();
+        setIsOpen(false);
+        presetButtonRef.current?.focus();
+      }}
+    >
       <div className="h-5 flex items-center justify-between gap-1 mb-1">
         <span className="text-[11px] font-semibold text-[var(--ui-text)] truncate">
           {t(label)}
         </span>
         <button
           type="button"
+          ref={presetButtonRef}
+          aria-expanded={isOpen}
           data-nav-skip="true"
           onClick={() => setIsOpen(!isOpen)}
           className="text-[11px] font-semibold text-[var(--ui-text)] bg-[var(--ui-surface-sunken)] hover:bg-[var(--ui-border)] px-1.5 py-0.5 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] transition-all flex items-center gap-1 cursor-pointer shadow-[var(--ui-shadow-control)] h-5"
@@ -97,6 +113,7 @@ export const TradeNotesInput: React.FC<TradeNotesInputProps> = ({
 
       <div className="relative h-[84px]">
         <textarea
+          data-nav-enter-advance="true"
           rows={rows}
           value={value}
           onChange={(e) => onChange(e.target.value)}

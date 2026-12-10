@@ -1,8 +1,8 @@
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, useMemo, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { RiArrowDropDownLine } from "react-icons/ri";
 import { FaTimes } from "react-icons/fa";
-import { useDebounce } from "@/hooks/useDebounce";
+import { focusAdjacentField } from "@/hooks/useFormKeyboardNavigation";
 
 interface Option {
     label: string;
@@ -41,10 +41,12 @@ const SelectInput: React.FC<SelectInputProps> = ({
     const [openDropdown, setOpenDropdown] = useState(false);
     const [selectedOption, setSelectedOption] = useState<Option | null>(value);
     const [searchTerm, setSearchTerm] = useState("");
-    const debouncedSearchTerm = useDebounce(searchTerm, 150);
+    const id = useId();
+    const listRef = useRef<HTMLUListElement>(null);
     const dropdownRef = useRef<HTMLDivElement | null>(null);
     const inputRef = useRef<HTMLInputElement | null>(null);
     const selectedOptionRef = useRef<HTMLDivElement | null>(null);
+    const selectionFocus = useRef<{ source: Element | null } | null>(null);
 
     useEffect(() => {
         setSelectedOption(value);
@@ -62,12 +64,22 @@ const SelectInput: React.FC<SelectInputProps> = ({
         };
     }, [openDropdown]);
 
+    useLayoutEffect(() => {
+        const selection = selectionFocus.current;
+        if (!selection) return;
+        selectionFocus.current = null;
+
+        const control = selectedOptionRef.current;
+        if (!control || (document.activeElement !== selection.source && document.activeElement !== document.body)) return;
+        if (!focusAdjacentField(control)) control.focus();
+    });
+
     const handleSelect = (option: Option) => {
+        selectionFocus.current = { source: document.activeElement };
         setSelectedOption(option);
-        onChange(option);
+        if (value?.value !== option.value) onChange(option);
         setOpenDropdown(false);
         setSearchTerm("");
-        requestAnimationFrame(() => selectedOptionRef.current?.focus());
     };
 
     const handleClear = (e?: React.MouseEvent) => {
@@ -81,16 +93,67 @@ const SelectInput: React.FC<SelectInputProps> = ({
     };
 
     const filteredOptions = useMemo(() => {
-        if (!debouncedSearchTerm.trim()) return options;
-        const q = debouncedSearchTerm.toLocaleLowerCase();
+        const q = searchTerm.trim().toLocaleLowerCase();
+        if (!q) return options;
         return options.filter((option) => option.label && option.label.toLocaleLowerCase().includes(q));
-    }, [options, debouncedSearchTerm]);
+    }, [options, searchTerm]);
 
     const [highlightedIndex, setHighlightedIndex] = useState(0);
 
+    const activeIndex = Math.min(highlightedIndex, filteredOptions.length - 1);
+
     useEffect(() => {
-        setHighlightedIndex(0);
-    }, [filteredOptions, openDropdown]);
+        if (openDropdown) listRef.current?.children[activeIndex]?.scrollIntoView({ block: "nearest" });
+    }, [openDropdown, activeIndex]);
+
+    const openList = (withEnter = false) => {
+        const selectedIndex = filteredOptions.findIndex((option) => option.value === selectedOption?.value);
+        setHighlightedIndex(withEnter && !required && !selectedOption ? -1 : Math.max(0, selectedIndex));
+        setOpenDropdown(true);
+    };
+
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
+        if (disabled || e.nativeEvent.isComposing || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        if (e.altKey) {
+            if (e.key === "ArrowDown") {
+                e.preventDefault();
+                openList();
+            }
+            return;
+        }
+        if (openDropdown && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+            e.preventDefault();
+            const step = e.key === "ArrowDown" ? 1 : -1;
+            setHighlightedIndex(Math.max(0, Math.min(activeIndex + step, filteredOptions.length - 1)));
+        } else if (e.key === "Enter" && (openDropdown || filteredOptions.length > 0)) {
+            e.preventDefault();
+            if (e.repeat) return;
+            if (!openDropdown) {
+                openList(true);
+                return;
+            }
+            const option = filteredOptions[activeIndex];
+            if (option) {
+                handleSelect(option);
+            } else if (!required && !searchTerm.trim()) {
+                setOpenDropdown(false);
+                focusAdjacentField(e.currentTarget);
+            }
+        } else if (openDropdown && e.key === "Escape") {
+            e.preventDefault();
+            setOpenDropdown(false);
+        } else if (selectedOption && (e.key === "Delete" || e.key === "Backspace")) {
+            e.preventDefault();
+            handleClear();
+        } else if (selectedOption && e.key === " ") {
+            e.preventDefault();
+            if (openDropdown) setOpenDropdown(false);
+            else openList();
+        } else if (!openDropdown && !selectedOption && e.key === "ArrowDown") {
+            e.preventDefault();
+            openList();
+        }
+    };
 
     const sizeClasses: Record<string, string> = {
         xs: "ui-control-xs",
@@ -104,9 +167,11 @@ const SelectInput: React.FC<SelectInputProps> = ({
     const translatedPlaceholder = placeholder ? t(placeholder) : placeholder;
 
     return (
-        <div ref={dropdownRef} className={`ui-field relative w-full ${openDropdown ? 'z-50' : ''} ${className}`}>
+        <div ref={dropdownRef} onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) setOpenDropdown(false);
+        }} className={`ui-field relative w-full ${openDropdown ? 'z-50' : ''} ${className}`}>
             {translatedLabel && (
-                <label className={`ui-label ${required ? 'ui-label-required' : ''}`}>
+                <label htmlFor={selectedOption ? undefined : id} className={`ui-label ${required ? 'ui-label-required' : ''}`}>
                     {translatedLabel}
                 </label>
             )}
@@ -126,7 +191,15 @@ const SelectInput: React.FC<SelectInputProps> = ({
                     } ${error ? 'is-invalid' : ''} ${inputClassName}`}
                 >
                     <input
+                        id={id}
                         ref={inputRef}
+                        role="combobox"
+                        aria-autocomplete="list"
+                        aria-expanded={openDropdown}
+                        aria-controls={openDropdown ? `${id}-options` : undefined}
+                        aria-activedescendant={openDropdown && activeIndex >= 0 ? `${id}-option-${activeIndex}` : undefined}
+                        aria-label={translatedLabel || translatedPlaceholder}
+                        aria-required={required}
                         type="text"
                         disabled={disabled}
                         data-form-nav="true"
@@ -134,39 +207,10 @@ const SelectInput: React.FC<SelectInputProps> = ({
                         value={searchTerm}
                         onChange={(e) => {
                             setSearchTerm(e.target.value);
+                            setHighlightedIndex(0);
                             if (!openDropdown) setOpenDropdown(true);
                         }}
-                        onBlur={() => {
-                            requestAnimationFrame(() => {
-                                if (!dropdownRef.current?.contains(document.activeElement)) {
-                                    setOpenDropdown(false);
-                                }
-                            });
-                        }}
-                        onKeyDown={(e) => {
-                            if (disabled) return;
-                            if (e.key === 'ArrowDown') {
-                                e.preventDefault();
-                                if (!openDropdown) {
-                                    setOpenDropdown(true);
-                                } else {
-                                    setHighlightedIndex((prev) => Math.min(prev + 1, filteredOptions.length - 1));
-                                }
-                            } else if (e.key === 'ArrowUp') {
-                                // With the list closed, ↑ falls through to form navigation.
-                                if (!openDropdown) return;
-                                e.preventDefault();
-                                setHighlightedIndex((prev) => Math.max(prev - 1, 0));
-                            } else if (e.key === 'Enter') {
-                                if (openDropdown && filteredOptions.length > 0 && filteredOptions[highlightedIndex]) {
-                                    e.preventDefault();
-                                    handleSelect(filteredOptions[highlightedIndex]);
-                                }
-                            } else if (e.key === 'Escape') {
-                                e.preventDefault();
-                                setOpenDropdown(false);
-                            }
-                        }}
+                        onKeyDown={handleKeyDown}
                         className="w-full bg-transparent outline-none text-xs placeholder:text-[var(--ui-text-subtle)] text-[var(--ui-text)] font-normal cursor-text min-w-0"
                     />
                     <RiArrowDropDownLine
@@ -188,23 +232,20 @@ const SelectInput: React.FC<SelectInputProps> = ({
                     role="combobox"
                     aria-expanded={openDropdown}
                     aria-haspopup="listbox"
+                    aria-label={translatedLabel || translatedPlaceholder}
+                    aria-required={required}
+                    aria-disabled={disabled}
+                    aria-controls={openDropdown ? `${id}-options` : undefined}
+                    aria-activedescendant={openDropdown && activeIndex >= 0 ? `${id}-option-${activeIndex}` : undefined}
                     tabIndex={disabled ? -1 : 0}
                     data-form-nav="true"
-                    onClick={() => !disabled && setOpenDropdown(!openDropdown)}
-                    onKeyDown={(e) => {
+                    onClick={() => {
                         if (disabled) return;
-                        if (e.key === 'Backspace' || e.key === 'Delete') {
-                            e.preventDefault();
-                            handleClear();
-                        } else if (e.key === 'Enter' && !openDropdown) {
-                            return;
-                        } else if (e.key === 'Enter' || e.key === ' ' || (e.altKey && e.key === 'ArrowDown')) {
-                            // Space / Alt+↓ open the list; plain arrows move between fields.
-                            e.preventDefault();
-                            setOpenDropdown((prev) => !prev);
-                        } else if (e.key === 'Escape') {
-                            setOpenDropdown(false);
-                        }
+                        if (openDropdown) setOpenDropdown(false);
+                        else openList();
+                    }}
+                    onKeyDown={(e) => {
+                        if (e.target === e.currentTarget) handleKeyDown(e);
                     }}
                     className={`ui-control flex w-full cursor-pointer touch-manipulation items-center justify-between gap-2 focus:outline-none focus:border-[var(--primary-color)] focus:shadow-[0_0_0_3px_var(--ui-focus-ring)] focus-visible:outline-none focus-visible:border-[var(--primary-color)] focus-visible:shadow-[0_0_0_3px_var(--ui-focus-ring)] ${
                         sizeClasses[size] || ""
@@ -243,21 +284,23 @@ const SelectInput: React.FC<SelectInputProps> = ({
                     }`}
                     style={{ borderRadius: 'var(--ui-radius)' }}
                 >
-                    <ul role="listbox" className="dropdownScrollbar max-h-36 w-full overflow-y-auto py-1 sm:max-h-48">
+                    <ul ref={listRef} id={`${id}-options`} role="listbox" aria-label={translatedLabel || translatedPlaceholder} className="dropdownScrollbar max-h-36 w-full overflow-y-auto py-1 sm:max-h-48">
                         {filteredOptions.length > 0 ? (
                             filteredOptions.map((option, index) => (
                                 <li
                                     key={index}
+                                    id={`${id}-option-${index}`}
                                     role="option"
                                     aria-selected={selectedOption?.value === option.value}
                                     className={`w-full cursor-pointer touch-manipulation truncate px-2.5 py-1.5 transition-colors duration-150 ${
-                                        index === highlightedIndex
+                                        index === activeIndex
                                             ? "bg-[var(--primary-color)] text-[var(--ui-on-accent)] font-medium"
                                             : selectedOption && selectedOption.value === option.value
                                             ? "bg-[var(--primary-color-light)] font-medium text-[var(--primary-color)]"
                                             : "text-[var(--ui-text)] hover:bg-[var(--primary-color-light)]"
                                     }`}
                                     onClick={() => handleSelect(option)}
+                                    onMouseDown={(e) => e.preventDefault()}
                                 >
                                     {option.label}
                                 </li>

@@ -1086,7 +1086,7 @@ const CreatePurchaseForm: React.FC = () => {
                       {t("Attachment")}
                     </span>
                   </div>
-                  <div className="h-[84px] flex items-center" data-nav-skip="true">
+                  <div className="h-[84px] flex items-center">
                     <ImageUpload
                       value={attachment}
                       onChange={handleAttachmentChange}

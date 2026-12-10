@@ -1,4 +1,5 @@
-import React, { useState, useMemo, useEffect } from "react";
+import { useDialogKeyboard } from "@/hooks/useDialogKeyboard";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import { getUserInfo } from "@/utils/auth-storage";
 import {
   getStoredBranches,
@@ -17,6 +18,8 @@ interface BranchSelectModalProps {
 }
 
 export const BranchSelectModal: React.FC<BranchSelectModalProps> = ({ onSelected }) => {
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogKeyboard(panelRef, { isOpen: true });
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
   const { data: apiBranches = [], isLoading, isError } = useBranchListQuery();
@@ -72,7 +75,10 @@ export const BranchSelectModal: React.FC<BranchSelectModalProps> = ({ onSelected
 
   return (
     <div
+      ref={panelRef}
+      tabIndex={-1}
       role="dialog"
+      aria-label="Select branch"
       aria-modal="true"
       className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs font-sans"
     >

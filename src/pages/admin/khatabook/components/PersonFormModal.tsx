@@ -182,6 +182,7 @@ export const PersonFormModal: React.FC<PersonFormModalProps> = ({
       footerButtons={
         <div className="flex items-center justify-end gap-1.5 w-full">
           <Button
+            data-nav-skip="true"
             label="Cancel"
             onClick={onClose}
             variant="outline"
@@ -266,9 +267,10 @@ export const PersonFormModal: React.FC<PersonFormModalProps> = ({
           <label className="text-xs font-semibold text-[var(--ui-text)] block mb-1">
             {t("Status")}
           </label>
-          <div className="grid grid-cols-2 gap-1 p-0.5 bg-[var(--ui-surface-sunken)] rounded-lg border border-[var(--ui-border)]">
+          <div data-nav-choice-group="enter" className="grid grid-cols-2 gap-1 p-0.5 bg-[var(--ui-surface-sunken)] rounded-lg border border-[var(--ui-border)]">
             <button
               type="button"
+              aria-pressed={status === "Active"}
               onClick={() => setStatus("Active")}
               className={`flex items-center justify-center py-1.5 px-3 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                 status === "Active"
@@ -280,6 +282,7 @@ export const PersonFormModal: React.FC<PersonFormModalProps> = ({
             </button>
             <button
               type="button"
+              aria-pressed={status === "Inactive"}
               onClick={() => setStatus("Inactive")}
               className={`flex items-center justify-center py-1.5 px-3 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                 status === "Inactive"
@@ -330,9 +333,10 @@ export const PersonFormModal: React.FC<PersonFormModalProps> = ({
             </div>
 
             {/* Segmented Selector for Opening Balance Type */}
-            <div className="grid grid-cols-3 gap-1 p-0.5 bg-[var(--ui-surface)] rounded-lg border border-[var(--ui-border)]">
+            <div data-nav-choice-group="enter" className="grid grid-cols-3 gap-1 p-0.5 bg-[var(--ui-surface)] rounded-lg border border-[var(--ui-border)]">
               <button
                 type="button"
+                aria-pressed={openingType === "NONE"}
                 onClick={() => setOpeningType("NONE")}
                 className={`flex items-center justify-center gap-1 py-1.5 px-2 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
                   openingType === "NONE"
@@ -346,6 +350,7 @@ export const PersonFormModal: React.FC<PersonFormModalProps> = ({
 
               <button
                 type="button"
+                aria-pressed={openingType === "PONA"}
                 onClick={() => setOpeningType("PONA")}
                 className={`flex items-center justify-center gap-1 py-1.5 px-2 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
                   openingType === "PONA"
@@ -359,6 +364,7 @@ export const PersonFormModal: React.FC<PersonFormModalProps> = ({
 
               <button
                 type="button"
+                aria-pressed={openingType === "DENA"}
                 onClick={() => setOpeningType("DENA")}
                 className={`flex items-center justify-center gap-1 py-1.5 px-2 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
                   openingType === "DENA"

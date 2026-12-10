@@ -48,7 +48,6 @@ const OrderDeleteModal: React.FC<OrderDeleteModalProps> = ({
           onChange={(e) => onReasonChange(e.target.value)}
           placeholder="e.g. Order cancelled, wrong entry, returned items..."
           className="w-full text-xs px-3 py-2 rounded-md border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] text-[var(--ui-text)] focus:outline-none focus:border-[var(--primary-color)]"
-          autoFocus
         />
       </div>
     </DeleteModal>

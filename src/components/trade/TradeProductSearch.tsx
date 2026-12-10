@@ -6,6 +6,8 @@ import type { ProductItem } from "@/types";
 import { formatMoney } from "@/utils/formatters";
 import { showErrorToast } from "@/utils/toast-utils";
 import type { UseTradeProductSearchReturn } from "@/hooks/useTradeProductSearch";
+import { focusAdjacentField } from "@/hooks/useFormKeyboardNavigation";
+import { getSaleLineLimit, sumSaleQuantities } from "@/utils/sale-stock";
 
 export interface TradeProductSearchProps {
   search: UseTradeProductSearchReturn;
@@ -54,6 +56,7 @@ export const TradeProductSearch: React.FC<TradeProductSearchProps> = ({
       ? "Scan barcode or search product name / code…"
       : "Search product name or code…");
   const listRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   // Keep the keyboard-highlighted product in view while up / down move through the list.
   useEffect(() => {
@@ -74,6 +77,7 @@ export const TradeProductSearch: React.FC<TradeProductSearchProps> = ({
       <div className="flex items-center gap-2">
         <div className="relative flex-1">
           <TextInput
+            inputRef={inputRef}
             icon={
               shouldShowBarcode ? (
                 <FaBarcode className="text-[var(--ui-text-subtle)] text-xs" />
@@ -109,6 +113,8 @@ export const TradeProductSearch: React.FC<TradeProductSearchProps> = ({
             onClick={() => {
               setIsDropdownOpen(false);
               setSearchQuery("");
+              const input = inputRef.current;
+              if (input && !focusAdjacentField(input)) input.focus();
             }}
             className="px-3 sm:px-3.5 h-[var(--ui-control-h-sm)] rounded-[var(--ui-radius)] text-[length:var(--ui-font-size-sm)] font-semibold flex items-center gap-1.5 transition-all shadow-[var(--ui-shadow-control)] shrink-0 cursor-pointer bg-[var(--ui-surface-sunken)] hover:bg-[var(--ui-border)] text-[var(--ui-text)] border border-[var(--ui-border-strong)]"
           >
@@ -118,7 +124,10 @@ export const TradeProductSearch: React.FC<TradeProductSearchProps> = ({
         ) : (
           <button
             type="button"
-            onClick={() => setIsDropdownOpen(true)}
+            onClick={() => {
+              setIsDropdownOpen(true);
+              inputRef.current?.focus();
+            }}
             className="px-3 sm:px-3.5 h-[var(--ui-control-h-sm)] rounded-[var(--ui-radius)] text-[length:var(--ui-font-size-sm)] font-bold flex items-center gap-1.5 transition-all shadow-[var(--ui-shadow-control)] shrink-0 cursor-pointer bg-[var(--primary-color)] hover:bg-[var(--primary-color-hover)] text-white"
           >
             <FaPlus size={10} className="text-white" />
@@ -162,7 +171,9 @@ export const TradeProductSearch: React.FC<TradeProductSearchProps> = ({
               const cartItem = existingIndex > -1 ? lineItems[existingIndex] : null;
               const cartQty = Number(cartItem?.quantity || 0);
               const totalStock = Number(p.quantity ?? 0);
-              const remainingStock = Math.max(0, totalStock - cartQty);
+              const saleMaximum = mode === "sale" && cartItem ? getSaleLineLimit(cartItem) : undefined;
+              const displayStock = saleMaximum ?? totalStock;
+              const remainingStock = cartItem ? Math.max(0, sumSaleQuantities(displayStock, -cartQty)) : displayStock;
               const isOutOfStock = mode === "sale" && totalStock <= 0;
               const defaultPrice = Number(
                 mode === "purchase" ? p.buyPrice ?? 0 : p.sellPrice ?? 0
@@ -302,13 +313,9 @@ export const TradeProductSearch: React.FC<TradeProductSearchProps> = ({
                           </span>
                           <input
                             type="number"
-                            min="1"
-                            max={
-                              mode === "sale" && totalStock > 0
-                                ? totalStock
-                                : undefined
-                            }
-                            step="1"
+                            min={mode === "sale" ? "0" : "1"}
+                            max={saleMaximum}
+                            step={mode === "sale" ? "any" : "1"}
                             value={lineItems[existingIndex].quantity}
                             placeholder="1"
                             onWheel={(e) => e.currentTarget.blur()}
@@ -321,7 +328,7 @@ export const TradeProductSearch: React.FC<TradeProductSearchProps> = ({
                             }}
                             className="w-12 sm:w-14 px-1 py-0.5 text-xs font-bold text-[var(--primary-color-dark)] bg-[var(--ui-surface)] border border-[var(--primary-color-muted)] rounded-[var(--ui-radius-sm)] focus:outline-none focus:ring-1 focus:ring-[var(--primary-color)] text-center"
                             title={`Edit Quantity${
-                              mode === "sale" ? ` (Max: ${totalStock})` : ""
+                              saleMaximum !== undefined ? ` (Max: ${saleMaximum})` : ""
                             }`}
                           />
                           <span className="text-[10px] text-[var(--primary-color-dark)] font-medium">

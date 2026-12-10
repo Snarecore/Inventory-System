@@ -3,6 +3,7 @@ import { FaTrash } from "react-icons/fa";
 import { useTranslation } from "react-i18next";
 import { formatMoney } from "@/utils/formatters";
 import TextInput from "@/components/form/TextInput";
+import { getSaleLineLimit, sumSaleQuantities } from "@/utils/sale-stock";
 
 export interface TradeLineItemsTableProps {
   title?: string;
@@ -10,6 +11,7 @@ export interface TradeLineItemsTableProps {
   lineItems: any[];
   priceHeader?: string;
   priceField?: "sellPrice" | "buyPrice";
+  limitToStock?: boolean;
   onUpdatePrice: (index: number, newPrice: string) => void;
   onUpdateQuantity: (index: number, newQuantity: string) => void;
   onRequestDelete: (index: number) => void;
@@ -22,6 +24,7 @@ export const TradeLineItemsTable: React.FC<TradeLineItemsTableProps> = ({
   lineItems,
   priceHeader = "Price (৳)",
   priceField = "sellPrice",
+  limitToStock = false,
   onUpdatePrice,
   onUpdateQuantity,
   onRequestDelete,
@@ -65,6 +68,9 @@ export const TradeLineItemsTable: React.FC<TradeLineItemsTableProps> = ({
             {lineItems.length > 0 ? (
               lineItems.map((item, idx) => {
                 const currentPrice = item[priceField] ?? "0";
+                const maximumQuantity = limitToStock ? getSaleLineLimit(item) : undefined;
+                const currentQuantity = Number(item.quantity) || 0;
+                const minimumStepQuantity = maximumQuantity === undefined ? 1 : Math.min(1, maximumQuantity);
                 return (
                   <tr key={idx} className="hover:bg-[var(--ui-surface-muted)]/70 transition-colors">
                     {/* SL */}
@@ -126,15 +132,21 @@ export const TradeLineItemsTable: React.FC<TradeLineItemsTableProps> = ({
                           type="button"
                           data-nav-skip="true"
                           onClick={() => {
-                            const q = Math.max(1, (Number(item.quantity) || 1) - 1);
+                            const reduced = sumSaleQuantities(currentQuantity, -1);
+                            const q = limitToStock && reduced > 0 ? reduced : Math.max(minimumStepQuantity, reduced);
                             onUpdateQuantity(idx, String(q));
                           }}
-                          className="px-1.5 py-1 bg-[var(--ui-surface-sunken)] hover:bg-[var(--ui-border)] text-[var(--ui-text)] font-bold text-xs cursor-pointer"
+                          disabled={limitToStock && currentQuantity <= minimumStepQuantity}
+                          className="px-1.5 py-1 bg-[var(--ui-surface-sunken)] hover:bg-[var(--ui-border)] text-[var(--ui-text)] font-bold text-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           -
                         </button>
                         <input
                           type="number"
+                          min={limitToStock ? 0 : undefined}
+                          max={maximumQuantity}
+                          step={limitToStock ? "any" : undefined}
+                          aria-label={t("Quantity") + " " + item.productName}
                           value={item.quantity}
                           placeholder="1"
                           onWheel={(e) => e.currentTarget.blur()}
@@ -145,10 +157,11 @@ export const TradeLineItemsTable: React.FC<TradeLineItemsTableProps> = ({
                           type="button"
                           data-nav-skip="true"
                           onClick={() => {
-                            const q = (Number(item.quantity) || 0) + 1;
+                            const q = sumSaleQuantities(currentQuantity, 1);
                             onUpdateQuantity(idx, String(q));
                           }}
-                          className="px-1.5 py-1 bg-[var(--ui-surface-sunken)] hover:bg-[var(--ui-border)] text-[var(--ui-text)] font-bold text-xs cursor-pointer"
+                          disabled={maximumQuantity !== undefined && currentQuantity >= maximumQuantity}
+                          className="px-1.5 py-1 bg-[var(--ui-surface-sunken)] hover:bg-[var(--ui-border)] text-[var(--ui-text)] font-bold text-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           +
                         </button>

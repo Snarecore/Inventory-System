@@ -30,6 +30,7 @@ export const FormKeyboardNav: React.FC<FormKeyboardNavProps> = ({
   enableArrowKeys = true,
   enableArrowNavigation = true,
   enableEnterNavigation = true,
+  resumeFocusOnEnter = true,
   customSelector,
   isActive = true,
   children,
@@ -45,6 +46,7 @@ export const FormKeyboardNav: React.FC<FormKeyboardNavProps> = ({
     enableArrowKeys,
     enableArrowNavigation,
     enableEnterNavigation,
+    resumeFocusOnEnter,
     customSelector,
     isActive,
   });

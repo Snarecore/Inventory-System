@@ -1,4 +1,4 @@
-import moment from "moment";
+import moment, { type MomentInput } from "moment";
 
 type DateInput = string | Date;
 
@@ -51,3 +51,70 @@ export const toApiDate = (isoDate?: string): string => {
     }
     return isoDate;
 };
+
+export function createDateFilter(
+    preset: string,
+    customStartDate?: string,
+    customEndDate?: string,
+): (date: MomentInput) => boolean {
+    if (!preset || preset === "all") return () => true;
+
+    const dateFormat = "YYYY-MM-DD";
+    let start = customStartDate;
+    let end = customEndDate;
+
+    if (!start && !end) {
+        const today = moment();
+
+        switch (preset) {
+            case "today":
+                start = end = today.format(dateFormat);
+                break;
+            case "tomorrow":
+                start = end = today.add(1, "day").format(dateFormat);
+                break;
+            case "yesterday":
+                start = end = today.subtract(1, "day").format(dateFormat);
+                break;
+            case "this_week":
+            case "thisWeek":
+            case "last7days":
+                // The legacy last7days preset uses the current calendar week.
+                start = today.clone().startOf("week").format(dateFormat);
+                end = today.endOf("week").format(dateFormat);
+                break;
+            case "this_month":
+            case "thisMonth":
+                start = today.clone().startOf("month").format(dateFormat);
+                end = today.endOf("month").format(dateFormat);
+                break;
+            case "last_month":
+            case "lastMonth": {
+                const lastMonth = today.subtract(1, "month");
+                start = lastMonth.clone().startOf("month").format(dateFormat);
+                end = lastMonth.endOf("month").format(dateFormat);
+                break;
+            }
+            case "30_days":
+            case "last_30_days":
+            case "last30days":
+                start = today.clone().subtract(30, "days").format(dateFormat);
+                end = today.format(dateFormat);
+                break;
+            case "this_year":
+            case "thisYear":
+                start = today.clone().startOf("year").format(dateFormat);
+                end = today.endOf("year").format(dateFormat);
+                break;
+        }
+    }
+
+    return (date) => {
+        if (!date) return false;
+        const parsed = moment(date);
+        if (!parsed.isValid()) return false;
+
+        const day = parsed.format(dateFormat);
+        return (!start || day >= start) && (!end || day <= end);
+    };
+}

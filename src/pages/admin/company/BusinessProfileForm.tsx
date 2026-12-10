@@ -334,6 +334,7 @@ export const BusinessProfileForm: React.FC<BusinessProfileFormProps> = ({
       <div className="flex items-center justify-end gap-2">
         <Button
           type="button"
+          data-nav-skip="true"
           label="Cancel"
           onClick={() => populateForm(initialData)}
           color="#6b7280"

@@ -170,6 +170,7 @@ export const useTradeProductSearch = ({
   // Barcode Scanning Handler (On Enter key)
   const handleBarcodeScan = useCallback(
     (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (e.nativeEvent.isComposing || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
       if (e.key === "Enter") {
         e.preventDefault();
         const code = barcodeInput.trim();
@@ -304,6 +305,10 @@ export const useTradeProductSearch = ({
       }
 
       if (e.key !== "Enter") return;
+      if (e.repeat) {
+        e.preventDefault();
+        return;
+      }
 
       const q = searchQuery.trim().toLowerCase();
       if (!q) {

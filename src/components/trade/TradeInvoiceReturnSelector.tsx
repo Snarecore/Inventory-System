@@ -131,6 +131,7 @@ export const TradeInvoiceReturnSelector: React.FC<TradeInvoiceReturnSelectorProp
   // Up / Down walk the invoice list and Enter loads the highlighted one. preventDefault keeps the
   // form-wide Enter / Arrow navigation from jumping past the list to the fields below.
   const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
     const count = filteredInvoices.length;
     if (count === 0) return;
 
@@ -146,6 +147,7 @@ export const TradeInvoiceReturnSelector: React.FC<TradeInvoiceReturnSelectorProp
 
     if (e.key === "Enter") {
       e.preventDefault();
+      if (e.repeat) return;
       if (safeHighlightedIndex >= 0) {
         onSelectOrder(filteredInvoices[safeHighlightedIndex]);
       } else if (count === 1) {

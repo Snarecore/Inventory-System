@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import { useDialogKeyboard } from "@/hooks/useDialogKeyboard";
+import React, { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   FaTimes,
@@ -37,6 +38,9 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
 
   const withdrawMutation = useRequestWithdrawalMutation();
 
+  const panelRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  useDialogKeyboard(panelRef, { isOpen, onEscape: withdrawMutation.isPending ? undefined : onClose });
   if (!isOpen) return null;
 
   const availablePoisha = balance?.availablePoisha ?? 0;
@@ -93,12 +97,12 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-      <div className="bg-white rounded-xl shadow-xl border border-[var(--ui-border)] w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} className="bg-white rounded-xl shadow-xl border border-[var(--ui-border)] w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--ui-border)] bg-[var(--ui-surface-muted)]/30">
           <div className="flex items-center gap-2">
             <FaWallet className="text-[var(--color-primary)]" size={13} />
-            <h3 className="font-bold text-xs sm:text-sm text-[var(--ui-text)]">
+            <h3 id={titleId} className="font-bold text-xs sm:text-sm text-[var(--ui-text)]">
               {t("Request Withdrawal")}
             </h3>
           </div>
@@ -198,6 +202,7 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
           {/* Footer Actions */}
           <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--ui-border)]">
             <button
+              data-nav-skip="true"
               type="button"
               onClick={onClose}
               className="px-3 py-1.5 rounded-lg border border-[var(--ui-border)] text-xs font-semibold text-[var(--ui-text)] hover:bg-[var(--ui-surface-sunken)] transition cursor-pointer"

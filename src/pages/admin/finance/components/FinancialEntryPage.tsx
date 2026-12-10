@@ -421,10 +421,11 @@ export const FinancialEntryPage: React.FC<FinancialEntryPageProps> = ({ mode }) 
               <label className="text-xs font-semibold text-black block mb-1">
                 {config.accountSectionLabel} <span className="text-red-600">*</span>
               </label>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div data-nav-choice-group="enter" className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 {/* Cash Tab */}
                 <button
                   type="button"
+                  aria-pressed={paymentMethod === "CASH"}
                   onClick={() => handleSwitchMethod("CASH")}
                   className={`flex flex-col p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                     paymentMethod === "CASH"
@@ -452,6 +453,7 @@ export const FinancialEntryPage: React.FC<FinancialEntryPageProps> = ({ mode }) 
                 {/* Bank Tab */}
                 <button
                   type="button"
+                  aria-pressed={paymentMethod === "BANK"}
                   onClick={() => handleSwitchMethod("BANK")}
                   className={`flex flex-col p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                     paymentMethod === "BANK"
@@ -484,6 +486,7 @@ export const FinancialEntryPage: React.FC<FinancialEntryPageProps> = ({ mode }) 
                 {/* MFS Tab */}
                 <button
                   type="button"
+                  aria-pressed={paymentMethod === "MFS"}
                   onClick={() => handleSwitchMethod("MFS")}
                   className={`flex flex-col p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                     paymentMethod === "MFS"
@@ -608,6 +611,7 @@ export const FinancialEntryPage: React.FC<FinancialEntryPageProps> = ({ mode }) 
 
               <div className="flex items-center gap-1.5 self-end sm:self-auto shrink-0">
                 <button
+                  data-nav-skip="true"
                   type="button"
                   onClick={() => {
                     setAmount("");

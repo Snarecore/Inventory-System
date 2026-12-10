@@ -486,17 +486,19 @@ const CreateProductForm = () => {
     return (
         <FormKeyboardNav as="form" onSubmit={handleSubmitForm} className="flex flex-col gap-2.5">
             <div className="bg-[var(--ui-surface)] rounded-xl border border-[var(--ui-border)] shadow-xs overflow-visible">
-                <div
-                    className="flex justify-between items-center px-3.5 sm:px-4 py-2 cursor-pointer select-none bg-[var(--ui-surface-muted)]/70 hover:bg-[var(--ui-surface-sunken)]/70 rounded-t-xl transition-colors border-b border-[var(--ui-border)]"
+                <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    className="flex w-full justify-between items-center px-3.5 sm:px-4 py-2 cursor-pointer select-none bg-[var(--ui-surface-muted)]/70 hover:bg-[var(--ui-surface-sunken)]/70 rounded-t-xl transition-colors border-b border-[var(--ui-border)]"
                     onClick={() => setIsOpen(!isOpen)}
                 >
-                    <h2 className="text-xs sm:text-sm font-bold text-[var(--ui-text)] flex items-center gap-1.5">
+                    <span className="text-xs sm:text-sm font-bold text-[var(--ui-text)] flex items-center gap-1.5">
                         {isEditMode ? t("Edit Product Information") : t("Product Information")}
-                    </h2>
+                    </span>
                     <RiArrowDropDownLine
                         className={`text-xl sm:text-2xl text-[var(--ui-text-muted)] transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
                     />
-                </div>
+                </button>
 
                 {isOpen && (
                     <div className="p-2.5 sm:p-3">
@@ -556,6 +558,7 @@ const CreateProductForm = () => {
                                     value={selectedUnit}
                                     options={unitOptions}
                                     onChange={handleUnitSelect}
+                                    required
                                     placeholder={t("Select Unit")}
                                 />
                             </div>
@@ -789,6 +792,7 @@ const CreateProductForm = () => {
                 <div className="flex items-center gap-2">
                     <button
                         type="button"
+                        data-nav-skip="true"
                         onClick={() => navigate("/admin/products")}
                         disabled={isLoading}
                         className="h-8 px-3.5 text-xs font-medium rounded-md border border-[var(--ui-border)] bg-[var(--ui-surface)] hover:bg-[var(--ui-surface-sunken)] text-[var(--ui-text)] transition-colors cursor-pointer disabled:opacity-50"

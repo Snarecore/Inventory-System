@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useLocation } from "react-router-dom";
 import moment from "moment";
+import { createDateFilter } from "@/utils/date-utils";
 import { FaPlus, FaShoppingCart, FaSlidersH, FaUndoAlt } from "react-icons/fa";
 import PageHeader from "@/components/page-header/PageHeader";
 import Button from "@/components/button/Button";
@@ -550,6 +551,8 @@ const Sales: React.FC = () => {
 
   // ----------------- SALES FILTERING & SORTING -----------------
   const filteredSales = useMemo(() => {
+    const matchesDate = createDateFilter(dateFilter, customStartDate, customEndDate);
+
     return rawSales.filter((sale: any) => {
       if (debouncedSearch.trim()) {
         const q = debouncedSearch.toLowerCase().trim();
@@ -594,52 +597,7 @@ const Sales: React.FC = () => {
         }
       }
 
-      if (dateFilter && dateFilter !== "all") {
-        const saleDate = sale.salesDate;
-        if (!saleDate) return false;
-        const m = moment(saleDate);
-        if (!m.isValid()) return false;
-        const saleDateStr = m.format("YYYY-MM-DD");
-
-        if (customStartDate || customEndDate) {
-          if (customStartDate && saleDateStr < customStartDate) return false;
-          if (customEndDate && saleDateStr > customEndDate) return false;
-          return true;
-        }
-
-        const todayStr = moment().format("YYYY-MM-DD");
-        const tomorrowStr = moment().add(1, "day").format("YYYY-MM-DD");
-        const yesterdayStr = moment().subtract(1, "day").format("YYYY-MM-DD");
-
-        if (dateFilter === "today") {
-          if (saleDateStr !== todayStr) return false;
-        } else if (dateFilter === "tomorrow") {
-          if (saleDateStr !== tomorrowStr) return false;
-        } else if (dateFilter === "yesterday") {
-          if (saleDateStr !== yesterdayStr) return false;
-        } else if (dateFilter === "this_week" || dateFilter === "thisWeek" || dateFilter === "last7days") {
-          const startOfWeek = moment().startOf("week").format("YYYY-MM-DD");
-          const endOfWeek = moment().endOf("week").format("YYYY-MM-DD");
-          if (saleDateStr < startOfWeek || saleDateStr > endOfWeek) return false;
-        } else if (dateFilter === "this_month" || dateFilter === "thisMonth") {
-          const startOfMonth = moment().startOf("month").format("YYYY-MM-DD");
-          const endOfMonth = moment().endOf("month").format("YYYY-MM-DD");
-          if (saleDateStr < startOfMonth || saleDateStr > endOfMonth) return false;
-        } else if (dateFilter === "last_month" || dateFilter === "lastMonth") {
-          const startOfLastMonth = moment().subtract(1, "month").startOf("month").format("YYYY-MM-DD");
-          const endOfLastMonth = moment().subtract(1, "month").endOf("month").format("YYYY-MM-DD");
-          if (saleDateStr < startOfLastMonth || saleDateStr > endOfLastMonth) return false;
-        } else if (dateFilter === "30_days" || dateFilter === "last_30_days" || dateFilter === "last30days") {
-          const startOf30Days = moment().subtract(30, "days").format("YYYY-MM-DD");
-          if (saleDateStr < startOf30Days || saleDateStr > todayStr) return false;
-        } else if (dateFilter === "this_year" || dateFilter === "thisYear") {
-          const startOfYear = moment().startOf("year").format("YYYY-MM-DD");
-          const endOfYear = moment().endOf("year").format("YYYY-MM-DD");
-          if (saleDateStr < startOfYear || saleDateStr > endOfYear) return false;
-        }
-      }
-
-      return true;
+      return matchesDate(sale.salesDate);
     });
   }, [
     rawSales,
@@ -745,6 +703,8 @@ const Sales: React.FC = () => {
 
   // ----------------- RETURNS FILTERING & SORTING -----------------
   const filteredReturns = useMemo(() => {
+    const matchesDate = createDateFilter(dateFilter, customStartDate, customEndDate);
+
     return enrichedReturns.filter((item) => {
       if (debouncedSearch.trim()) {
         const q = debouncedSearch.toLowerCase().trim();
@@ -781,52 +741,7 @@ const Sales: React.FC = () => {
         }
       }
 
-      if (dateFilter && dateFilter !== "all") {
-        const rawDate = item.returnDate || item.createdAt || (item as any).salesDate || (item as any).date;
-        if (!rawDate) return false;
-        const m = moment(rawDate);
-        if (!m.isValid()) return false;
-        const returnDateStr = m.format("YYYY-MM-DD");
-
-        if (customStartDate || customEndDate) {
-          if (customStartDate && returnDateStr < customStartDate) return false;
-          if (customEndDate && returnDateStr > customEndDate) return false;
-          return true;
-        }
-
-        const todayStr = moment().format("YYYY-MM-DD");
-        const tomorrowStr = moment().add(1, "day").format("YYYY-MM-DD");
-        const yesterdayStr = moment().subtract(1, "day").format("YYYY-MM-DD");
-
-        if (dateFilter === "today") {
-          if (returnDateStr !== todayStr) return false;
-        } else if (dateFilter === "tomorrow") {
-          if (returnDateStr !== tomorrowStr) return false;
-        } else if (dateFilter === "yesterday") {
-          if (returnDateStr !== yesterdayStr) return false;
-        } else if (dateFilter === "this_week" || dateFilter === "thisWeek" || dateFilter === "last7days") {
-          const startOfWeek = moment().startOf("week").format("YYYY-MM-DD");
-          const endOfWeek = moment().endOf("week").format("YYYY-MM-DD");
-          if (returnDateStr < startOfWeek || returnDateStr > endOfWeek) return false;
-        } else if (dateFilter === "this_month" || dateFilter === "thisMonth") {
-          const startOfMonth = moment().startOf("month").format("YYYY-MM-DD");
-          const endOfMonth = moment().endOf("month").format("YYYY-MM-DD");
-          if (returnDateStr < startOfMonth || returnDateStr > endOfMonth) return false;
-        } else if (dateFilter === "last_month" || dateFilter === "lastMonth") {
-          const startOfLastMonth = moment().subtract(1, "month").startOf("month").format("YYYY-MM-DD");
-          const endOfLastMonth = moment().subtract(1, "month").endOf("month").format("YYYY-MM-DD");
-          if (returnDateStr < startOfLastMonth || returnDateStr > endOfLastMonth) return false;
-        } else if (dateFilter === "30_days" || dateFilter === "last_30_days" || dateFilter === "last30days") {
-          const startOf30Days = moment().subtract(30, "days").format("YYYY-MM-DD");
-          if (returnDateStr < startOf30Days || returnDateStr > todayStr) return false;
-        } else if (dateFilter === "this_year" || dateFilter === "thisYear") {
-          const startOfYear = moment().startOf("year").format("YYYY-MM-DD");
-          const endOfYear = moment().endOf("year").format("YYYY-MM-DD");
-          if (returnDateStr < startOfYear || returnDateStr > endOfYear) return false;
-        }
-      }
-
-      return true;
+      return matchesDate(item.returnDate || item.createdAt || (item as any).salesDate || (item as any).date);
     });
   }, [
     enrichedReturns,

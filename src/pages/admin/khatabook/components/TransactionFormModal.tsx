@@ -268,6 +268,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
       footerButtons={
         <div className="flex items-center justify-end gap-1.5 w-full">
           <Button
+            data-nav-skip="true"
             label="Cancel"
             onClick={onClose}
             variant="outline"
@@ -302,9 +303,10 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
           <label className="text-xs font-semibold text-[var(--ui-text)] block mb-1">
             {t("Transaction Type")} <span className="text-[var(--ui-danger)]">*</span>
           </label>
-          <div className="grid grid-cols-2 gap-1 p-0.5 bg-[var(--ui-surface-sunken)] rounded-lg border border-[var(--ui-border)]">
+          <div data-nav-choice-group="enter" className="grid grid-cols-2 gap-1 p-0.5 bg-[var(--ui-surface-sunken)] rounded-lg border border-[var(--ui-border)]">
             <button
               type="button"
+              aria-pressed={transactionType === "PABO"}
               onClick={() => setTransactionType("PABO")}
               className={`flex flex-col items-center justify-center py-1.5 px-2 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                 transactionType === "PABO"
@@ -322,6 +324,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
             </button>
             <button
               type="button"
+              aria-pressed={transactionType === "DIBO"}
               onClick={() => setTransactionType("DIBO")}
               className={`flex flex-col items-center justify-center py-1.5 px-2 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                 transactionType === "DIBO"
@@ -433,7 +436,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
           <label className="text-xs font-semibold text-[var(--ui-text)] block mb-1">
             {t("Payment Method")}
           </label>
-          <div className="grid grid-cols-3 gap-1.5 p-1 bg-[var(--ui-surface-sunken)] rounded-xl border border-[var(--ui-border)]">
+          <div data-nav-choice-group="enter" className="grid grid-cols-3 gap-1.5 p-1 bg-[var(--ui-surface-sunken)] rounded-xl border border-[var(--ui-border)]">
             {[
               { id: "CASH", label: "Cash", icon: FaMoneyBillWave },
               { id: "BANK", label: "Bank", icon: FaLandmark },
@@ -445,6 +448,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
                 <button
                   key={tender.id}
                   type="button"
+                  aria-pressed={isSelected}
                   onClick={() => setPaymentType(tender.id as any)}
                   className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     isSelected

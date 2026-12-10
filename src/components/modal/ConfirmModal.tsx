@@ -1,7 +1,8 @@
-import React, { useRef, useEffect } from "react";
+import React, { useId, useRef, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { FiCheckCircle, FiSave, FiAlertCircle, FiHelpCircle } from "react-icons/fi";
+import { FiCheckCircle } from "react-icons/fi";
+import { useDialogKeyboard } from "@/hooks/useDialogKeyboard";
 
 export interface ConfirmModalProps {
   isOpen: boolean;
@@ -34,18 +35,13 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
   const isConfirmingRef = useRef(false);
   const cancelBtnRef = useRef<HTMLButtonElement>(null);
   const confirmBtnRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
 
-  useEffect(() => {
-    if (!isOpen) return;
-    isConfirmingRef.current = false;
-    // Start on the confirm button so Enter confirms right away; on close, hand focus back
-    // to whatever opened the dialog (e.g. the Save button) so keyboard work can continue.
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    confirmBtnRef.current?.focus();
-    return () => {
-      if (opener?.isConnected) opener.focus();
-    };
-  }, [isOpen]);
+  useDialogKeyboard(panelRef, { isOpen, initialFocusRef: confirmBtnRef, onEscape: isLoading ? undefined : onClose });
+  useLayoutEffect(() => {
+    if (!isLoading) isConfirmingRef.current = false;
+  }, [isOpen, isLoading]);
 
   if (!isOpen) return null;
 
@@ -58,18 +54,12 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
   // Keyboard: Enter activates the focused button (confirm by default), ← / → switch between
   // Cancel and Confirm, Esc cancels. Held-down (repeating) Enter is ignored.
   const handleDialogKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === "Enter") {
+    if (e.key === "Enter" && (e.target === cancelBtnRef.current || e.target === confirmBtnRef.current)) {
       e.preventDefault();
       e.stopPropagation();
       if (e.repeat) return;
-      if (document.activeElement === cancelBtnRef.current) {
-        if (!isLoading) onClose();
-      } else {
-        handleConfirmClick();
-      }
-    } else if (e.key === "Escape") {
-      e.preventDefault();
-      if (!isLoading) onClose();
+      if (e.target === cancelBtnRef.current && !isLoading) onClose();
+      if (e.target === confirmBtnRef.current) handleConfirmClick();
     } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
       e.preventDefault();
       cancelBtnRef.current?.focus();
@@ -82,10 +72,12 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
   return createPortal(
     <div className="ui-modal-backdrop fixed inset-0 flex items-center justify-center bg-[color-mix(in_srgb,var(--ui-text)_72%,transparent)] bg-opacity-50 z-[99999] p-2">
       <div
+        ref={panelRef}
         className="ui-modal-panel bg-[var(--ui-surface)] rounded-lg shadow-lg w-[400px] p-10 relative"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="confirm-modal-title"
+        aria-labelledby={titleId}
+        tabIndex={-1}
         onKeyDown={handleDialogKeyDown}
       >
         <div className="flex flex-col items-center text-center">
@@ -96,7 +88,7 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
               <FiCheckCircle className="text-2xl text-[var(--color-primary)]" />
             )}
           </div>
-          <h2 id="confirm-modal-title" className="text-lg font-bold mt-3 text-[var(--ui-text)]">
+          <h2 id={titleId} className="text-lg font-bold mt-3 text-[var(--ui-text)]">
             {t(title)}
           </h2>
           <p className="text-sm text-[var(--ui-text-muted)] mt-1">{t(message)}</p>

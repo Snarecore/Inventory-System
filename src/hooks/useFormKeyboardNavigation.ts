@@ -15,6 +15,10 @@ export interface FormKeyboardNavOptions {
   customSelector?: string;
   /** Whether the container is active (e.g. modal open). Default true. */
   isActive?: boolean;
+  /** Rebind listeners when the container is replaced. */
+  contentKey?: string | number;
+  /** Resume keyboard focus outside a native form in a dedicated form container. */
+  resumeFocusOnEnter?: boolean;
 }
 
 export const FORM_NAV_ROOT_ATTR = "data-form-nav-root";
@@ -22,7 +26,7 @@ export const FORM_NAV_ROOT_ATTR = "data-form-nav-root";
 export const FORM_NAV_SKIP_ATTR = "data-nav-skip";
 export const FORM_NAV_ENTER_NEXT_ATTR = "data-nav-enter-next";
 export const FORM_NAV_ANCHOR_ATTR = "data-nav-anchor";
-/** On a wrapper of option buttons: Enter picks and moves past the group, Left / Right switch. */
+/** On a wrapper of option buttons: "true" selects on arrows, "enter" selects on Enter only. */
 export const FORM_NAV_CHOICE_GROUP_ATTR = "data-nav-choice-group";
 /** On a checkbox: Enter ticks / unticks it, then moves on. */
 export const FORM_NAV_TOGGLE_ATTR = "data-nav-toggle";
@@ -48,6 +52,16 @@ export const DEFAULT_FOCUSABLE_SELECTOR = [
 
 type NavDirection = 1 | -1;
 type NavKeyboardEvent = KeyboardEvent & { __formKeyboardNavHandled?: boolean };
+type FormFocus = {
+  root: HTMLElement;
+  scope: HTMLElement;
+  control: HTMLElement | null;
+  mouseAction: HTMLElement | null;
+};
+
+let lastFormFocus: FormFocus | null = null;
+const NAV_ROOT_SELECTOR = `[${FORM_NAV_ROOT_ATTR}]`;
+const NAV_SKIP_SELECTOR = `[${FORM_NAV_SKIP_ATTR}="true"]`;
 
 const NON_TEXT_INPUT_TYPES = ["checkbox", "radio", "date", "time", "file", "button", "submit", "reset"];
 
@@ -58,15 +72,11 @@ function isReadOnly(el: HTMLElement): boolean {
   return el.getAttribute("aria-readonly") === "true";
 }
 
-function isNavigable(el: HTMLElement): boolean {
+function isTabStop(el: HTMLElement): boolean {
   if (
-    !el ||
-    el.hasAttribute("disabled") ||
-    el.getAttribute("aria-disabled") === "true" ||
+    el.matches(":disabled") ||
     el.tabIndex < 0 ||
-    isReadOnly(el) ||
-    Boolean(el.closest("[inert]")) ||
-    Boolean(el.closest(`[${FORM_NAV_SKIP_ATTR}="true"]`))
+    Boolean(el.closest("[inert]"))
   ) {
     return false;
   }
@@ -79,8 +89,14 @@ function isNavigable(el: HTMLElement): boolean {
   return rect.width > 0 && rect.height > 0;
 }
 
-function getFocusableElements(container: HTMLElement, selector: string): HTMLElement[] {
-  const candidates = Array.from(container.querySelectorAll<HTMLElement>(selector)).filter(isNavigable);
+function getFocusableElements(container: HTMLElement, selector: string, forTab = false): HTMLElement[] {
+  const candidates = Array.from(container.querySelectorAll<HTMLElement>(selector)).filter((el) =>
+    isTabStop(el) && (forTab || (
+      el.getAttribute("aria-disabled") !== "true" &&
+      !isReadOnly(el) &&
+      !el.closest(`[${FORM_NAV_SKIP_ATTR}="true"], .ql-toolbar`)
+    ))
+  );
 
   const tabStops = candidates.filter((element) => {
     if (!(element instanceof HTMLInputElement) || element.type !== "radio" || !element.name) {
@@ -106,6 +122,10 @@ function getFocusableElements(container: HTMLElement, selector: string): HTMLEle
       return aOrder - bOrder || a.index - b.index;
     })
     .map(({ element }) => element);
+}
+
+export function getTabStops(container: HTMLElement): HTMLElement[] {
+  return getFocusableElements(container, DEFAULT_FOCUSABLE_SELECTOR, true);
 }
 
 function focusField(el: HTMLElement) {
@@ -141,11 +161,33 @@ function isButtonLike(el: HTMLElement): boolean {
   );
 }
 
+function getChoiceGroup(el: HTMLElement): HTMLElement | null {
+  return el.closest(`[${FORM_NAV_CHOICE_GROUP_ATTR}="true"], [${FORM_NAV_CHOICE_GROUP_ATTR}="enter"]`);
+}
+
+function getAdjacentTarget(fields: HTMLElement[], from: HTMLElement, direction: NavDirection): HTMLElement | undefined {
+  const index = fields.indexOf(from);
+  if (index === -1) return;
+
+  const group = getChoiceGroup(from);
+  let nextIndex = index + direction;
+  while (group && fields[nextIndex] && group.contains(fields[nextIndex])) nextIndex += direction;
+
+  const target = fields[nextIndex];
+  if (!target) return;
+  const nextGroup = getChoiceGroup(target);
+  return (nextGroup && fields.find((field) => nextGroup.contains(field) && field.getAttribute("aria-pressed") === "true")) || target;
+}
+
 function isRichText(el: HTMLElement): boolean {
   return el.isContentEditable || Boolean(el.closest(".ql-editor"));
 }
 
-function isFormField(el: HTMLElement): boolean {
+function enterAdvancesTextarea(el: HTMLTextAreaElement): boolean {
+  return Boolean(el.form || el.dataset.navEnterAdvance === "true");
+}
+
+export function isFormField(el: HTMLElement): boolean {
   if (el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement) return true;
   if (el instanceof HTMLInputElement) {
     return !["button", "submit", "reset", "image"].includes(el.type.toLowerCase());
@@ -161,7 +203,12 @@ function resolveDirection(
 ): NavDirection | null {
   if (e.key === "Enter") {
     if (!enterEnabled) return null;
-    if (el.tagName === "TEXTAREA" || isRichText(el) || isButtonLike(el)) return null;
+    if (isRichText(el)) return e.ctrlKey || e.metaKey ? 1 : null;
+    if (el instanceof HTMLTextAreaElement) {
+      return e.ctrlKey || e.metaKey || (enterAdvancesTextarea(el) && !e.shiftKey) ? 1 : null;
+    }
+    if (isButtonLike(el) && !e.shiftKey) return null;
+    if (el instanceof HTMLInputElement && ["file", "color", "image"].includes(el.type)) return null;
     return e.shiftKey ? -1 : 1;
   }
 
@@ -187,7 +234,7 @@ function resolveDirection(
 
   if (el instanceof HTMLInputElement) {
     const type = el.type.toLowerCase();
-    if (type === "radio") return null;
+    if (["radio", "range", "date", "time", "datetime-local", "month", "week"].includes(type)) return null;
 
     const caret = getCaret(el);
     if (!caret || vertical) return direction;
@@ -203,7 +250,19 @@ function resolveDirection(
 }
 
 function findNavRoot(el: HTMLElement): HTMLElement {
-  return el.closest<HTMLElement>(`[${FORM_NAV_ROOT_ATTR}]`) ?? document.body;
+  return el.closest<HTMLElement>(NAV_ROOT_SELECTOR) ?? document.body;
+}
+
+function getFieldOrder(container: HTMLElement, from: HTMLElement, selector: string): HTMLElement[] {
+  const fields = getFocusableElements(container, selector);
+  const form = from.closest("form");
+  return form ? fields.filter((field) => field.closest("form") === form) : fields;
+}
+
+function getEnterTarget(fields: HTMLElement[], from: HTMLElement, direction: NavDirection): HTMLElement | undefined {
+  const anchor = direction === 1 ? from.getAttribute(FORM_NAV_ENTER_NEXT_ATTR) : null;
+  return (anchor && fields.find((field) => field.getAttribute(FORM_NAV_ANCHOR_ATTR) === anchor))
+    || getAdjacentTarget(fields, from, direction);
 }
 
 /** Moves focus to the next (1) or previous (-1) field in `from`'s form root. */
@@ -212,10 +271,8 @@ export function focusAdjacentField(
   direction: NavDirection = 1,
   selector: string = DEFAULT_FOCUSABLE_SELECTOR
 ): boolean {
-  const list = getFocusableElements(findNavRoot(from), selector);
-  const index = list.indexOf(from);
-  if (index === -1) return false;
-  const target = list[index + direction];
+  const list = getFieldOrder(findNavRoot(from), from, selector);
+  const target = getEnterTarget(list, from, direction);
   if (!target) return false;
   focusField(target);
   return true;
@@ -233,6 +290,8 @@ export function useFormKeyboardNavigation<T extends HTMLElement = HTMLElement>(
     enableArrowNavigation = false,
     customSelector,
     isActive = true,
+    contentKey,
+    resumeFocusOnEnter = false,
   } = options;
 
   const selector = customSelector || DEFAULT_FOCUSABLE_SELECTOR;
@@ -322,7 +381,7 @@ export function useFormKeyboardNavigation<T extends HTMLElement = HTMLElement>(
       container.removeEventListener("pointerdown", onUserInteraction);
       container.removeEventListener("keydown", onUserInteraction);
     };
-  }, [isActive, autoFocusFirst, autoFocusDelay, selector, containerRef]);
+  }, [isActive, autoFocusFirst, autoFocusDelay, selector, containerRef, contentKey]);
 
   useEffect(() => {
     if (!isActive || (!enableEnterNavigation && !enableArrowNavigation)) return;
@@ -333,16 +392,86 @@ export function useFormKeyboardNavigation<T extends HTMLElement = HTMLElement>(
 
     let pendingPicker: HTMLSelectElement | null = null;
 
+    const rememberFocus = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (event.type === "focusin" && (target === document.body || target === document.documentElement)) return;
+      const targetRoot = target.closest(NAV_ROOT_SELECTOR);
+      if (targetRoot !== container) {
+        const insideSameMain = event.type !== "focusin" && targetRoot?.contains(container) &&
+          target.closest("main") === container.closest("main") &&
+          !target.closest(`form, ${DEFAULT_FOCUSABLE_SELECTOR}`);
+        if (lastFormFocus?.root === container && !insideSameMain) lastFormFocus = null;
+        return;
+      }
+
+      const previous = lastFormFocus?.root === container ? lastFormFocus : null;
+      const form = target.closest("form");
+      const action = target.closest<HTMLElement>("button, [role='button'], input[type='button']");
+      const scope = form && container.contains(form) ? form
+        : !action && event.type !== "focusin" && previous?.scope.isConnected ? previous.scope
+        : resumeFocusOnEnter ? container : null;
+      if (!scope) {
+        if (previous) lastFormFocus = null;
+        return;
+      }
+
+      const control = event.type === "focusin" && target instanceof HTMLElement &&
+        target.matches(selector) && !target.closest(NAV_SKIP_SELECTOR) ? target : null;
+      lastFormFocus = {
+        root: container,
+        scope,
+        control: control ?? (previous?.scope === scope ? previous.control : null),
+        mouseAction: event.type === "click" && event instanceof MouseEvent && event.detail > 0
+          ? target.closest<HTMLElement>(selector) : null,
+      };
+    };
+
+    const recoverFocus = (event: NavKeyboardEvent, active: Element | null): boolean => {
+      const resume = lastFormFocus;
+      if (!enableEnterNavigation || event.key !== "Enter" || event.altKey || event.ctrlKey ||
+          event.metaKey || event.repeat || !resume || resume.root !== container || !resume.scope.isConnected) return false;
+
+      const lostFocus = !active || active === document.body || active === document.documentElement;
+      const mouseAction = active instanceof HTMLElement && active === resume.mouseAction &&
+        (active.closest(NAV_SKIP_SELECTOR) || active.tabIndex < 0 || isReadOnly(active));
+      if (!lostFocus && !mouseAction) return false;
+
+      const fields = getFocusableElements(resume.scope, selector)
+        .filter((field) => field.closest(NAV_ROOT_SELECTOR) === container);
+      const afterAction = mouseAction && fields.find((field) =>
+        active.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING
+      );
+      const target = afterAction || (resume.control && fields.includes(resume.control) ? resume.control : null)
+        || fields.find(isFormField) || fields[0];
+      if (!target) return false;
+
+      event.preventDefault();
+      event.__formKeyboardNavHandled = true;
+      focusField(target);
+      return true;
+    };
+
     const handleKeyDown = (event: KeyboardEvent) => {
       const e = event as NavKeyboardEvent;
       if (!["Enter", "ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
-      if (e.ctrlKey || e.altKey || e.metaKey || e.isComposing || e.defaultPrevented) return;
+      if (e.altKey || e.isComposing || e.defaultPrevented) return;
       if (e.__formKeyboardNavHandled) return;
 
       const activeEl = document.activeElement as HTMLElement | null;
+      if (recoverFocus(e, activeEl)) return;
       if (!activeEl || !container.contains(activeEl)) return;
       if (activeEl.closest(`[${FORM_NAV_ROOT_ATTR}]`) !== container) return;
       if (activeEl.closest(`[${FORM_NAV_SKIP_ATTR}="true"]`)) return;
+      const finishMultiline = e.key === "Enter" && (e.ctrlKey || e.metaKey) &&
+        (activeEl instanceof HTMLTextAreaElement || isRichText(activeEl));
+      if ((e.ctrlKey || e.metaKey) && !finishMultiline) return;
+      const editingMultiline = !finishMultiline && (isRichText(activeEl) ||
+        (activeEl instanceof HTMLTextAreaElement && (!enterAdvancesTextarea(activeEl) || e.shiftKey)));
+      if (enableEnterNavigation && e.key === "Enter" && e.repeat && !editingMultiline) {
+        e.preventDefault();
+        return;
+      }
 
       const isComboboxExpanded =
         activeEl.getAttribute("aria-expanded") === "true" ||
@@ -350,7 +479,7 @@ export function useFormKeyboardNavigation<T extends HTMLElement = HTMLElement>(
         Boolean(activeEl.closest('[role="listbox"]'));
       if (isComboboxExpanded) return;
 
-      const choiceGroup = activeEl.closest<HTMLElement>(`[${FORM_NAV_CHOICE_GROUP_ATTR}="true"]`);
+      const choiceGroup = getChoiceGroup(activeEl);
       if (choiceGroup && isButtonLike(activeEl)) {
         const options = getFocusableElements(choiceGroup, selector).filter(isButtonLike);
         if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
@@ -359,21 +488,17 @@ export function useFormKeyboardNavigation<T extends HTMLElement = HTMLElement>(
           e.__formKeyboardNavHandled = true;
           if (next) {
             next.focus();
-            next.click();
+            if (choiceGroup.getAttribute(FORM_NAV_CHOICE_GROUP_ATTR) === "true") next.click();
           }
           return;
         }
         if (enableEnterNavigation && e.key === "Enter" && !e.shiftKey) {
           e.preventDefault();
           e.__formKeyboardNavHandled = true;
-          if (e.repeat) return;
           activeEl.click();
           setTimeout(() => {
-            const list = getFocusableElements(container, selector);
-            const members = list.filter((el) => choiceGroup.contains(el));
-            const last = members[members.length - 1] ?? activeEl;
-            const target = list[list.indexOf(last) + 1];
-            if (target) focusField(target);
+            if (document.activeElement !== activeEl && document.activeElement !== document.body) return;
+            focusAdjacentField(activeEl, 1, selector);
           }, 0);
           return;
         }
@@ -385,11 +510,10 @@ export function useFormKeyboardNavigation<T extends HTMLElement = HTMLElement>(
         !e.shiftKey &&
         activeEl instanceof HTMLInputElement &&
         activeEl.type === "checkbox" &&
-        activeEl.getAttribute(FORM_NAV_TOGGLE_ATTR) === "true"
+        (activeEl.getAttribute(FORM_NAV_TOGGLE_ATTR) === "true" || activeEl.form)
       ) {
         e.preventDefault();
         e.__formKeyboardNavHandled = true;
-        if (e.repeat) return;
         activeEl.click();
         setTimeout(() => {
           if (document.activeElement === activeEl || document.activeElement === document.body) {
@@ -403,8 +527,7 @@ export function useFormKeyboardNavigation<T extends HTMLElement = HTMLElement>(
         enableEnterNavigation &&
         e.key === "Enter" &&
         !e.shiftKey &&
-        activeEl instanceof HTMLSelectElement &&
-        activeEl.value === ""
+        activeEl instanceof HTMLSelectElement
       ) {
         if (pendingPicker === activeEl) {
           pendingPicker = null;
@@ -424,17 +547,12 @@ export function useFormKeyboardNavigation<T extends HTMLElement = HTMLElement>(
       const direction = resolveDirection(e, activeEl, enableEnterNavigation, enableArrowNavigation);
       if (direction === null) return;
 
-      const focusableList = getFocusableElements(container, selector);
-      const currentIndex = focusableList.indexOf(activeEl);
-      if (currentIndex === -1) return;
+      const localList = getFieldOrder(container, activeEl, selector);
+      if (!localList.includes(activeEl)) return;
 
-      let target: HTMLElement | undefined = focusableList[currentIndex + direction];
-
-      const enterNext = activeEl.getAttribute(FORM_NAV_ENTER_NEXT_ATTR);
-      if (e.key === "Enter" && direction === 1 && enterNext) {
-        const anchor = container.querySelector<HTMLElement>(`[${FORM_NAV_ANCHOR_ATTR}="${enterNext}"]`);
-        if (anchor && focusableList.includes(anchor)) target = anchor;
-      }
+      const target = e.key === "Enter"
+        ? getEnterTarget(localList, activeEl, direction)
+        : getAdjacentTarget(localList, activeEl, direction);
 
       if (!target) return;
 
@@ -457,13 +575,20 @@ export function useFormKeyboardNavigation<T extends HTMLElement = HTMLElement>(
     };
 
     document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("pointerdown", rememberFocus, true);
+    document.addEventListener("focusin", rememberFocus, true);
+    document.addEventListener("click", rememberFocus, true);
     container.addEventListener("change", handleChange);
     container.addEventListener("focusout", handleFocusOut);
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("pointerdown", rememberFocus, true);
+      document.removeEventListener("focusin", rememberFocus, true);
+      document.removeEventListener("click", rememberFocus, true);
+      if (lastFormFocus?.root === container) lastFormFocus = null;
       container.removeEventListener("change", handleChange);
       container.removeEventListener("focusout", handleFocusOut);
       container.removeAttribute(FORM_NAV_ROOT_ATTR);
     };
-  }, [isActive, enableEnterNavigation, enableArrowNavigation, selector, containerRef]);
+  }, [isActive, enableEnterNavigation, enableArrowNavigation, selector, containerRef, contentKey, resumeFocusOnEnter]);
 }

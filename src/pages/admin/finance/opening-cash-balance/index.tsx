@@ -343,6 +343,7 @@ export const OpeningCashBalancePage: React.FC = () => {
         footerButtons={
           <>
             <Button
+              data-nav-skip="true"
               label="Cancel"
               onClick={() => setIsModalOpen(false)}
               variant="outline"
@@ -375,7 +376,6 @@ export const OpeningCashBalancePage: React.FC = () => {
                 value={balanceInput}
                 onChange={(e) => setBalanceInput(e.target.value)}
                 className="w-full pl-8 pr-3 py-2 text-xs font-semibold rounded-lg border border-gray-300 bg-white text-gray-900 focus:outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/20"
-                autoFocus
               />
             </div>
             <p className="text-[10px] text-gray-500 mt-1">

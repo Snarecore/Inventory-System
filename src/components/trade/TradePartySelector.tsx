@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useMemo } from "react";
+import React, { useId, useState, useRef, useEffect, useLayoutEffect, useMemo } from "react";
 import { FaSearch, FaUserPlus, FaWalking, FaTimes } from "react-icons/fa";
 import { FiChevronDown } from "react-icons/fi";
 import { useTranslation } from "react-i18next";
@@ -52,11 +52,13 @@ export const TradePartySelector: React.FC<TradePartySelectorProps> = ({
   autoFocus = false,
 }) => {
   const { t } = useTranslation();
+  const listId = useId();
   const [searchQuery, setSearchQuery] = useState("");
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const comboboxRef = useRef<HTMLDivElement>(null);
+  const selectionFocus = useRef<{ source: Element | null } | null>(null);
   // Programmatic focus (auto-focus on open) should not pop the dropdown over the form.
   const suppressOpenOnFocusRef = useRef(false);
 
@@ -103,6 +105,9 @@ export const TradePartySelector: React.FC<TradePartySelectorProps> = ({
 
   const [highlightedIndex, setHighlightedIndex] = useState(0);
   const safeHighlightedIndex = Math.min(highlightedIndex, Math.max(0, filteredParties.length - 1));
+  const activeOptionId = isDropdownOpen && filteredParties.length && safeHighlightedIndex >= 0
+    ? `${listId}-option-${safeHighlightedIndex}`
+    : undefined;
 
   const hasSelection = Boolean(selectedParty);
   const listRef = useRef<HTMLDivElement>(null);
@@ -144,20 +149,39 @@ export const TradePartySelector: React.FC<TradePartySelectorProps> = ({
     }, 20);
   };
 
-  const handleSelect = (party: PartyItem) => {
-    onSelectParty(party);
+  useLayoutEffect(() => {
+    const selection = selectionFocus.current;
+    if (!selection) return;
+    selectionFocus.current = null;
+
+    const chip = comboboxRef.current;
+    if (!chip || (document.activeElement !== selection.source && document.activeElement !== document.body)) return;
+    if (!focusAdjacentField(chip)) chip.focus();
+  });
+
+  const handleSelect = (party: PartyItem, keepCurrent = false) => {
+    selectionFocus.current = { source: document.activeElement };
+    if (!keepCurrent) onSelectParty(party);
     setIsDropdownOpen(false);
     setSearchQuery("");
     setHighlightedIndex(0);
-    // Once chosen, carry the cursor on to the next field (walk-in name, date, ...).
-    requestAnimationFrame(() => {
-      const chip = comboboxRef.current;
-      if (chip && !focusAdjacentField(chip, 1)) chip.focus();
-    });
   };
 
   return (
-    <div className="relative" ref={containerRef}>
+    <div
+      className="relative"
+      ref={containerRef}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setIsDropdownOpen(false);
+      }}
+      onKeyDown={(e) => {
+        if (isDropdownOpen && e.key === "Escape") {
+          e.preventDefault();
+          (inputRef.current ?? comboboxRef.current)?.focus();
+          setIsDropdownOpen(false);
+        }
+      }}
+    >
       <div className="flex items-center justify-between mb-1">
         <label className="ui-label block">
           {displayLabel} {required && <span className="text-[var(--ui-danger)]">*</span>}
@@ -229,7 +253,15 @@ export const TradePartySelector: React.FC<TradePartySelectorProps> = ({
               onBlur={() => {
                 suppressOpenOnFocusRef.current = false;
               }}
+              aria-expanded={isDropdownOpen}
+              role="combobox"
+              aria-label={displayLabel}
+              aria-autocomplete="list"
+              aria-required={required}
+              aria-controls={isDropdownOpen ? listId : undefined}
+              aria-activedescendant={activeOptionId}
               onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing || e.ctrlKey || e.metaKey || e.shiftKey) return;
                 if (e.key === "ArrowDown") {
                   e.preventDefault();
                   if (!isDropdownOpen) {
@@ -244,20 +276,16 @@ export const TradePartySelector: React.FC<TradePartySelectorProps> = ({
                   e.preventDefault();
                   setHighlightedIndex((prev) => Math.max(prev - 1, 0));
                 } else if (e.key === "Enter") {
+                  e.preventDefault();
+                  if (e.repeat) return;
                   if (!isDropdownOpen) {
-                    // Enter on the closed field opens the list (↑ / ↓ then pick, Enter selects).
-                    e.preventDefault();
                     setIsDropdownOpen(true);
                     setHighlightedIndex(0);
-                  } else if (filteredParties.length > 0 && filteredParties[safeHighlightedIndex]) {
-                    e.preventDefault();
-                    handleSelect(filteredParties[safeHighlightedIndex]);
+                  } else {
+                    const party = filteredParties[safeHighlightedIndex];
+                    if (party) handleSelect(party);
                   }
-                } else if (e.key === "Escape") {
-                  e.preventDefault();
-                  setIsDropdownOpen(false);
                 }
-                // Anything else (e.g. Enter with the list closed) falls through to form navigation.
               }}
               className="w-full bg-transparent outline-none text-[length:var(--ui-font-size-sm)] placeholder:text-[var(--ui-text-subtle)] text-[var(--ui-text)] font-normal cursor-text min-w-0"
             />
@@ -278,19 +306,26 @@ export const TradePartySelector: React.FC<TradePartySelectorProps> = ({
         <div
           ref={comboboxRef}
           role="combobox"
+          aria-label={displayLabel}
           aria-expanded={isDropdownOpen}
           aria-haspopup="listbox"
+          aria-required={required}
+          aria-controls={isDropdownOpen ? listId : undefined}
+          aria-activedescendant={activeOptionId}
           tabIndex={0}
           data-form-nav="true"
           onClick={() => setIsDropdownOpen((prev) => !prev)}
           onKeyDown={(e) => {
+            if (e.target !== e.currentTarget || e.nativeEvent.isComposing || e.ctrlKey || e.metaKey || e.shiftKey) return;
             if (e.key === "Backspace" || e.key === "Delete") {
               e.preventDefault();
               handleClear();
             } else if (!isDropdownOpen && (e.key === "Enter" || e.key === " " || (e.altKey && e.key === "ArrowDown"))) {
-              // Enter / Space / Alt+↓ open the list to change the party; plain arrows move between fields.
               e.preventDefault();
-              setHighlightedIndex(0);
+              if (e.repeat) return;
+              setHighlightedIndex(filteredParties.findIndex((party) => (
+                selectedParty.id != null ? party.id === selectedParty.id : party.name === selectedParty.name
+              )));
               setIsDropdownOpen(true);
             } else if (isDropdownOpen && e.key === " ") {
               e.preventDefault();
@@ -303,11 +338,11 @@ export const TradePartySelector: React.FC<TradePartySelectorProps> = ({
               setHighlightedIndex((prev) => Math.max(prev - 1, 0));
             } else if (isDropdownOpen && e.key === "Enter") {
               e.preventDefault();
-              const party = filteredParties[safeHighlightedIndex];
-              if (party) handleSelect(party);
-              else setIsDropdownOpen(false);
-            } else if (e.key === "Escape") {
-              setIsDropdownOpen(false);
+              if (!e.repeat) {
+                const party = filteredParties[safeHighlightedIndex] ?? selectedParty;
+                const unchanged = party === selectedParty || (party.id != null && party.id === selectedParty.id);
+                handleSelect(party, unchanged);
+              }
             }
           }}
           className={`flex items-center justify-between h-[var(--ui-control-h-sm)] px-2.5 py-1.5 border rounded-[var(--ui-radius)] bg-[var(--ui-surface-muted)]/50 hover:bg-[var(--ui-surface)] cursor-pointer text-[length:var(--ui-font-size-sm)] transition-colors focus:outline-none focus:border-[var(--primary-color)] focus:shadow-[0_0_0_3px_var(--ui-focus-ring)] focus-visible:outline-none focus-visible:border-[var(--primary-color)] focus-visible:shadow-[0_0_0_3px_var(--ui-focus-ring)] ${
@@ -386,32 +421,34 @@ export const TradePartySelector: React.FC<TradePartySelectorProps> = ({
         <div data-nav-skip="true" className="absolute left-0 right-0 sm:right-auto sm:w-96 max-w-[calc(100vw-32px)] mt-1 bg-[var(--ui-surface)] rounded-[var(--ui-radius)] shadow-[var(--ui-shadow-popover)] border border-[var(--ui-border)] p-1.5 z-50">
           {/* Quick Walk-in Option inside dropdown for Customer */}
           {allowWalkIn && (
-            <div
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
               onClick={() => {
                 handleSelect(WALK_IN_CUSTOMER);
               }}
-              className="px-2 py-1 mb-1 bg-[var(--ui-success-light)] hover:bg-[var(--ui-success-border)]/80 border border-[var(--ui-success-border)] rounded-[var(--ui-radius-sm)] cursor-pointer transition-colors flex items-center justify-between"
+              className="w-full text-left px-2 py-1 mb-1 bg-[var(--ui-success-light)] hover:bg-[var(--ui-success-border)]/80 border border-[var(--ui-success-border)] rounded-[var(--ui-radius-sm)] cursor-pointer transition-colors flex items-center justify-between"
             >
-              <div className="flex items-center gap-1.5">
-                <div className="w-5 h-5 rounded-full bg-[var(--ui-success)] text-white flex items-center justify-center shrink-0 text-[10px]">
+              <span className="flex items-center gap-1.5">
+                <span className="w-5 h-5 rounded-full bg-[var(--ui-success)] text-white flex items-center justify-center shrink-0 text-[10px]">
                   <FaWalking size={10} />
-                </div>
-                <div className="flex flex-col">
+                </span>
+                <span className="flex flex-col">
                   <span className="font-bold text-[var(--ui-success-dark)] text-[11px] leading-tight">
                     Walk-in Customer
                   </span>
                   <span className="text-[10px] text-[var(--ui-success-dark)] leading-tight">
                     Quick counter sale
                   </span>
-                </div>
-              </div>
+                </span>
+              </span>
               <span className="text-[10px] font-bold text-[var(--ui-success-dark)] bg-[var(--ui-surface)] px-1.5 py-0.5 rounded-[var(--ui-radius-sm)] border border-[var(--ui-success-border)] shadow-[var(--ui-shadow-control)]">
                 Select
               </span>
-            </div>
+            </button>
           )}
 
-          <div ref={listRef} className="max-h-64 overflow-y-auto divide-y divide-[var(--ui-border)]">
+          <div id={listId} ref={listRef} role="listbox" aria-label={displayLabel} className="max-h-64 overflow-y-auto divide-y divide-[var(--ui-border)]">
             {filteredParties.length > 0 ? (
               filteredParties.map((p, idx) => {
                 const partyKey = p.id ?? p.name;
@@ -419,7 +456,11 @@ export const TradePartySelector: React.FC<TradePartySelectorProps> = ({
                 return (
                   <div
                     key={partyKey}
+                    id={`${listId}-option-${idx}`}
+                    role="option"
+                    aria-selected={hasSelection && selectedParty?.id === p.id}
                     data-party-index={idx}
+                    onMouseDown={(e) => e.preventDefault()}
                     onClick={() => {
                       handleSelect(p);
                     }}
@@ -452,12 +493,15 @@ export const TradePartySelector: React.FC<TradePartySelectorProps> = ({
 
           {/* Add New Party Action Button */}
           {onOpenNewPartyModal && searchQuery.trim() && (
-            <div
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
               onClick={() => {
+                (inputRef.current ?? comboboxRef.current)?.focus();
                 onOpenNewPartyModal();
                 setIsDropdownOpen(false);
               }}
-              className="mt-1.5 p-2 bg-[var(--primary-color-light)] hover:bg-[var(--primary-color-muted)] border border-[var(--primary-color-muted)] rounded-[var(--ui-radius-sm)] cursor-pointer text-xs flex items-center justify-between text-[var(--primary-color)] font-bold transition-colors"
+              className="w-full text-left mt-1.5 p-2 bg-[var(--primary-color-light)] hover:bg-[var(--primary-color-muted)] border border-[var(--primary-color-muted)] rounded-[var(--ui-radius-sm)] cursor-pointer text-xs flex items-center justify-between text-[var(--primary-color)] font-bold transition-colors"
             >
               <span className="flex items-center gap-1.5 truncate">
                 <FaUserPlus size={11} /> Add "{searchQuery}" as New {displayLabel}
@@ -465,7 +509,7 @@ export const TradePartySelector: React.FC<TradePartySelectorProps> = ({
               <span className="text-[10px] bg-[var(--ui-surface)] px-1.5 py-0.5 rounded-[var(--ui-radius-sm)] border border-[var(--primary-color-muted)] shrink-0">
                 + Add
               </span>
-            </div>
+            </button>
           )}
         </div>
       )}

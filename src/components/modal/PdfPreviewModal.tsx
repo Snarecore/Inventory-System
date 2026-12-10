@@ -1,3 +1,4 @@
+import { useDialogKeyboard } from "@/hooks/useDialogKeyboard";
 import React, { useEffect, useRef, useState } from "react";
 import {
   FaFilePdf,
@@ -18,6 +19,8 @@ export const PdfPreviewModal: React.FC = () => {
   const { isOpen, data } = usePdfPreview();
   const [isLoading, setIsLoading] = useState(true);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogKeyboard(panelRef, { isOpen: isOpen && Boolean(data), onEscape: closePdfPreview });
 
   // Reset loading state whenever modal opens or new blobUrl arrives
   useEffect(() => {
@@ -40,17 +43,6 @@ export const PdfPreviewModal: React.FC = () => {
 
     return () => window.clearTimeout(timer);
   }, [isOpen, data?.autoPrint, isLoading]);
-
-  // Handle escape key to close
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && isOpen) {
-        closePdfPreview();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen]);
 
   if (!isOpen || !data) return null;
 
@@ -86,6 +78,8 @@ export const PdfPreviewModal: React.FC = () => {
     <div
       className="fixed inset-0 z-[10050] flex items-center justify-center bg-black/70 backdrop-blur-xs p-2 sm:p-4 md:p-6"
       onClick={closePdfPreview}
+      ref={panelRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label={data.title || "PDF Report Preview"}

@@ -424,6 +424,7 @@ export const SettlementModal: React.FC<SettlementModalProps> = ({
 
           <div className="flex items-center gap-2">
             <Button
+              data-nav-skip="true"
               type="button"
               variant="outline"
               size="sm"

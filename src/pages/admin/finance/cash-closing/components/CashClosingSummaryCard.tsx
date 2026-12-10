@@ -1,3 +1,4 @@
+import { useDialogKeyboard } from "@/hooks/useDialogKeyboard";
 import React, { useState } from "react";
 import {
   FaCheckCircle,
@@ -53,6 +54,8 @@ export const CashClosingSummaryCard: React.FC<CashClosingSummaryCardProps> = ({
   const hasDifference = differenceAmount !== 0;
 
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const confirmRef = React.useRef<HTMLDivElement>(null);
+  useDialogKeyboard(confirmRef, { isOpen: confirmOpen, onEscape: () => setConfirmOpen(false) });
 
   const handleInitialClick = () => {
     if (hasDifference && !differenceReason) {
@@ -245,13 +248,13 @@ export const CashClosingSummaryCard: React.FC<CashClosingSummaryCardProps> = ({
       {/* Confirmation Modal */}
       {confirmOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-2xs p-3">
-          <div className="bg-[var(--ui-surface)] border border-[var(--ui-border)] rounded-2xl shadow-2xl w-[400px] max-w-[95vw] p-5 flex flex-col gap-3 animate-in fade-in zoom-in-95 duration-150">
+          <div ref={confirmRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="cash-closing-confirm-title" className="bg-[var(--ui-surface)] border border-[var(--ui-border)] rounded-2xl shadow-2xl w-[400px] max-w-[95vw] p-5 flex flex-col gap-3 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center gap-2.5">
               <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400">
                 <FaExclamationTriangle size={18} />
               </div>
               <div>
-                <h4 className="text-sm font-bold text-[var(--ui-text)] leading-tight">
+                <h4 id="cash-closing-confirm-title" className="text-sm font-bold text-[var(--ui-text)] leading-tight">
                   Confirm Cash Closing?
                 </h4>
                 <p className="text-xs text-[var(--ui-text-muted)]">

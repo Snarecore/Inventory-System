@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import ReactQuill from "react-quill-new";
 import "react-quill-new/dist/quill.snow.css";
+import { focusAdjacentField } from "@/hooks/useFormKeyboardNavigation";
 
 interface TextEditorProps {
     value?: string;
@@ -25,15 +26,37 @@ const TextEditor = ({ value = '', onChange }: TextEditorProps) => {
     };
 
     return (
-        <div className="w-full hover:cursor-pointer hover:border-[var(--primary-color)]">
+        <div
+            className="w-full hover:cursor-pointer hover:border-[var(--primary-color)]"
+            onKeyDownCapture={(e) => {
+                if (e.key !== "Enter" || (!e.ctrlKey && !e.metaKey) || e.altKey || e.nativeEvent.isComposing) return;
+                if (e.target instanceof HTMLElement && e.target.matches(".ql-editor")) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (!e.repeat) focusAdjacentField(e.target);
+                }
+            }}
+        >
             <label className="text-sm font-medium text-[var(--ui-text)] flex gap-1">
                 Description
                 <span className="text-[var(--ui-danger)]">*</span>
             </label>
             <ReactQuill
+                tabIndex={0}
                 value={value}
                 onChange={handleChange}
                 modules={{
+                    keyboard: {
+                        bindings: {
+                            tab: false,
+                            indent: false,
+                            outdent: false,
+                            "indent code-block": false,
+                            "outdent code-block": false,
+                            "remove tab": false,
+                            "table tab": false,
+                        },
+                    },
                     toolbar: [
                         [{ header: [2, 3, 4, false] }],
                         ["bold", "italic", "underline", "blockquote"],

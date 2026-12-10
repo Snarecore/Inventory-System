@@ -1,6 +1,14 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { showErrorToast, showDeleteToast } from "@/utils/toast-utils";
 import type { ProductItem } from "@/types";
+import { getProductEffectiveUnit } from "@/utils/product-unit";
+import {
+  getAvailableProductStock,
+  getProductStockInSaleUnit,
+  getSaleLineLimit,
+  matchesSaleProduct,
+  sumSaleQuantities,
+} from "@/utils/sale-stock";
 
 export interface TradeLineItem {
   id?: string | number;
@@ -75,10 +83,10 @@ export const useTradeLineItems = ({
       const pId = String(p.id ?? "");
       const pCode = p.pcode || p.productCode || "";
       const pName = p.name || "Product";
-      const unit = (p as any).secondary_unit || (p as any).secondaryUnit || p.unit || "pcs";
+      const unit = getProductEffectiveUnit(p);
       const sellPrice = Number(p.sellPrice ?? 0);
       const buyPrice = Number(p.buyPrice ?? 0);
-      const stock = Number(p.quantity ?? 0);
+      const stock = mode === "sale" ? getAvailableProductStock(p) : Number(p.quantity ?? 0);
 
       const isAlreadyIn = isProductAlreadyInList(p);
 
@@ -98,6 +106,7 @@ export const useTradeLineItems = ({
         }
 
         const defaultPrice = mode === "sale" ? sellPrice : buyPrice;
+        const quantity = mode === "sale" ? Math.min(1, stock) : 1;
         const newLine: TradeLineItem = {
           productId: pId,
           productCode: pCode,
@@ -105,13 +114,13 @@ export const useTradeLineItems = ({
           unit,
           sellPrice: String(sellPrice),
           buyPrice: mode === "purchase" ? (buyPrice > 0 ? String(buyPrice) : "") : buyPrice,
-          quantity: "1",
+          quantity: String(quantity),
           discount: "",
           vat: "",
-          total: defaultPrice,
+          total: defaultPrice * quantity,
           stock,
         };
-        setLineItems((prev) => [...prev, newLine]);
+        setLineItems((prev) => prev.some((item) => matchesSaleProduct(item, p)) ? prev : [...prev, newLine]);
       }
     },
     [isProductAlreadyInList, mode]
@@ -123,52 +132,49 @@ export const useTradeLineItems = ({
       const pId = String(p.id ?? "");
       const pCode = (p.pcode || p.productCode || "").trim();
       const pName = p.name || "Product";
-      const unit = (p as any).secondary_unit || (p as any).secondaryUnit || p.unit || "pcs";
+      const unit = getProductEffectiveUnit(p);
       const sellPrice = Number(p.sellPrice ?? 0);
       const buyPrice = Number(p.buyPrice ?? 0);
-      const stock = Number(p.quantity ?? 0);
-
-      if (mode === "sale" && stock <= 0) {
+      const stock = mode === "sale" ? getAvailableProductStock(p) : Number(p.quantity ?? 0);
+      const existingItem = lineItems.find((item) => matchesSaleProduct(item, p));
+      if (mode === "sale" && !existingItem && stock <= 0) {
         showErrorToast(`"${pName}" is out of stock (Stock: 0)`);
         return;
       }
 
-      const existingIndex = lineItems.findIndex(
-        (item) =>
-          (pId && String(item.productId) === pId) ||
-          (pCode && item.productCode.toLowerCase() === pCode.toLowerCase())
-      );
+      const limit = (item: TradeLineItem) => getSaleLineLimit({
+        ...item,
+        stock: getProductStockInSaleUnit(p, item.unit),
+      });
+      if (mode === "sale" && existingItem && sumSaleQuantities(existingItem.quantity || "0", -limit(existingItem)) >= 0) {
+        showErrorToast(`Stock limit reached (${limit(existingItem)} ${existingItem.unit}) for "${pName}"`);
+        return;
+      }
 
-      if (existingIndex > -1) {
-        const curQty = Number(lineItems[existingIndex].quantity) || 1;
-        const newQty = curQty + 1;
+      setLineItems((prev) => {
+        const existingIndex = prev.findIndex((item) => matchesSaleProduct(item, p));
+        const existing = prev[existingIndex];
+        if (existing) {
+          const currentQty = Number(existing.quantity) || (mode === "sale" ? 0 : 1);
+          const increasedQty = sumSaleQuantities(currentQty, 1);
+          const newQty = mode === "sale" ? Math.min(increasedQty, limit(existing)) : increasedQty;
+          if (mode === "sale" && newQty <= currentQty) return prev;
 
-        if (mode === "sale" && stock > 0 && newQty > stock) {
-          showErrorToast(`Stock limit reached (${stock} ${unit}) for "${pName}"`);
-          return;
-        }
-
-        const unitPrice =
-          mode === "sale"
-            ? Number(lineItems[existingIndex].sellPrice) || sellPrice
-            : Number(lineItems[existingIndex].buyPrice) || buyPrice;
-
-        const disc = Number(lineItems[existingIndex].discount) || 0;
-        const vat = Number(lineItems[existingIndex].vat) || 0;
-        const total = computeItemTotal(mode, unitPrice, newQty, vat, disc);
-
-        setLineItems((prev) => {
+          const unitPrice = mode === "sale"
+            ? Number(existing.sellPrice) || sellPrice
+            : Number(existing.buyPrice) || buyPrice;
           const updated = [...prev];
-          if (!updated[existingIndex]) return prev;
           updated[existingIndex] = {
-            ...updated[existingIndex],
+            ...existing,
             quantity: String(newQty),
-            total,
+            total: computeItemTotal(mode, unitPrice, newQty, Number(existing.vat) || 0, Number(existing.discount) || 0),
           };
           return updated;
-        });
-      } else {
+        }
+
+        if (mode === "sale" && stock <= 0) return prev;
         const defaultPrice = mode === "sale" ? sellPrice : buyPrice;
+        const quantity = mode === "sale" ? Math.min(1, stock) : 1;
         const newLine: TradeLineItem = {
           productId: pId,
           productCode: pCode,
@@ -176,14 +182,14 @@ export const useTradeLineItems = ({
           unit,
           sellPrice: String(sellPrice),
           buyPrice: mode === "purchase" ? (buyPrice > 0 ? String(buyPrice) : "") : buyPrice,
-          quantity: "1",
+          quantity: String(quantity),
           discount: "",
           vat: "",
-          total: defaultPrice,
+          total: defaultPrice * quantity,
           stock,
         };
-        setLineItems((prev) => [...prev, newLine]);
-      }
+        return [...prev, newLine];
+      });
     },
     [lineItems, mode]
   );
@@ -196,13 +202,15 @@ export const useTradeLineItems = ({
         const updated = [...prev];
         const target = { ...updated[index], [field]: String(val) };
 
-        let q = Number(field === "quantity" ? val : target.quantity) || 0;
-        const itemStock = Number(target.stock ?? 0);
-
-        if (mode === "sale" && field === "quantity" && itemStock > 0 && q > itemStock) {
-          showErrorToast(`Quantity cannot exceed available stock (${itemStock})`);
-          q = itemStock;
-          target.quantity = String(itemStock);
+        let q = Number(target.quantity) || 0;
+        if (mode === "sale" && field === "quantity") {
+          if (!Number.isFinite(q) || q < 0) return prev;
+          const maximum = getSaleLineLimit(target);
+          if (sumSaleQuantities(target.quantity || "0", -maximum) > 0) {
+            showErrorToast(`Quantity cannot exceed available stock (${maximum})`);
+            q = maximum;
+            target.quantity = String(maximum);
+          }
         }
 
         const p =
@@ -251,46 +259,33 @@ export const useTradeLineItems = ({
     setItemIndexToDelete(null);
   }, []);
 
-  // Sync live stock from allProducts with O(1) lookup and pre-check to prevent cascading renders
+  // Keep the displayed stock in the line item's selling unit.
   useEffect(() => {
-    if (allProducts.length === 0 || lineItems.length === 0) return;
+    if (allProducts.length === 0) return;
 
-    const stockMap = new Map<string, number>();
+    const stockMap = new Map<string, ProductItem>();
     for (const p of allProducts) {
-      const liveStock = Number(p.quantity ?? p.stock ?? 0);
-      if (p.id != null) stockMap.set(String(p.id).trim(), liveStock);
-      if (p.productId != null) stockMap.set(String(p.productId).trim(), liveStock);
-      if (p.pcode) stockMap.set(`code_${String(p.pcode).trim().toLowerCase()}`, liveStock);
-      if (p.productCode) stockMap.set(`code_${String(p.productCode).trim().toLowerCase()}`, liveStock);
+      if (p.id != null) stockMap.set(String(p.id).trim(), p);
+      if (p.productId != null) stockMap.set(String(p.productId).trim(), p);
+      if (p.pcode) stockMap.set(`code_${String(p.pcode).trim().toLowerCase()}`, p);
+      if (p.productCode) stockMap.set(`code_${String(p.productCode).trim().toLowerCase()}`, p);
     }
 
-    const needsUpdate = lineItems.some((item) => {
+    const syncLiveStock = (item: TradeLineItem) => {
       const pId = String(item.productId || "").trim();
       const pCode = String(item.productCode || "").trim().toLowerCase();
-      const liveStock =
-        (pId && stockMap.has(pId) ? stockMap.get(pId) : undefined) ??
-        (pCode && stockMap.has(`code_${pCode}`) ? stockMap.get(`code_${pCode}`) : undefined);
+      const product = stockMap.get(pId) ?? stockMap.get(`code_${pCode}`);
+      if (!product) return item;
+      const unit = mode === "sale" && !item.unit ? getProductEffectiveUnit(product) : item.unit;
+      const stock = mode === "sale" ? getProductStockInSaleUnit(product, unit) : Number(product.quantity ?? product.stock ?? 0);
+      return item.stock === stock && item.unit === unit ? item : { ...item, stock, unit };
+    };
 
-      return liveStock !== undefined && item.stock !== liveStock;
+    setLineItems((prev) => {
+      const updated = prev.map(syncLiveStock);
+      return updated.some((item, index) => item !== prev[index]) ? updated : prev;
     });
-
-    if (!needsUpdate) return;
-
-    setLineItems((prev) =>
-      prev.map((item) => {
-        const pId = String(item.productId || "").trim();
-        const pCode = String(item.productCode || "").trim().toLowerCase();
-        const liveStock =
-          (pId && stockMap.has(pId) ? stockMap.get(pId) : undefined) ??
-          (pCode && stockMap.has(`code_${pCode}`) ? stockMap.get(`code_${pCode}`) : undefined);
-
-        if (liveStock !== undefined && item.stock !== liveStock) {
-          return { ...item, stock: liveStock };
-        }
-        return item;
-      })
-    );
-  }, [allProducts, lineItems]);
+  }, [allProducts, mode]);
 
   const rawSubtotal = useMemo(() => {
     if (mode === "purchase") {

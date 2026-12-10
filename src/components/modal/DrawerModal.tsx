@@ -1,8 +1,9 @@
-import React, { useEffect, useRef } from "react";
+import React, { useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { FaTimesCircle } from "react-icons/fa";
 import { useFormKeyboardNavigation } from "@/hooks/useFormKeyboardNavigation";
+import { useDialogKeyboard } from "@/hooks/useDialogKeyboard";
 import { useTranslation } from "react-i18next";
 
 export interface DrawerModalProps {
@@ -50,27 +51,17 @@ const DrawerModal: React.FC<DrawerModalProps> = ({
 }) => {
   const { t } = useTranslation();
   const drawerRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
 
+  useDialogKeyboard(drawerRef, { isOpen, onEscape: closeOnEscape ? onClose : undefined, autoFocusFirst, contentKey });
   useFormKeyboardNavigation(drawerRef, {
-    autoFocusFirst,
+    autoFocusFirst: false,
     enableArrowNavigation: enableArrowKeys,
     enableEnterNavigation,
+    resumeFocusOnEnter: true,
     isActive: isOpen,
+    contentKey,
   });
-
-  // Handle ESC key to close
-  useEffect(() => {
-    if (!isOpen || !closeOnEscape) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        onClose();
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, closeOnEscape, onClose]);
 
   const formWrapper = (content: React.ReactNode) => {
     if (onSubmit) {
@@ -102,6 +93,10 @@ const DrawerModal: React.FC<DrawerModalProps> = ({
             <motion.div
               ref={drawerRef}
               key={contentKey}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby={titleId}
+              tabIndex={-1}
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
@@ -118,7 +113,7 @@ const DrawerModal: React.FC<DrawerModalProps> = ({
                       {icon}
                     </div>
                   )}
-                  <h2 className="text-sm font-bold text-gray-900 leading-tight">
+                  <h2 id={titleId} className="text-sm font-bold text-gray-900 leading-tight">
                     {typeof title === "string" ? t(title) : title}
                   </h2>
                 </div>

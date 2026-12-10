@@ -116,6 +116,7 @@ const CategoryDrawerModal: React.FC<CategoryDrawerModalProps> = ({
       footerButtons={
         <>
           <Button
+            data-nav-skip="true"
             label={t("Cancel")}
             onClick={onClose}
             variant="outline"
@@ -142,7 +143,6 @@ const CategoryDrawerModal: React.FC<CategoryDrawerModalProps> = ({
           onChange={handleNameChange}
           error={nameError}
           required
-          autoFocus
         />
       </div>
 

@@ -59,9 +59,11 @@ import {
   postTradeFinancialEntries,
   postTradeEditAdjustments,
 } from "@/services/financial-ledger-service";
-import { useTradeProducts } from "@/hooks/useTradeProducts";
+import { normalizeTradeProducts, useTradeProducts } from "@/hooks/useTradeProducts";
 import { useTradeParties } from "@/hooks/useTradeParties";
 import { useTradeLineItems, type TradeLineItem } from "@/hooks/useTradeLineItems";
+import { getProductEffectiveUnit } from "@/utils/product-unit";
+import { getProductStockInSaleUnit, getSaleStockError, matchesSaleProduct } from "@/utils/sale-stock";
 import { usePermission } from "@/hooks/usePermission";
 import type { SaleItem, PartyItem } from "@/types";
 
@@ -153,10 +155,11 @@ export const CreateSaleForm: React.FC = () => {
   const [isResetModalOpen, setIsResetModalOpen] = useState<boolean>(false);
   const [isSaveConfirmModalOpen, setIsSaveConfirmModalOpen] = useState<boolean>(false);
   const [pendingSavePrint, setPendingSavePrint] = useState<boolean>(false);
+  const originalItemsRef = useRef<TradeLineItem[]>([]);
 
   // 1. Fetch Customers & Products (Shared caches)
   const { partyList: customerList } = useTradeParties("CUSTOMER");
-  const { allProducts } = useTradeProducts();
+  const { allProducts, refetch: refetchProducts } = useTradeProducts();
 
   // 2. Line Items State & Operations
   const {
@@ -285,6 +288,7 @@ export const CreateSaleForm: React.FC = () => {
 
     if (!currentTargetKey || hydratedInvoiceKeyRef.current === currentTargetKey) return;
     hydratedInvoiceKeyRef.current = currentTargetKey;
+    originalItemsRef.current = [];
 
     const data = effectiveEditData;
     setInvoiceNo(data.invoiceNo || "");
@@ -466,35 +470,32 @@ export const CreateSaleForm: React.FC = () => {
 
           const retQty = Math.max(directReturned, matchedFromReturns);
 
-          const matchedProd = allProducts.find(
-            (prod) =>
-              (pId && String(prod.id ?? "").trim() === pId) ||
-              (pCode && String(prod.pcode || "").trim().toLowerCase() === pCode.toLowerCase())
-          );
-
-          const liveStock = matchedProd
-            ? Number(matchedProd.quantity ?? 0)
-            : Number(item.stock ?? 0);
-
-          return {
+          const line: FormLineItem = {
             id: item.id || item.saleDetailId,
             saleDetailId: item.id || item.saleDetailId,
             productId: pId,
             productCode: pCode,
             productName: pName,
-            unit: item.unit || matchedProd?.unit || "pcs",
+            unit: item.unit || "",
             sellPrice: String(p),
             buyPrice: Number(item.buyPrice || 0),
             quantity: String(q),
             discount: d ? String(d) : "",
             vat: v ? String(v) : "",
             total: tot,
-            stock: liveStock,
-            returnedQty: retQty > 0 ? retQty : undefined,
+            stock: Number(item.stock ?? 0),
+            returnedQty: Number.isFinite(retQty) && retQty > 0 ? retQty : undefined,
             originalQty: q,
           };
+          const matchedProd = allProducts.find((prod) => matchesSaleProduct(line, prod));
+          if (matchedProd) {
+            line.unit ||= getProductEffectiveUnit(matchedProd);
+            line.stock = getProductStockInSaleUnit(matchedProd, line.unit);
+          }
+          return line;
         });
 
+        originalItemsRef.current = loaded;
         setLineItems(loaded);
       }
   }, [isEditMode, effectiveEditData, customerList, allProducts, apiSalesData]);
@@ -569,14 +570,15 @@ export const CreateSaleForm: React.FC = () => {
     }
 
     for (const item of lineItems) {
-      if (!item.sellPrice || Number(item.sellPrice) < 0) {
+      if (!item.sellPrice || !Number.isFinite(Number(item.sellPrice)) || Number(item.sellPrice) < 0) {
         showErrorToast(`Please enter a valid sell price for "${item.productName}"`);
         return;
       }
-      if (!item.quantity || Number(item.quantity) <= 0) {
-        showErrorToast(`Please enter a valid quantity for "${item.productName}"`);
-        return;
-      }
+    }
+    const stockError = getSaleStockError(lineItems, allProducts, isEditMode ? originalItemsRef.current : []);
+    if (stockError) {
+      showErrorToast(stockError);
+      return;
     }
 
     const isWalkIn = Boolean(
@@ -612,6 +614,18 @@ export const CreateSaleForm: React.FC = () => {
     setIsSubmitting(true);
     try {
       const accessUser = buildAccessUser();
+      const originalItems = isEditMode ? originalItemsRef.current : [];
+      const latestProducts = await refetchProducts({ throwOnError: true });
+      const stockError = getSaleStockError(
+        lineItems,
+        normalizeTradeProducts(latestProducts.data),
+        originalItems
+      );
+      if (stockError) {
+        showErrorToast(stockError);
+        return;
+      }
+
       const methodsUsed = [numCash > 0, numBank > 0, numMfs > 0].filter(Boolean).length;
       const invType = methodsUsed > 1 ? "MULTI" : "SINGLE";
       const paymentType = totalPaid <= 0 ? "CREDIT" : methodsUsed > 1 ? "MULTI" : numBank > 0 ? "BANK" : numMfs > 0 ? "MFS" : "CASH";
@@ -641,7 +655,7 @@ export const CreateSaleForm: React.FC = () => {
         productCode: String(item.productCode || ""),
         productName: item.productName || "",
         unit: item.unit || "pcs",
-        quantity: Number(item.quantity) || 1,
+        quantity: Number(item.quantity),
         sellPrice: Number(item.sellPrice) || 0,
         discount: Number(item.discount) || 0,
         total: Number(item.total),
@@ -993,6 +1007,7 @@ export const CreateSaleForm: React.FC = () => {
 
       {/* Dynamic Line Items Table */}
       <TradeLineItemsTable
+        limitToStock
         title={t("Sales Items List")}
         subtotal={rawSubtotal}
         lineItems={lineItems}

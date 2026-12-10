@@ -1,4 +1,5 @@
-import React from "react";
+import { useDialogKeyboard } from "@/hooks/useDialogKeyboard";
+import React, { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { FiAlertTriangle, FiTrash2, FiEye, FiCheck } from "react-icons/fi";
 import type { LedgerPerson } from "@/types";
@@ -21,6 +22,8 @@ export const PersonHasTransactionsModal: React.FC<PersonHasTransactionsModalProp
   isDeletingTxns = false,
 }) => {
   const { t } = useTranslation();
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogKeyboard(panelRef, { isOpen: isOpen && Boolean(person), onEscape: isDeletingTxns ? undefined : onClose });
   if (!isOpen || !person) return null;
 
   const txnCount = person.transactionCount ?? 0;
@@ -32,6 +35,9 @@ export const PersonHasTransactionsModal: React.FC<PersonHasTransactionsModalProp
     <div className="ui-modal-backdrop fixed inset-0 flex items-center justify-center bg-[color-mix(in_srgb,var(--ui-text)_72%,transparent)] bg-opacity-50 z-[9999] p-3">
       <div
         className="ui-modal-panel bg-[var(--ui-surface)] rounded-xl shadow-2xl w-full max-w-[440px] p-5 sm:p-6 border border-[var(--ui-border)] relative"
+        ref={panelRef}
+        tabIndex={-1}
+        aria-modal="true"
         role="dialog"
         aria-labelledby="txn-warning-title"
       >

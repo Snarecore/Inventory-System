@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { FiTrash2 } from "react-icons/fi";
+import { useDialogKeyboard } from "@/hooks/useDialogKeyboard";
 
 export interface DeleteModalProps {
 	isOpen: boolean;
@@ -29,15 +30,18 @@ const DeleteModal: React.FC<DeleteModalProps> = ({
 	isDeleteDisabled = false,
 }) => {
 	const { t } = useTranslation();
+	const panelRef = useRef<HTMLDivElement>(null);
+	const titleId = useId();
+	useDialogKeyboard(panelRef, { isOpen, onEscape: isLoading ? undefined : onClose });
 	if (!isOpen) return null;
 	return createPortal(
 		<div className="ui-modal-backdrop fixed inset-0 flex items-center justify-center bg-[color-mix(in_srgb,var(--ui-text)_72%,transparent)] bg-opacity-50 z-[99999] p-2">
-			<div className="ui-modal-panel bg-[var(--ui-surface)] rounded-lg shadow-lg w-[400px] p-8 sm:p-10 relative" role="dialog" aria-labelledby="delete-modal-title">
+			<div ref={panelRef} tabIndex={-1} className="ui-modal-panel bg-[var(--ui-surface)] rounded-lg shadow-lg w-[400px] p-8 sm:p-10 relative" role="dialog" aria-modal="true" aria-labelledby={titleId}>
 				<div className="flex flex-col items-center text-center">
 					<div className="bg-[var(--ui-danger-light)] p-3 rounded-full">
 						<FiTrash2 className="text-2xl text-[var(--ui-danger)]" />
 					</div>
-					<h2 id="delete-modal-title" className="text-lg font-semibold mt-3">{t(title)}</h2>
+					<h2 id={titleId} className="text-lg font-semibold mt-3">{t(title)}</h2>
 					<p className="text-sm text-[var(--ui-text-muted)] mt-1">{t(message)}</p>
 				</div>
 				{children && <div className="mt-4 w-full">{children}</div>}

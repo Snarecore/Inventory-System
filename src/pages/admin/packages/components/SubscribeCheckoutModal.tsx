@@ -420,6 +420,7 @@ const CheckoutFormContent: React.FC<CheckoutFormProps> = ({
       {/* Footer Buttons */}
       <div className="pt-2.5 border-t border-[var(--ui-border)] flex items-center justify-end gap-2">
         <Button
+          data-nav-skip="true"
           label="Cancel"
           variant="outline"
           size="sm"

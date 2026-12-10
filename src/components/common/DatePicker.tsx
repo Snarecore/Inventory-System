@@ -1,7 +1,15 @@
-import React, { useState, useRef, useEffect, useMemo, useId } from "react";
+import React, { useState, useRef, useEffect, useLayoutEffect, useMemo, useId } from "react";
 import moment from "moment";
 import { FaCalendarAlt, FaChevronLeft, FaChevronRight, FaTimes } from "react-icons/fa";
 import { FiChevronDown } from "react-icons/fi";
+import { focusAdjacentField } from "@/hooks/useFormKeyboardNavigation";
+
+const DAY_KEY_OFFSETS: Record<string, number> = {
+  ArrowLeft: -1,
+  ArrowRight: 1,
+  ArrowUp: -7,
+  ArrowDown: 7,
+};
 
 export interface DatePickerProps {
   value?: string | Date | null;
@@ -47,6 +55,10 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   const controlId = useId();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLDivElement>(null);
+  const viewButtonRef = useRef<HTMLButtonElement>(null);
+  const dayGridRef = useRef<HTMLDivElement>(null);
+  const focusDayOnRender = useRef(false);
   const effectiveValue = value !== undefined ? value : date;
 
   const triggerChange = (dateStr: string, dateObj: Date | null) => {
@@ -79,6 +91,19 @@ export const DatePicker: React.FC<DatePickerProps> = ({
 
   // Mode: "days" | "months" | "years"
   const [viewMode, setViewMode] = useState<"days" | "months" | "years">("days");
+  const closeCalendar = (restoreFocus = false) => {
+    setIsOpen(false);
+    setViewMode("days");
+    if (restoreFocus) triggerRef.current?.focus();
+  };
+  const finishSelection = () => {
+    const trigger = triggerRef.current;
+    if (trigger && focusAdjacentField(trigger)) {
+      closeCalendar();
+    } else {
+      closeCalendar(true);
+    }
+  };
 
   // Close on outside click
   useEffect(() => {
@@ -99,6 +124,8 @@ export const DatePicker: React.FC<DatePickerProps> = ({
     e.stopPropagation();
     if (viewMode === "days") {
       setViewDate((prev) => prev.clone().subtract(1, "month"));
+    } else if (viewMode === "months") {
+      setViewDate((prev) => prev.clone().subtract(1, "year"));
     } else if (viewMode === "years") {
       setViewDate((prev) => prev.clone().subtract(12, "year"));
     }
@@ -108,6 +135,8 @@ export const DatePicker: React.FC<DatePickerProps> = ({
     e.stopPropagation();
     if (viewMode === "days") {
       setViewDate((prev) => prev.clone().add(1, "month"));
+    } else if (viewMode === "months") {
+      setViewDate((prev) => prev.clone().add(1, "year"));
     } else if (viewMode === "years") {
       setViewDate((prev) => prev.clone().add(12, "year"));
     }
@@ -116,7 +145,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   // Day selection
   const handleSelectDay = (dayMoment: moment.Moment) => {
     triggerChange(dayMoment.format(format), dayMoment.toDate());
-    setIsOpen(false);
+    finishSelection();
   };
 
   // Quick Today button
@@ -125,14 +154,14 @@ export const DatePicker: React.FC<DatePickerProps> = ({
     const today = moment();
     triggerChange(today.format(format), today.toDate());
     setViewDate(today.clone());
-    setIsOpen(false);
+    finishSelection();
   };
 
   // Clear button
   const handleClear = (e: React.MouseEvent) => {
     e.stopPropagation();
     triggerChange("", null);
-    setIsOpen(false);
+    finishSelection();
   };
 
   // Generate calendar grid
@@ -176,6 +205,28 @@ export const DatePicker: React.FC<DatePickerProps> = ({
     return days;
   }, [viewDate, selectedMoment, minDate, maxDate]);
 
+  const activeDay = calendarGrid.find(({ date, isDisabled }) => !isDisabled && date.isSame(viewDate, "day"))
+    ?? calendarGrid.find(({ isCurrentMonth, isDisabled }) => isCurrentMonth && !isDisabled)
+    ?? calendarGrid.find(({ isDisabled }) => !isDisabled);
+
+  useLayoutEffect(() => {
+    if (!focusDayOnRender.current) return;
+    focusDayOnRender.current = false;
+    if (!isOpen) return;
+    const focusedDay = dayGridRef.current?.querySelector<HTMLButtonElement>('button[tabindex="0"]');
+    (focusedDay ?? viewButtonRef.current)?.focus();
+  });
+
+  const handleDayKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, day: moment.Moment) => {
+    const offset = DAY_KEY_OFFSETS[e.key];
+    if (!offset || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    const next = day.clone().add(offset, "day");
+    if ((minDate && next.isBefore(moment(minDate), "day")) || (maxDate && next.isAfter(moment(maxDate), "day"))) return;
+    focusDayOnRender.current = true;
+    setViewDate(next);
+  };
+
   // Months list for quick month selector
   const monthsList = moment.monthsShort();
 
@@ -197,34 +248,58 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   };
 
   return (
-    <div className={`relative w-full ${label ? "ui-field" : ""} ${className}`} ref={containerRef}>
+    <div
+      className={`relative w-full ${label ? "ui-field" : ""} ${className}`}
+      ref={containerRef}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) closeCalendar();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && isOpen) {
+          e.preventDefault();
+          closeCalendar(true);
+        }
+      }}
+    >
       {label && (
-        <label htmlFor={controlId} className={`ui-label ${required ? "ui-label-required" : ""}`}>
+        <label id={`${controlId}-label`} className={`ui-label ${required ? "ui-label-required" : ""}`}>
           {label}
         </label>
       )}
 
       {/* Input Trigger */}
       <div
+        ref={triggerRef}
         id={controlId}
         role="combobox"
         aria-expanded={isOpen}
         aria-haspopup="dialog"
         aria-label={label ? undefined : (placeholder || "Select date")}
+        aria-labelledby={label ? `${controlId}-label` : undefined}
+        aria-controls={isOpen ? `${controlId}-calendar` : undefined}
+        aria-disabled={disabled}
         tabIndex={disabled ? -1 : 0}
         data-form-nav="true"
-        onClick={() => !disabled && setIsOpen(!isOpen)}
-        onKeyDown={(e) => {
+        onClick={() => {
           if (disabled) return;
-          // Space / Alt+↓ open the calendar; with it closed, Enter and arrows move between fields.
-          if (e.key === " " || (e.altKey && e.key === "ArrowDown")) {
+          if (isOpen) closeCalendar();
+          else setIsOpen(true);
+        }}
+        onKeyDown={(e) => {
+          if (disabled || e.target !== e.currentTarget || e.nativeEvent.isComposing) return;
+          if ((e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) ||
+              e.key === " " || (e.altKey && e.key === "ArrowDown")) {
             e.preventDefault();
-            setIsOpen((prev) => !prev);
-          } else if (isOpen && e.key === "Enter") {
+            if (e.repeat) return;
+            if (isOpen) closeCalendar();
+            else {
+              focusDayOnRender.current = true;
+              setIsOpen(true);
+            }
+          } else if ((e.key === "Delete" || e.key === "Backspace") && isClearable && displayText) {
             e.preventDefault();
-            setIsOpen(false);
-          } else if (e.key === "Escape") {
-            setIsOpen(false);
+            triggerChange("", null);
+            closeCalendar();
           }
         }}
         className={`ui-control flex w-full cursor-pointer select-none items-center justify-between focus:outline-none focus:border-[var(--primary-color)] focus:shadow-[0_0_0_3px_var(--ui-focus-ring)] focus-visible:outline-none focus-visible:border-[var(--primary-color)] focus-visible:shadow-[0_0_0_3px_var(--ui-focus-ring)] ${
@@ -272,6 +347,9 @@ export const DatePicker: React.FC<DatePickerProps> = ({
       {/* Custom Modern Calendar Dropdown */}
       {isOpen && (
         <div
+          id={`${controlId}-calendar`}
+          role="dialog"
+          aria-label="Calendar"
           data-nav-skip="true"
           className={`absolute ${
             align === "right" ? "right-0" : "left-0"
@@ -282,6 +360,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
             {/* Month & Year Trigger */}
             <button
               type="button"
+              ref={viewButtonRef}
               onClick={() =>
                 setViewMode((prev) => (prev === "days" ? "months" : prev === "months" ? "years" : "days"))
               }
@@ -331,6 +410,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                     onClick={() => {
                       setViewDate((prev) => prev.clone().month(idx));
                       setViewMode("days");
+                      viewButtonRef.current?.focus();
                     }}
                     className={`py-1.5 text-xs rounded-md font-semibold transition-colors cursor-pointer ${
                       isSelectedMonth
@@ -357,6 +437,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                     onClick={() => {
                       setViewDate((prev) => prev.clone().year(yr));
                       setViewMode("months");
+                      viewButtonRef.current?.focus();
                     }}
                     className={`py-1.5 text-xs rounded-md font-semibold transition-colors cursor-pointer ${
                       isSelectedYr
@@ -384,7 +465,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
               </div>
 
               {/* Day Numbers Grid */}
-              <div className="grid grid-cols-7 gap-y-0.5 text-center text-xs">
+              <div ref={dayGridRef} className="grid grid-cols-7 gap-y-0.5 text-center text-xs">
                 {calendarGrid.map((item, idx) => {
                   const { date, isCurrentMonth, isSelected, isToday, isDisabled } = item;
 
@@ -393,7 +474,9 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                       <button
                         type="button"
                         disabled={isDisabled}
+                        tabIndex={activeDay === item ? 0 : -1}
                         onClick={() => handleSelectDay(date)}
+                        onKeyDown={(e) => handleDayKeyDown(e, date)}
                         aria-label={date.format("dddd, MMMM D, YYYY")}
                         aria-pressed={isSelected}
                         className={`w-6 h-6 flex items-center justify-center rounded-md text-[11px] font-medium transition-all ${
@@ -419,17 +502,18 @@ export const DatePicker: React.FC<DatePickerProps> = ({
 
           {/* Calendar Footer */}
           <div className="flex items-center justify-between pt-2 mt-2 border-t border-[var(--ui-border)] text-xs font-semibold px-0.5">
-            <button
+            {isClearable && <button
               type="button"
               onClick={handleClear}
               className="text-[11px] text-[var(--ui-text)] hover:text-[var(--ui-danger)] transition-colors cursor-pointer py-0.5"
             >
               Clear
-            </button>
+            </button>}
             <button
               type="button"
               onClick={handleSelectToday}
-              className="text-[11px] text-[var(--ui-text)] hover:text-[var(--color-primary)] font-bold transition-colors cursor-pointer py-0.5"
+              disabled={Boolean((minDate && moment().isBefore(moment(minDate), "day")) || (maxDate && moment().isAfter(moment(maxDate), "day")))}
+              className="ml-auto text-[11px] text-[var(--ui-text)] hover:text-[var(--color-primary)] font-bold transition-colors cursor-pointer py-0.5 disabled:opacity-50"
             >
               Today
             </button>
